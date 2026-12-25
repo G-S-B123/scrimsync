@@ -64,6 +64,11 @@ export default function OrganizerDashboard() {
   const [newMode, setNewMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
   const [newMaxSlots, setNewMaxSlots] = useState(12);
+  const [newTotalMatches, setNewTotalMatches] = useState(1);
+  const [newPrize, setNewPrize] = useState("₹0");
+  const [newFirstPrize, setNewFirstPrize] = useState("₹0");
+  const [newSecondPrize, setNewSecondPrize] = useState("₹0");
+  const [newThirdPrize, setNewThirdPrize] = useState("₹0");
   const [launchMsg, setLaunchMsg] = useState("");
   const [liveTournaments, setLiveTournaments] = useState<
     Array<{ id: string; title: string; mode: string; startsIn: string; maxSlots: number }>
@@ -213,6 +218,11 @@ export default function OrganizerDashboard() {
         mode: newMode,
         timeLabel: newTime,
         maxSlots: newMaxSlots,
+        totalMatches: newTotalMatches,
+        prize: newPrize,
+        firstPrize: newFirstPrize,
+        secondPrize: newSecondPrize,
+        thirdPrize: newThirdPrize,
         organizerName: orgName,
       }),
     });
@@ -588,6 +598,62 @@ export default function OrganizerDashboard() {
                   <option value={24}>24 Slots</option>
                   <option value={48}>48 Slots</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 grid-cols-2">
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Total Matches</label>
+                <select
+                  value={newTotalMatches}
+                  onChange={(e) => setNewTotalMatches(Number(e.target.value))}
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                >
+                  <option value={1}>1 Match</option>
+                  <option value={2}>2 Matches</option>
+                  <option value={3}>3 Matches</option>
+                  <option value={4}>4 Matches</option>
+                  <option value={6}>6 Matches</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Total Prize Pool</label>
+                <input
+                  value={newPrize}
+                  onChange={(e) => setNewPrize(e.target.value)}
+                  placeholder="e.g. ₹500 ya ₹0"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2 grid-cols-3">
+              <div>
+                <label className="text-[11px] text-amber-300/90 block mb-1">1st Prize</label>
+                <input
+                  value={newFirstPrize}
+                  onChange={(e) => setNewFirstPrize(e.target.value)}
+                  placeholder="₹300"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-purple-200/80 block mb-1">2nd Prize</label>
+                <input
+                  value={newSecondPrize}
+                  onChange={(e) => setNewSecondPrize(e.target.value)}
+                  placeholder="₹150"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-purple-200/70 block mb-1">3rd Prize</label>
+                <input
+                  value={newThirdPrize}
+                  onChange={(e) => setNewThirdPrize(e.target.value)}
+                  placeholder="₹50"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                />
               </div>
             </div>
 

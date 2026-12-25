@@ -137,7 +137,23 @@ const SOCIAL_LINKS = [
   },
 ];
 
-const FEATURED_EVENTS = [
+const FEATURED_EVENTS: Array<{
+  id: string;
+  title: string;
+  map: string;
+  mode: string;
+  prize: string;
+  prizeBreakdown: string;
+  entry: string;
+  startsIn: string;
+  status: string;
+  slotsFilled: number;
+  maxSlots: number;
+  totalMatches?: number;
+  firstPrize?: string;
+  secondPrize?: string;
+  thirdPrize?: string;
+}> = [
   {
     id: "ff-bermuda-night-01",
     title: "ScrimSync Night Series #14",
@@ -1194,8 +1210,22 @@ export default function ScrimSyncApp() {
                       <div>
                         <h3 className="text-base font-extrabold text-white">{ev.title}</h3>
                         <p className="text-xs text-purple-200/70 mt-1">
-                          {ev.entry} • Prize {ev.prize}
+                          {ev.entry} • {ev.totalMatches || 1}{" "}
+                          {(ev.totalMatches || 1) === 1 ? "Match" : "Matches"} • Prize {ev.prize}
                         </p>
+                        {(ev.firstPrize || ev.secondPrize || ev.thirdPrize) && (
+                          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold">
+                            <span className="rounded-xl bg-amber-400/15 border border-amber-400/30 px-2 py-1 text-amber-300 text-center">
+                              1st: {ev.firstPrize || "₹0"}
+                            </span>
+                            <span className="rounded-xl bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-purple-200 text-center">
+                              2nd: {ev.secondPrize || "₹0"}
+                            </span>
+                            <span className="rounded-xl bg-white/5 border border-white/10 px-2 py-1 text-purple-200/80 text-center">
+                              3rd: {ev.thirdPrize || "₹0"}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">

@@ -49,11 +49,27 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "create_tournament") {
-      const { title, mode, timeLabel, maxSlots, organizerName } = body as {
+      const {
+        title,
+        mode,
+        timeLabel,
+        maxSlots,
+        totalMatches,
+        prize,
+        firstPrize,
+        secondPrize,
+        thirdPrize,
+        organizerName,
+      } = body as {
         title?: string;
         mode?: string;
         timeLabel?: string;
         maxSlots?: number;
+        totalMatches?: number;
+        prize?: string;
+        firstPrize?: string;
+        secondPrize?: string;
+        thirdPrize?: string;
         organizerName?: string;
       };
       if (!title) {
@@ -67,6 +83,10 @@ export async function POST(req: NextRequest) {
           map: string;
           entry: string;
           prize: string;
+          totalMatches: number;
+          firstPrize: string;
+          secondPrize: string;
+          thirdPrize: string;
           startsIn: string;
           status: string;
           slotsFilled: number;
@@ -81,7 +101,11 @@ export async function POST(req: NextRequest) {
         mode: mode || "4v4 Squad",
         map: "Bermuda",
         entry: "Free Entry",
-        prize: "₹0",
+        prize: prize?.trim() || "₹0",
+        totalMatches: Number(totalMatches) || 1,
+        firstPrize: firstPrize?.trim() || "₹0",
+        secondPrize: secondPrize?.trim() || "₹0",
+        thirdPrize: thirdPrize?.trim() || "₹0",
         startsIn: timeLabel || "Tonight 9:00 PM",
         status: "OPEN",
         slotsFilled: 0,
