@@ -1237,6 +1237,177 @@ export default function ScrimSyncApp() {
     );
   }
 
+  const winnerClaimPanel = (
+    <div className="space-y-4">
+      {winnerAnnouncement && (
+        <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
+          <div>
+            <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+              🏆 Winners Announced
+            </span>
+            <h2 className="text-base font-extrabold text-white mt-1.5">
+              {winnerAnnouncement.tournamentTitle}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-2.5 space-y-1">
+              <span className="text-[10px] font-black text-amber-300 block">🥇 1ST</span>
+              <span className="font-bold text-white block truncate">
+                {winnerAnnouncement.first.squadName}
+              </span>
+              <span className="text-[11px] font-black text-amber-300">
+                {winnerAnnouncement.first.prize}
+              </span>
+            </div>
+            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-2.5 space-y-1">
+              <span className="text-[10px] font-black text-purple-200 block">🥈 2ND</span>
+              <span className="font-bold text-white block truncate">
+                {winnerAnnouncement.second.squadName}
+              </span>
+              <span className="text-[11px] font-bold text-purple-200">
+                {winnerAnnouncement.second.prize}
+              </span>
+            </div>
+            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-2.5 space-y-1">
+              <span className="text-[10px] font-black text-purple-200/80 block">🥉 3RD</span>
+              <span className="font-bold text-white block truncate">
+                {winnerAnnouncement.third.squadName}
+              </span>
+              <span className="text-[11px] font-bold text-purple-200/80">
+                {winnerAnnouncement.third.prize}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LOCKED WINNER KEY GATE */}
+      <form
+        onSubmit={handleUnlockPrizeClaim}
+        className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+            <Lock className="h-4 w-4 text-amber-300" />
+            Winner Prize Claim Lock
+          </h3>
+          {unlockedRank === claimRank && (
+            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+              Unlocked ✓
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-purple-200/70">
+          Apni rank select karke Organizer se mili hui Secret Key daalein, tabhi UPI ID aur QR upload khulega.
+        </p>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(["1st", "2nd", "3rd"] as const).map((r) => {
+            const status = prizeClaims.find((c) => c.rank === r)?.status;
+            return (
+              <button
+                key={r}
+                type="button"
+                onClick={() => {
+                  setClaimRank(r);
+                  setKeyError("");
+                  if (unlockedRank !== r) setUnlockedRank(null);
+                }}
+                className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
+                  claimRank === r
+                    ? "bg-purple-600 border-purple-400 text-white"
+                    : "bg-[#0d0b16] border-purple-500/20 text-purple-200/70"
+                }`}
+              >
+                {r} {status === "PAID" ? "(Paid ✓)" : ""}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={claimKeyInput}
+            onChange={(e) => setClaimKeyInput(e.target.value)}
+            placeholder={`Enter ${claimRank} Secret Key (e.g. WIN1-1234)`}
+            className="min-w-0 flex-1 rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs font-mono-tabular text-white"
+          />
+          <button
+            type="submit"
+            className="shrink-0 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950"
+          >
+            Unlock
+          </button>
+        </div>
+        {keyError && <p className="text-xs font-bold text-rose-300">{keyError}</p>}
+      </form>
+
+      {/* BOX 1 & BOX 2 ONLY UNLOCK WHEN RANK SECRET KEY IS VERIFIED */}
+      {unlockedRank === claimRank && (
+        <>
+          <form
+            onSubmit={handleSubmitUpiOnly}
+            className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+          >
+            <h3 className="text-sm font-extrabold text-white">
+              1. {claimRank} Winner UPI ID Upload
+            </h3>
+            <input
+              type="text"
+              value={claimSquad}
+              onChange={(e) => setClaimSquad(e.target.value)}
+              placeholder="Your Squad Name (e.g. UK02 BLOODY)"
+              className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+            />
+            <input
+              type="text"
+              value={claimUpi}
+              onChange={(e) => setClaimUpi(e.target.value)}
+              placeholder="Enter UPI ID (e.g. name@okicici)"
+              className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+            />
+            {upiMsg && <p className="text-xs font-bold text-emerald-300">{upiMsg}</p>}
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+            >
+              Submit UPI ID
+            </button>
+          </form>
+
+          <form
+            onSubmit={handleSubmitQrOnly}
+            className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+          >
+            <h3 className="text-sm font-extrabold text-white">
+              2. Winner QR Code Picture Upload
+            </h3>
+            <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-4 text-center cursor-pointer hover:bg-purple-950/30 transition">
+              <span className="text-xs font-bold text-purple-200 block">
+                {claimQr ? "✓ QR Picture Selected (Tap to change)" : "Tap here to select QR Picture"}
+              </span>
+              <input type="file" accept="image/*" onChange={handleQrFile} className="hidden" />
+            </label>
+            {claimQr && (
+              <img
+                src={claimQr}
+                alt="Selected QR"
+                className="mx-auto h-32 w-32 object-contain rounded-xl bg-white p-1"
+              />
+            )}
+            {qrMsg && <p className="text-xs font-bold text-emerald-300">{qrMsg}</p>}
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-black text-white"
+            >
+              Upload QR Picture
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#09080f] text-white pb-28 overflow-x-hidden">
       {/* Mobile-First App Top Bar */}
@@ -1378,6 +1549,9 @@ export default function ScrimSyncApp() {
                 </div>
               </div>
             </section>
+
+            {/* Show Winners Announcement & Prize Claim Gate right on Home Page when announced */}
+            {winnerAnnouncement && winnerClaimPanel}
 
             {/* Clean Mode Filter Chips + Create Match Button */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -1707,49 +1881,6 @@ export default function ScrimSyncApp() {
               </form>
             )}
 
-            {winnerAnnouncement && (
-              <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
-                <div>
-                  <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
-                    🏆 Winners Announced
-                  </span>
-                  <h2 className="text-base font-extrabold text-white mt-1.5">
-                    {winnerAnnouncement.tournamentTitle}
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-2.5 space-y-1">
-                    <span className="text-[10px] font-black text-amber-300 block">🥇 1ST</span>
-                    <span className="font-bold text-white block truncate">
-                      {winnerAnnouncement.first.squadName}
-                    </span>
-                    <span className="text-[11px] font-black text-amber-300">
-                      {winnerAnnouncement.first.prize}
-                    </span>
-                  </div>
-                  <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-2.5 space-y-1">
-                    <span className="text-[10px] font-black text-purple-200 block">🥈 2ND</span>
-                    <span className="font-bold text-white block truncate">
-                      {winnerAnnouncement.second.squadName}
-                    </span>
-                    <span className="text-[11px] font-bold text-purple-200">
-                      {winnerAnnouncement.second.prize}
-                    </span>
-                  </div>
-                  <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-2.5 space-y-1">
-                    <span className="text-[10px] font-black text-purple-200/80 block">🥉 3RD</span>
-                    <span className="font-bold text-white block truncate">
-                      {winnerAnnouncement.third.squadName}
-                    </span>
-                    <span className="text-[11px] font-bold text-purple-200/80">
-                      {winnerAnnouncement.third.prize}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {hostKeys && (
               <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-3.5 space-y-2 text-xs">
                 <p className="font-extrabold text-amber-300">
@@ -1763,140 +1894,7 @@ export default function ScrimSyncApp() {
               </div>
             )}
 
-            {/* LOCKED WINNER KEY GATE */}
-            <form
-              onSubmit={handleUnlockPrizeClaim}
-              className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-                  <Lock className="h-4 w-4 text-amber-300" />
-                  Winner Prize Claim Lock
-                </h3>
-                {unlockedRank === claimRank && (
-                  <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                    Unlocked ✓
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-purple-200/70">
-                Apni rank select karke Organizer se mili hui Secret Key daalein, tabhi UPI ID aur QR upload khulega.
-              </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(["1st", "2nd", "3rd"] as const).map((r) => {
-                  const status = prizeClaims.find((c) => c.rank === r)?.status;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => {
-                        setClaimRank(r);
-                        setKeyError("");
-                        if (unlockedRank !== r) setUnlockedRank(null);
-                      }}
-                      className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
-                        claimRank === r
-                          ? "bg-purple-600 border-purple-400 text-white"
-                          : "bg-[#0d0b16] border-purple-500/20 text-purple-200/70"
-                      }`}
-                    >
-                      {r} {status === "PAID" ? "(Paid ✓)" : ""}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={claimKeyInput}
-                  onChange={(e) => setClaimKeyInput(e.target.value)}
-                  placeholder={`Enter ${claimRank} Secret Key (e.g. WIN1-1234)`}
-                  className="min-w-0 flex-1 rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs font-mono-tabular text-white"
-                />
-                <button
-                  type="submit"
-                  className="shrink-0 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950"
-                >
-                  Unlock
-                </button>
-              </div>
-              {keyError && <p className="text-xs font-bold text-rose-300">{keyError}</p>}
-            </form>
-
-            {/* BOX 1 & BOX 2 ONLY UNLOCK WHEN RANK SECRET KEY IS VERIFIED */}
-            {unlockedRank === claimRank && (
-              <>
-            {/* BOX 1: Separate UPI ID Payout Section */}
-            <form
-              onSubmit={handleSubmitUpiOnly}
-              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
-            >
-              <h3 className="text-sm font-extrabold text-white">
-                1. {claimRank} Winner UPI ID Upload
-              </h3>
-              <input
-                type="text"
-                value={claimSquad}
-                onChange={(e) => setClaimSquad(e.target.value)}
-                placeholder="Your Squad Name (e.g. UK02 BLOODY)"
-                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                type="text"
-                value={claimUpi}
-                onChange={(e) => setClaimUpi(e.target.value)}
-                placeholder="Enter UPI ID (e.g. name@okicici)"
-                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
-              />
-              {upiMsg && (
-                <p className="text-xs font-bold text-emerald-300">{upiMsg}</p>
-              )}
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
-              >
-                Submit UPI ID
-              </button>
-            </form>
-
-            {/* BOX 2: Separate QR Picture Upload Section */}
-            <form
-              onSubmit={handleSubmitQrOnly}
-              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
-            >
-              <h3 className="text-sm font-extrabold text-white">
-                2. Winner QR Code Picture Upload
-              </h3>
-              <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-4 text-center cursor-pointer hover:bg-purple-950/30 transition">
-                <span className="text-xs font-bold text-purple-200 block">
-                  {claimQr ? "✓ QR Picture Selected (Tap to change)" : "Tap here to select QR Picture"}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleQrFile}
-                  className="hidden"
-                />
-              </label>
-              {claimQr && (
-                <img
-                  src={claimQr}
-                  alt="Selected QR"
-                  className="mx-auto h-32 w-32 object-contain rounded-xl bg-white p-1"
-                />
-              )}
-              {qrMsg && (
-                <p className="text-xs font-bold text-emerald-300">{qrMsg}</p>
-              )}
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-black text-white"
-              >
-                Upload QR Picture
-              </button>
-            </form>
-              </>
-            )}
+            {winnerClaimPanel}
 
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
