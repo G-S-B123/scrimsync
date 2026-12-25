@@ -255,8 +255,6 @@ export default function ScrimSyncApp() {
         name,
         phone: user?.phoneNumber || phone,
         otp: "123456",
-        freeFireUid: uid,
-        discordHandle: discord,
         role: "ORGANIZER",
       }),
     });
@@ -1162,19 +1160,19 @@ export default function ScrimSyncApp() {
         </div>
       )}
 
-      {/* Profile & Settings Modal (View Profile, Edit Profile, Logout) */}
+      {/* Profile & Settings Modal (Simple Profile, Edit Name, Logout) */}
       {showAuthModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-purple-500/30 bg-[#141122] p-6 space-y-5 shadow-2xl shadow-purple-900/30">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-2xl bg-purple-600/25 border border-purple-400/40 flex items-center justify-center text-amber-300">
-                  <Settings className="h-4 w-4" />
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-purple-600 to-amber-400 flex items-center justify-center font-black text-slate-950 text-base">
+                  {(user.name || "U").slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-white">Profile & Settings</h2>
-                  <p className="text-[11px] text-purple-200/70">
-                    {user.email} • Trust {user.trustScore}%
+                  <h2 className="text-base font-extrabold text-white">{user.name}</h2>
+                  <p className="text-xs text-purple-200/70">
+                    {user.phoneNumber || user.email}
                   </p>
                 </div>
               </div>
@@ -1186,54 +1184,19 @@ export default function ScrimSyncApp() {
               </button>
             </div>
 
-            {/* Profile Summary Pill */}
-            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3.5 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-purple-200/60 block text-[11px]">Active Leader UID</span>
-                <span className="font-mono-tabular font-bold text-amber-300">
-                  {user.freeFireUid || "Not Linked Yet"}
-                </span>
-              </div>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                Logged In
-              </span>
-            </div>
-
-            {/* Edit / Change Profile Form */}
+            {/* Edit Profile Form */}
             <form onSubmit={handleSaveProfile} className="space-y-3">
               <div>
                 <label className="text-xs text-purple-200/70 block mb-1">
-                  Display Name (Profile Name)
+                  Display Name
                 </label>
                 <input
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  placeholder="Apna naam likhein"
                   className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-purple-200/70 block mb-1">
-                    Free Fire UID
-                  </label>
-                  <input
-                    value={uid}
-                    onChange={(e) => setUid(e.target.value)}
-                    placeholder="8-12 digits"
-                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-purple-200/70 block mb-1">
-                    Discord (Optional)
-                  </label>
-                  <input
-                    value={discord}
-                    onChange={(e) => setDiscord(e.target.value)}
-                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
-                  />
-                </div>
               </div>
 
               {authError && (
@@ -1251,7 +1214,7 @@ export default function ScrimSyncApp() {
                 type="submit"
                 className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 text-xs transition"
               >
-                Save Profile Changes
+                Save Profile
               </button>
             </form>
 
