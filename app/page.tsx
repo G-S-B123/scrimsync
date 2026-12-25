@@ -265,6 +265,10 @@ export default function ScrimSyncApp() {
   const [w3, setW3] = useState("");
   const [w3Prize, setW3Prize] = useState("₹0");
   const [wMsg, setWMsg] = useState("");
+  const [hostKeys, setHostKeys] = useState<Record<"1st" | "2nd" | "3rd", string> | null>(null);
+  const [claimKeyInput, setClaimKeyInput] = useState("");
+  const [unlockedRank, setUnlockedRank] = useState<"1st" | "2nd" | "3rd" | null>(null);
+  const [keyError, setKeyError] = useState("");
 
   // Room Vault State
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
@@ -919,6 +923,7 @@ export default function ScrimSyncApp() {
         leaderEmail: user?.email || "",
         upiId: claimUpi.trim(),
         qrImage: claimQr,
+        claimKey: claimKeyInput,
       }),
     });
     const data = await res.json();
@@ -955,6 +960,7 @@ export default function ScrimSyncApp() {
         leaderEmail: user?.email || "",
         upiId: claimUpi.trim(),
         qrImage: claimQr,
+        claimKey: claimKeyInput,
       }),
     });
     const data = await res.json();
@@ -1016,11 +1022,33 @@ export default function ScrimSyncApp() {
     });
     const data = await res.json();
     if (res.ok) {
+      if (data.claimKeys) setHostKeys(data.claimKeys);
       setWMsg("🏆 1st, 2nd, 3rd Winners set ho gaye!");
       setShowSetWinners(false);
       await loadData();
     } else {
       setWMsg(data.error || "Failed to set winners.");
+    }
+  }
+
+  async function handleUnlockPrizeClaim(e: React.FormEvent) {
+    e.preventDefault();
+    setKeyError("");
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "verify_key",
+        rank: claimRank,
+        claimKey: claimKeyInput,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setUnlockedRank(claimRank);
+    } else {
+      setUnlockedRank(null);
+      setKeyError(data.error || "Galat Secret Key!");
     }
   }
 
@@ -1722,14 +1750,38 @@ export default function ScrimSyncApp() {
               </div>
             )}
 
-            {/* BOX 1: Separate UPI ID Payout Section */}
+            {hostKeys && (
+              <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-3.5 space-y-2 text-xs">
+                <p className="font-extrabold text-amber-300">
+                  🔐 Winner Keys (Sirf Jeetne Wale Leaders ko Bhejein):
+                </p>
+                <div className="grid grid-cols-3 gap-2 font-mono-tabular">
+                  <div className="rounded-xl bg-[#141122] p-2">1st: {hostKeys["1st"]}</div>
+                  <div className="rounded-xl bg-[#141122] p-2">2nd: {hostKeys["2nd"]}</div>
+                  <div className="rounded-xl bg-[#141122] p-2">3rd: {hostKeys["3rd"]}</div>
+                </div>
+              </div>
+            )}
+
+            {/* LOCKED WINNER KEY GATE */}
             <form
-              onSubmit={handleSubmitUpiOnly}
-              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+              onSubmit={handleUnlockPrizeClaim}
+              className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
             >
-              <h3 className="text-sm font-extrabold text-white">
-                1. Winner UPI ID Upload
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                  <Lock className="h-4 w-4 text-amber-300" />
+                  Winner Prize Claim Lock
+                </h3>
+                {unlockedRank === claimRank && (
+                  <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                    Unlocked ✓
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-purple-200/70">
+                Apni rank select karke Organizer se mili hui Secret Key daalein, tabhi UPI ID aur QR upload khulega.
+              </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {(["1st", "2nd", "3rd"] as const).map((r) => {
                   const status = prizeClaims.find((c) => c.rank === r)?.status;
@@ -1737,7 +1789,11 @@ export default function ScrimSyncApp() {
                     <button
                       key={r}
                       type="button"
-                      onClick={() => setClaimRank(r)}
+                      onClick={() => {
+                        setClaimRank(r);
+                        setKeyError("");
+                        if (unlockedRank !== r) setUnlockedRank(null);
+                      }}
                       className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
                         claimRank === r
                           ? "bg-purple-600 border-purple-400 text-white"
@@ -1749,6 +1805,35 @@ export default function ScrimSyncApp() {
                   );
                 })}
               </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={claimKeyInput}
+                  onChange={(e) => setClaimKeyInput(e.target.value)}
+                  placeholder={`Enter ${claimRank} Secret Key (e.g. WIN1-1234)`}
+                  className="min-w-0 flex-1 rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs font-mono-tabular text-white"
+                />
+                <button
+                  type="submit"
+                  className="shrink-0 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950"
+                >
+                  Unlock
+                </button>
+              </div>
+              {keyError && <p className="text-xs font-bold text-rose-300">{keyError}</p>}
+            </form>
+
+            {/* BOX 1 & BOX 2 ONLY UNLOCK WHEN RANK SECRET KEY IS VERIFIED */}
+            {unlockedRank === claimRank && (
+              <>
+            {/* BOX 1: Separate UPI ID Payout Section */}
+            <form
+              onSubmit={handleSubmitUpiOnly}
+              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+            >
+              <h3 className="text-sm font-extrabold text-white">
+                1. {claimRank} Winner UPI ID Upload
+              </h3>
               <input
                 type="text"
                 value={claimSquad}
@@ -1810,6 +1895,8 @@ export default function ScrimSyncApp() {
                 Upload QR Picture
               </button>
             </form>
+              </>
+            )}
 
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">

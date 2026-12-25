@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { scrimStore } from "@/lib/store";
 
@@ -25,24 +26,35 @@ export interface PrizeClaim {
   submittedAt: string;
 }
 
+type ClaimKeys = Record<"1st" | "2nd" | "3rd", string>;
+
+function makeKey(prefix: string): string {
+  return `${prefix}-${crypto.randomInt(1000, 9999)}`;
+}
+
 function getWinnersState() {
   const s = scrimStore as unknown as {
     winnerAnnouncement?: WinnerAnnouncement | null;
     prizeClaims?: PrizeClaim[];
+    claimKeys?: ClaimKeys | null;
   };
   if (s.winnerAnnouncement === undefined) s.winnerAnnouncement = null;
   if (!s.prizeClaims) s.prizeClaims = [];
+  if (s.claimKeys === undefined) s.claimKeys = null;
   return s as {
     winnerAnnouncement: WinnerAnnouncement | null;
     prizeClaims: PrizeClaim[];
+    claimKeys: ClaimKeys | null;
   };
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const state = getWinnersState();
+  const isOrganizer = req.nextUrl.searchParams.get("organizer") === "1";
   return NextResponse.json({
     announcement: state.winnerAnnouncement,
     claims: state.prizeClaims,
+    ...(isOrganizer ? { claimKeys: state.claimKeys } : {}),
   });
 }
 
@@ -78,23 +90,70 @@ export async function POST(req: NextRequest) {
         },
         announcedAt: new Date().toISOString(),
       };
+      state.claimKeys = {
+        "1st": makeKey("WIN1"),
+        "2nd": makeKey("WIN2"),
+        "3rd": makeKey("WIN3"),
+      };
       state.prizeClaims = [];
-      return NextResponse.json({ ok: true, announcement: state.winnerAnnouncement });
+      return NextResponse.json({
+        ok: true,
+        announcement: state.winnerAnnouncement,
+        claimKeys: state.claimKeys,
+      });
+    }
+
+    if (action === "verify_key") {
+      const { rank, claimKey } = body as {
+        rank?: "1st" | "2nd" | "3rd";
+        claimKey?: string;
+      };
+      if (!rank || !claimKey?.trim()) {
+        return NextResponse.json(
+          { error: "Apni rank aur Secret Key daalein." },
+          { status: 400 }
+        );
+      }
+      const expected = state.claimKeys?.[rank];
+      if (!expected) {
+        return NextResponse.json(
+          { error: "Abhi winners announce nahi huye hain." },
+          { status: 400 }
+        );
+      }
+      if (claimKey.trim().toUpperCase() !== expected.toUpperCase()) {
+        return NextResponse.json(
+          { error: `Galat Key! ${rank} Winner ke liye sahi Secret Key daalein.` },
+          { status: 403 }
+        );
+      }
+      return NextResponse.json({ ok: true, rank });
     }
 
     if (action === "submit_claim") {
-      const { rank, squadName, leaderEmail, upiId, qrImage } = body as {
+      const { rank, squadName, leaderEmail, upiId, qrImage, claimKey, isOrganizer } = body as {
         rank?: "1st" | "2nd" | "3rd";
         squadName?: string;
         leaderEmail?: string;
         upiId?: string;
         qrImage?: string;
+        claimKey?: string;
+        isOrganizer?: boolean;
       };
       if (!rank || (!upiId?.trim() && !qrImage)) {
         return NextResponse.json(
           { error: "UPI ID ya QR Code picture mein se kam se kam ek upload karein." },
           { status: 400 }
         );
+      }
+      if (!isOrganizer) {
+        const expected = state.claimKeys?.[rank];
+        if (!expected || !claimKey || claimKey.trim().toUpperCase() !== expected.toUpperCase()) {
+          return NextResponse.json(
+            { error: `Locked! ${rank} Winner ki sahi Secret Key daal kar pehle unlock karein.` },
+            { status: 403 }
+          );
+        }
       }
       const claim: PrizeClaim = {
         rank,

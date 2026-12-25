@@ -67,6 +67,8 @@ export default function OrganizerDashboard() {
   const [winner3, setWinner3] = useState("");
   const [winner3Prize, setWinner3Prize] = useState("₹0");
   const [winnerMsg, setWinnerMsg] = useState("");
+  const [claimKeys, setClaimKeys] = useState<Record<"1st" | "2nd" | "3rd", string> | null>(null);
+  const [copiedKeyRank, setCopiedKeyRank] = useState("");
   const [orgClaimRank, setOrgClaimRank] = useState<"1st" | "2nd" | "3rd">("1st");
   const [orgUpiInput, setOrgUpiInput] = useState("");
   const [orgUpiMsg, setOrgUpiMsg] = useState("");
@@ -101,11 +103,12 @@ export default function OrganizerDashboard() {
       fetch("/api/tournaments"),
       fetch("/api/vault"),
       fetch("/api/subscription"),
-      fetch("/api/winners"),
+      fetch("/api/winners?organizer=1"),
     ]);
     if (wRes.ok) {
       const wData = await wRes.json();
       if (Array.isArray(wData.claims)) setWinnerClaims(wData.claims);
+      if (wData.claimKeys) setClaimKeys(wData.claimKeys);
     }
     if (tRes.ok) {
       const tData = await tRes.json();
@@ -290,7 +293,8 @@ export default function OrganizerDashboard() {
     });
     const data = await res.json();
     if (res.ok) {
-      setWinnerMsg("🏆 Winners announce ho gaye! Ab jeetne wali teams apna UPI ID / QR upload kar sakti hain.");
+      if (data.claimKeys) setClaimKeys(data.claimKeys);
+      setWinnerMsg("🏆 Winners announce ho gaye! Neeche 1st, 2nd, 3rd ke Secret Keys unke Leaders ko bhej dein.");
       await loadOrganizerData();
     } else {
       setWinnerMsg(data.error || "Failed to announce winners.");
@@ -316,6 +320,7 @@ export default function OrganizerDashboard() {
         squadName,
         upiId: orgUpiInput.trim(),
         qrImage: orgQrInput,
+        isOrganizer: true,
       }),
     });
     if (res.ok) {
@@ -354,6 +359,7 @@ export default function OrganizerDashboard() {
         squadName,
         upiId: orgUpiInput.trim(),
         qrImage: orgQrInput,
+        isOrganizer: true,
       }),
     });
     if (res.ok) {
@@ -1056,6 +1062,40 @@ export default function OrganizerDashboard() {
               >
                 Announce Winners Live 🏆
               </button>
+
+              {claimKeys && (
+                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-4 space-y-2.5">
+                  <p className="text-xs font-extrabold text-amber-300">
+                    🔐 Winner Secret Keys (Sirf Jeetne Wale Leaders ko Bhejein)
+                  </p>
+                  <div className="grid gap-2 sm:grid-cols-3 text-xs">
+                    {(["1st", "2nd", "3rd"] as const).map((r) => (
+                      <div
+                        key={r}
+                        className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <div>
+                          <span className="text-[10px] text-purple-200/70 block">{r} Key</span>
+                          <span className="font-mono-tabular font-black text-white">
+                            {claimKeys[r]}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(claimKeys[r]);
+                            setCopiedKeyRank(r);
+                            setTimeout(() => setCopiedKeyRank(""), 1500);
+                          }}
+                          className="rounded-lg bg-purple-600 hover:bg-purple-500 px-2 py-1 text-[10px] font-bold text-white"
+                        >
+                          {copiedKeyRank === r ? "Copied!" : "Copy"}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </form>
 
             {/* BOX 1: Separate Winner UPI ID Section */}
