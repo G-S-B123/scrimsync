@@ -943,25 +943,25 @@ export default function ScrimSyncApp() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09080f] text-white pb-24">
+    <div className="min-h-screen bg-[#09080f] text-white pb-28 overflow-x-hidden">
       {/* Mobile-First App Top Bar */}
       <header className="sticky top-0 z-30 bg-[#09080f]/95 backdrop-blur-md border-b border-purple-500/20">
-        <div className="mx-auto max-w-3xl px-4 h-14 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-3xl px-3 h-14 flex items-center justify-between gap-2">
           <button
             onClick={() => setActiveNav("home")}
-            className="flex items-center gap-2.5 text-left"
+            className="flex items-center gap-2 text-left shrink-0"
           >
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="h-9 w-9 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+              className="h-8 w-8 shrink-0 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
             />
-            <span className="font-extrabold text-base tracking-tight text-white">
+            <span className="font-extrabold text-sm sm:text-base tracking-tight text-white">
               ScrimSync
             </span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-purple-500/20">
               {SOCIAL_LINKS.map((s) => (
                 <a
@@ -979,7 +979,7 @@ export default function ScrimSyncApp() {
             </div>
             <Link
               href="/organizer"
-              className="rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 px-3 py-1.5 text-xs font-bold text-purple-200 transition"
+              className="shrink-0 rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 px-2.5 py-1.5 text-[11px] font-bold text-purple-200 transition"
             >
               Organizer
             </Link>
@@ -989,10 +989,10 @@ export default function ScrimSyncApp() {
                 setAuthStatus("");
                 setShowAuthModal(true);
               }}
-              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 transition flex items-center gap-1.5"
+              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-md shadow-purple-600/30 transition flex items-center gap-1 max-w-[110px]"
             >
-              <User className="h-3.5 w-3.5" />
-              <span>{user.name}</span>
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{user.name}</span>
             </button>
             <button
               onClick={() => {
@@ -1002,11 +1002,35 @@ export default function ScrimSyncApp() {
               }}
               title="Profile & Settings"
               aria-label="Profile & Settings"
-              className="rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 p-2 text-purple-200 transition"
+              className="shrink-0 rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 p-1.5 text-purple-200 transition"
             >
               <Settings className="h-4 w-4" />
             </button>
           </div>
+        </div>
+        {/* Always-visible Quick Navigation Strip under Header */}
+        <div className="mx-auto max-w-3xl px-3 pb-2 grid grid-cols-4 gap-1.5">
+          {(
+            [
+              { key: "home", label: "Home", icon: <Home className="h-3.5 w-3.5" /> },
+              { key: "squads", label: "Custom", icon: <Swords className="h-3.5 w-3.5" /> },
+              { key: "vault", label: "Vault", icon: <Lock className="h-3.5 w-3.5" /> },
+              { key: "standings", label: "Points", icon: <Trophy className="h-3.5 w-3.5" /> },
+            ] as { key: NavKey; label: string; icon: React.ReactNode }[]
+          ).map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setActiveNav(item.key)}
+              className={`py-1.5 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 ${
+                activeNav === item.key
+                  ? "bg-purple-600 text-white shadow-sm shadow-purple-600/40"
+                  : "bg-[#141122] text-purple-200/70 hover:text-white border border-purple-500/15"
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
       </header>
 
@@ -1190,22 +1214,25 @@ export default function ScrimSyncApp() {
                 ))}
               </div>
 
-              <form onSubmit={handleRegisterSquad} className="pt-2 flex gap-2">
+              <form
+                onSubmit={handleRegisterSquad}
+                className="pt-2 grid grid-cols-1 sm:grid-cols-[1fr_140px_auto] gap-2"
+              >
                 <input
                   value={newSquadName}
                   onChange={(e) => setNewSquadName(e.target.value)}
                   placeholder="Squad Name"
-                  className="flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
+                  className="min-w-0 w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
                 />
                 <input
                   value={newSquadUid}
                   onChange={(e) => setNewSquadUid(e.target.value)}
                   placeholder="Leader UID"
-                  className="w-32 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                  className="min-w-0 w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                 />
                 <button
                   type="submit"
-                  className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
+                  className="w-full sm:w-auto rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
                 >
                   Add
                 </button>
@@ -1388,7 +1415,7 @@ export default function ScrimSyncApp() {
       </main>
 
       {/* Always-Visible Mobile-Style Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+      <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-md px-3 py-2 grid grid-cols-4 gap-1">
           {(
             [
