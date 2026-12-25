@@ -1,0 +1,84 @@
+import mongoose, { Schema } from "mongoose";
+
+// 1. User Schema (1:1 Phone & 1:1 Free Fire UID Unique Locks)
+const UserSchema = new Schema(
+  {
+    userId: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true, lowercase: true },
+    googleSub: { type: String, required: true },
+    name: { type: String, required: true },
+    phoneNumber: { type: String, unique: true, sparse: true },
+    phoneVerified: { type: Boolean, default: false },
+    freeFireUid: { type: String, unique: true, sparse: true },
+    uidVerified: { type: Boolean, default: false },
+    discordHandle: { type: String },
+    role: { type: String, enum: ["PLAYER", "ORGANIZER", "ADMIN"], default: "PLAYER" },
+    trustScore: { type: Number, default: 95 },
+    deviceHash: { type: String },
+  },
+  { timestamps: true }
+);
+
+// 2. Squad Schema
+const SquadSchema = new Schema(
+  {
+    squadId: { type: String, required: true, unique: true },
+    slotNumber: { type: Number, required: true },
+    name: { type: String, required: true },
+    captainUid: { type: String, required: true },
+    checkedIn: { type: Boolean, default: true },
+    trustScore: { type: Number, default: 90 },
+  },
+  { timestamps: true }
+);
+
+// 3. Encrypted Room Vault Schema (AES-256-GCM)
+const VaultSchema = new Schema(
+  {
+    matchId: { type: String, required: true, unique: true },
+    encrypted: {
+      ciphertext: { type: String, required: true },
+      iv: { type: String, required: true },
+      authTag: { type: String, required: true },
+    },
+    authorizedSquadIds: { type: [String], default: [] },
+    revokedSquadIds: { type: [String], default: [] },
+    releaseTimeIso: { type: String, required: true },
+    updatedBy: { type: String, default: "organizer-ceo" },
+  },
+  { timestamps: true }
+);
+
+// 4. Audit Log Schema
+const AuditLogSchema = new Schema(
+  {
+    logId: { type: String, required: true, unique: true },
+    actorId: { type: String, required: true },
+    action: { type: String, required: true },
+    targetId: { type: String, required: true },
+    metadata: { type: Schema.Types.Mixed, default: {} },
+    timestamp: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+
+// 5. Organizer Subscription Schema
+const SubscriptionSchema = new Schema(
+  {
+    orgKey: { type: String, required: true, unique: true },
+    planId: { type: String, enum: ["FREE", "PRO_MONTHLY", "ORG_SEASON"], default: "FREE" },
+    planName: { type: String, default: "Starter (Free)" },
+    priceInr: { type: Number, default: 0 },
+    status: { type: String, enum: ["ACTIVE", "FREE_TIER"], default: "FREE_TIER" },
+    expiresAt: { type: String, default: null },
+    lobbiesLimit: { type: String, default: "2 Lobbies / Week" },
+  },
+  { timestamps: true }
+);
+
+export const UserModel = mongoose.models.User || mongoose.model("User", UserSchema);
+export const SquadModel = mongoose.models.Squad || mongoose.model("Squad", SquadSchema);
+export const VaultModel = mongoose.models.Vault || mongoose.model("Vault", VaultSchema);
+export const AuditLogModel = mongoose.models.AuditLog || mongoose.model("AuditLog", AuditLogSchema);
+export const SubscriptionModel =
+  mongoose.models.Subscription || mongoose.model("Subscription", SubscriptionSchema);

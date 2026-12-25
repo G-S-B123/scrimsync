@@ -1,0 +1,1207 @@
+"use client";
+
+import Link from "next/link";
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  Copy,
+  Download,
+  Flame,
+  Home,
+  Lock,
+  ShieldCheck,
+  Swords,
+  Trophy,
+  Users,
+} from "lucide-react";
+
+type NavKey = "home" | "squads" | "vault" | "standings";
+
+interface VerifiedUser {
+  id: string;
+  email: string;
+  name: string;
+  phoneNumber: string;
+  freeFireUid: string;
+  role: "PLAYER" | "ORGANIZER";
+  trustScore: number;
+}
+
+interface Squad {
+  id: string;
+  slotNumber: number;
+  name: string;
+  captainUid: string;
+  checkedIn: boolean;
+  trustScore: number;
+}
+
+interface Standing {
+  squadId: string;
+  squadName: string;
+  slotNumber: number;
+  placement: number;
+  kills: number;
+  placementPoints: number;
+  killPoints: number;
+  totalPoints: number;
+  isBooyah: boolean;
+}
+
+interface AuditLog {
+  id: string;
+  actorId: string;
+  action: string;
+  targetId: string;
+  timestamp: string;
+}
+
+const SOCIAL_LINKS = [
+  {
+    name: "YouTube",
+    href: "https://youtube.com",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#FF0000" />
+        <path d="M10 15.5v-7l6 3.5-6 3.5Z" fill="#FFFFFF" />
+      </svg>
+    ),
+  },
+  {
+    name: "Instagram",
+    href: "https://instagram.com",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
+        <defs>
+          <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FD5949" />
+            <stop offset="50%" stopColor="#D6249F" />
+            <stop offset="100%" stopColor="#285AEB" />
+          </linearGradient>
+        </defs>
+        <rect width="24" height="24" rx="6" fill="url(#igGrad)" />
+        <rect x="5.5" y="5.5" width="13" height="13" rx="3.8" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+        <circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+        <circle cx="16.2" cy="7.8" r="1" fill="#FFFFFF" />
+      </svg>
+    ),
+  },
+  {
+    name: "Facebook",
+    href: "https://facebook.com",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#1877F2" />
+        <path
+          d="M15.4 13.5l.4-2.8h-2.7V8.9c0-.8.4-1.5 1.6-1.5H16V5s-1.1-.2-2.2-.2c-2.3 0-3.8 1.4-3.8 3.9v2H7.5v2.8H10V22h3.1v-8.5h2.3Z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: "Discord",
+    href: "https://discord.com",
+    svg: (
+      <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="#5865F2" />
+        <path
+          d="M17.3 7.6a12 12 0 0 0-3-.9l-.2.3a11 11 0 0 1 2.7 1.1 9 9 0 0 0-9.6 0A11 11 0 0 1 9.9 7l-.2-.3a12 12 0 0 0-3 .9C4.8 10.4 4.3 13.2 4.6 16a12 12 0 0 0 3.7 1.8l.5-.8a8 8 0 0 1-1.3-.6l.3-.2a8.7 8.7 0 0 0 8.4 0l.3.2a8 8 0 0 1-1.3.6l.5.8A12 12 0 0 0 19.4 16c.3-3.1-.5-5.9-2.1-8.4ZM9.7 14.3c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5Zm4.6 0c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5Z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    ),
+  },
+];
+
+const FEATURED_EVENTS = [
+  {
+    id: "ff-bermuda-night-01",
+    title: "ScrimSync Night Series #14",
+    map: "Bermuda",
+    mode: "4v4 Squad",
+    prize: "₹0",
+    prizeBreakdown: "Practice Scrim • No Cash Prize",
+    entry: "Free Entry",
+    startsIn: "Starts in 18m",
+    status: "LIVE",
+    slotsFilled: 0,
+    maxSlots: 12,
+  },
+  {
+    id: "ff-bermuda-duo-02",
+    title: "Bermuda 2v2 Duo Custom",
+    map: "Bermuda",
+    mode: "2v2 Duo",
+    prize: "₹0",
+    prizeBreakdown: "Practice Scrim • No Cash Prize",
+    entry: "Free Entry",
+    startsIn: "Today • 10:30 PM",
+    status: "OPEN",
+    slotsFilled: 0,
+    maxSlots: 24,
+  },
+  {
+    id: "ff-bermuda-solo-03",
+    title: "Bermuda 1v1 Solo Clash",
+    map: "Bermuda",
+    mode: "1v1 Solo",
+    prize: "₹0",
+    prizeBreakdown: "Practice Scrim • No Cash Prize",
+    entry: "Free Entry",
+    startsIn: "Tomorrow • 7:00 PM",
+    status: "OPEN",
+    slotsFilled: 0,
+    maxSlots: 48,
+  },
+];
+
+export default function ScrimSyncApp() {
+  const [activeNav, setActiveNav] = useState<NavKey>("home");
+  const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "4v4 Squad">("ALL");
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [loginMode, setLoginMode] = useState<"google" | "phone">("google");
+  const [otpSent, setOtpSent] = useState(false);
+  const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
+  const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
+
+  // Auth State
+  const [user, setUser] = useState<VerifiedUser | null>(null);
+  const [email, setEmail] = useState("ceo@uk02bloody.gg");
+  const [name, setName] = useState("UK02 Captain");
+  const [phone, setPhone] = useState("9876543210");
+  const [otp, setOtp] = useState("123456");
+  const [uid, setUid] = useState("7788994455");
+  const [discord, setDiscord] = useState("uk02#0001");
+  const [authStatus, setAuthStatus] = useState("");
+  const [authError, setAuthError] = useState("");
+
+  // Tournament & Squads State
+  const [squads, setSquads] = useState<Squad[]>([]);
+  const [standings, setStandings] = useState<Standing[]>([]);
+  const [instaSlotText, setInstaSlotText] = useState("");
+  const [newSquadName, setNewSquadName] = useState("");
+  const [newSquadUid, setNewSquadUid] = useState("");
+  const [copyToast, setCopyToast] = useState("");
+
+  // Room Vault State
+  const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
+  const [roomIdInput, setRoomIdInput] = useState("88492014");
+  const [roomPassInput, setRoomPassInput] = useState("FF2026");
+  const [selectedPlayerSquadId, setSelectedPlayerSquadId] = useState("sq-1");
+  const [vaultReveal, setVaultReveal] = useState<{
+    roomId?: string;
+    password?: string;
+    watermark?: string;
+    error?: string;
+  } | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [cipherPreview, setCipherPreview] = useState("");
+
+  async function loadData() {
+    const [tRes, vRes] = await Promise.all([
+      fetch("/api/tournaments"),
+      fetch("/api/vault"),
+    ]);
+    if (tRes.ok) {
+      const tData = await tRes.json();
+      setSquads(tData.squads || []);
+      setStandings(tData.standings || []);
+      setInstaSlotText(tData.instaSlotText || "");
+    }
+    if (vRes.ok) {
+      const vData = await vRes.json();
+      setAuthorizedSquadIds(vData.authorizedSquadIds || []);
+      setAuditLogs(vData.auditLogs || []);
+      setCipherPreview(vData.encryptedPreview?.ciphertextSample || "");
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  function handleSendOtp() {
+    setAuthError("");
+    const cleaned = phone.replace(/[\s\-()]/g, "");
+    const normalized = cleaned.startsWith("+91") ? cleaned.slice(3) : cleaned;
+    if (!/^[6-9]\d{9}$/.test(normalized)) {
+      setAuthError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    setOtpSent(true);
+    setAuthStatus(`OTP sent to +91 ${normalized} (Demo OTP: 123456)`);
+  }
+
+  async function handleVerify(e: React.FormEvent) {
+    e.preventDefault();
+    if (loginMode === "phone" && !otpSent) {
+      handleSendOtp();
+      return;
+    }
+    setAuthError("");
+    setAuthStatus("Signing in...");
+    const res = await fetch("/api/auth/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        loginMethod: loginMode,
+        email,
+        name,
+        phone,
+        otp,
+        freeFireUid: showAuthModal ? uid : undefined,
+        discordHandle: discord,
+        role: "ORGANIZER",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAuthStatus("");
+      setAuthError(data.error || "Login failed");
+      return;
+    }
+    setUser(data.user);
+    setAuthStatus("Login Successful!");
+    setTimeout(() => setShowAuthModal(false), 600);
+  }
+
+  async function handleRegisterSquad(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newSquadName.trim() || !newSquadUid.trim()) return;
+    const res = await fetch("/api/tournaments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "register_squad",
+        squadName: newSquadName,
+        captainUid: newSquadUid,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setNewSquadName("");
+      setNewSquadUid("");
+      if (joiningEvent && data.squad) {
+        setJoinSuccessSlot({ slotNumber: data.squad.slotNumber, name: data.squad.name });
+      }
+      await loadData();
+    }
+  }
+
+  function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
+    setJoinSuccessSlot(null);
+    if (user?.freeFireUid && !newSquadUid) {
+      setNewSquadUid(user.freeFireUid);
+    }
+    setJoiningEvent(ev);
+  }
+
+  async function handleSaveVault(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/vault", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roomId: roomIdInput,
+        password: roomPassInput,
+        authorizedSquadIds,
+        releaseMinutesFromNow: 0,
+      }),
+    });
+    if (res.ok) {
+      setVaultReveal(null);
+      await loadData();
+    }
+  }
+
+  async function handleRevealVault() {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+    const res = await fetch("/api/vault", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: user.id,
+        squadId: selectedPlayerSquadId,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setVaultReveal({ error: data.error });
+    } else {
+      setVaultReveal({
+        roomId: data.roomId,
+        password: data.password,
+        watermark: data.watermark,
+      });
+    }
+    await loadData();
+  }
+
+  function toggleSquadWhitelist(squadId: string) {
+    setAuthorizedSquadIds((prev) =>
+      prev.includes(squadId) ? prev.filter((id) => id !== squadId) : [...prev, squadId]
+    );
+  }
+
+  function downloadResultPoster() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+    grad.addColorStop(0, "#09090b");
+    grad.addColorStop(1, "#18181b");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    ctx.fillStyle = "#f97316";
+    ctx.fillRect(0, 0, 1080, 18);
+
+    ctx.fillStyle = "#f97316";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText("SCRIMSYNC OFFICIAL STANDINGS", 70, 95);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 58px sans-serif";
+    ctx.fillText("NIGHT SERIES #14 • BERMUDA", 70, 165);
+
+    ctx.fillStyle = "#27272a";
+    ctx.fillRect(70, 220, 940, 64);
+    ctx.fillStyle = "#a1a1aa";
+    ctx.font = "bold 26px sans-serif";
+    ctx.fillText("RANK", 95, 262);
+    ctx.fillText("SQUAD", 220, 262);
+    ctx.fillText("KILLS", 680, 262);
+    ctx.fillText("TOTAL PTS", 830, 262);
+
+    standings.slice(0, 10).forEach((row, idx) => {
+      const y = 310 + idx * 88;
+      ctx.fillStyle = idx === 0 ? "#431407" : "#18181b";
+      ctx.fillRect(70, y, 940, 74);
+      ctx.strokeStyle = idx === 0 ? "#f97316" : "#27272a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(70, y, 940, 74);
+
+      ctx.fillStyle = idx === 0 ? "#fb923c" : "#ffffff";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText(`#${idx + 1}`, 95, y + 48);
+      ctx.fillText(`${row.squadName}${row.isBooyah ? " 🏆" : ""}`, 220, y + 48);
+      ctx.fillText(String(row.kills), 700, y + 48);
+      ctx.fillStyle = "#f97316";
+      ctx.fillText(`${row.totalPoints} PTS`, 845, y + 48);
+    });
+
+    ctx.fillStyle = "#71717a";
+    ctx.font = "24px sans-serif";
+    ctx.fillText("Verified by ScrimSync • 100% Anti-Smurf Protected", 70, 1280);
+
+    const link = document.createElement("a");
+    link.download = "scrimsync-standings.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
+  const filteredEvents = FEATURED_EVENTS.filter((ev) => {
+    if (filterMode === "ALL") return true;
+    return ev.mode === filterMode;
+  });
+
+  // Initial App Launch: Google or Phone Login Only (No Guest, No UID here)
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-purple-500/30 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-6 shadow-2xl shadow-purple-900/30">
+          <div className="text-center space-y-2">
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="mx-auto h-16 w-16 drop-shadow-[0_0_14px_rgba(0,180,255,0.45)]"
+            />
+            <h1 className="text-2xl font-black tracking-tight text-white">
+              Welcome to ScrimSync
+            </h1>
+            <p className="text-xs text-purple-200/75">
+              Login with Google or Phone Number to continue
+            </p>
+          </div>
+
+          {/* Login Method Switcher */}
+          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#09080f] p-1 border border-purple-500/20">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode("google");
+                setAuthError("");
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition ${
+                loginMode === "google"
+                  ? "bg-purple-600 text-white"
+                  : "text-purple-200/60 hover:text-white"
+              }`}
+            >
+              Google
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode("phone");
+                setAuthError("");
+              }}
+              className={`py-2 rounded-xl text-xs font-bold transition ${
+                loginMode === "phone"
+                  ? "bg-purple-600 text-white"
+                  : "text-purple-200/60 hover:text-white"
+              }`}
+            >
+              Phone OTP
+            </button>
+          </div>
+
+          <form onSubmit={handleVerify} className="space-y-4">
+            {loginMode === "google" ? (
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@gmail.com"
+                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+            ) : !otpSent ? (
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Phone Number (+91)</label>
+                <input
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs text-purple-200/70">
+                  <span>Number: <strong className="text-white">+91 {phone}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setAuthStatus("");
+                      setAuthError("");
+                    }}
+                    className="text-amber-300 hover:underline font-semibold"
+                  >
+                    Change Number
+                  </button>
+                </div>
+                <div>
+                  <label className="text-xs text-purple-200/70 block mb-1">Enter 6-Digit OTP</label>
+                  <input
+                    required
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="123456"
+                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm font-mono-tabular text-white tracking-widest"
+                  />
+                </div>
+              </div>
+            )}
+
+            {authError && (
+              <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
+                {authError}
+              </div>
+            )}
+            {authStatus && (
+              <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300">
+                {authStatus}
+              </div>
+            )}
+
+            {loginMode === "google" ? (
+              <button
+                type="submit"
+                className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
+                  <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
+                  <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
+                </svg>
+                Continue with Google
+              </button>
+            ) : !otpSent ? (
+              <button
+                key="send-otp-btn"
+                type="button"
+                onClick={handleSendOtp}
+                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+              >
+                Send OTP
+              </button>
+            ) : (
+              <button
+                key="verify-otp-btn"
+                type="submit"
+                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+              >
+                Verify & Login
+              </button>
+            )}
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#09080f] text-white pb-24">
+      {/* Mobile-First App Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#09080f]/95 backdrop-blur-md border-b border-purple-500/20">
+        <div className="mx-auto max-w-3xl px-4 h-14 flex items-center justify-between gap-3">
+          <button
+            onClick={() => setActiveNav("home")}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="h-9 w-9 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+            />
+            <span className="font-extrabold text-base tracking-tight text-white">
+              ScrimSync
+            </span>
+          </button>
+
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-purple-500/20">
+              {SOCIAL_LINKS.map((s) => (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={s.name}
+                  aria-label={s.name}
+                  className="hover:scale-110 transition-transform"
+                >
+                  {s.svg}
+                </a>
+              ))}
+            </div>
+            <Link
+              href="/organizer"
+              className="rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 px-3 py-1.5 text-xs font-bold text-purple-200 transition"
+            >
+              Organizer
+            </Link>
+            <button
+              onClick={() => setShowAuthModal(true)}
+              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 transition"
+            >
+              {user ? `✓ ${user.name}` : "Login"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-4 py-5 space-y-5">
+        {/* HOME: Mobile App Big Visual Cards */}
+        {activeNav === "home" && (
+          <div className="space-y-5">
+            {/* Big Visual Featured Card */}
+            <section className="relative overflow-hidden rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#231546] via-[#141122] to-[#0d0b16] p-6 shadow-xl shadow-purple-900/20">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-purple-600/25 blur-3xl" />
+              <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-amber-400/15 blur-3xl" />
+
+              <div className="relative space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-1 text-[11px] font-bold text-amber-300">
+                    <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                    LIVE • BERMUDA
+                  </span>
+                  <span className="font-mono-tabular text-xs font-bold text-purple-300">
+                    {squads.length}/12 Squads
+                  </span>
+                </div>
+
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                    ScrimSync Night Series #14
+                  </h1>
+                  <p className="text-xs text-purple-200/80 mt-1">
+                    4v4 Squad • Free Entry • ₹0 Prize
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    onClick={() => openJoinModal(FEATURED_EVENTS[0])}
+                    className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 py-3 text-xs font-black text-slate-950 shadow-lg shadow-amber-500/20 transition"
+                  >
+                    Join Custom
+                  </button>
+                  <button
+                    onClick={() => setActiveNav("vault")}
+                    className="rounded-2xl border border-purple-400/30 bg-purple-950/60 hover:bg-purple-900/60 px-5 py-3 text-xs font-bold text-purple-100 transition flex items-center gap-1.5"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-amber-300" />
+                    Vault
+                  </button>
+                </div>
+
+                {/* Mobile Social Icons Row */}
+                <div className="flex sm:hidden items-center gap-3 pt-1">
+                  {SOCIAL_LINKS.map((s) => (
+                    <a
+                      key={s.name}
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={s.name}
+                      aria-label={s.name}
+                    >
+                      {s.svg}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Clean Mode Filter Chips */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {(["ALL", "1v1 Solo", "2v2 Duo", "4v4 Squad"] as const).map((pill) => (
+                <button
+                  key={pill}
+                  onClick={() => setFilterMode(pill)}
+                  className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition ${
+                    filterMode === pill
+                      ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
+                      : "bg-[#141122] border border-purple-500/20 text-purple-200/70 hover:text-white"
+                  }`}
+                >
+                  {pill === "ALL" ? "All Matches" : pill}
+                </button>
+              ))}
+            </div>
+
+            {/* Big Visual Match Cards */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {filteredEvents.map((ev) => {
+                const filled = ev.id === "ff-bermuda-night-01" ? squads.length : ev.slotsFilled;
+                const pct = Math.min(100, Math.round((filled / ev.maxSlots) * 100));
+                return (
+                  <div
+                    key={ev.id}
+                    className="rounded-3xl border border-purple-500/25 bg-[#141122] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/40"
+                  >
+                    {/* Visual Card Header */}
+                    <div className="h-20 bg-gradient-to-r from-purple-700/40 via-violet-800/30 to-[#141122] border-b border-purple-500/20 px-5 flex items-center justify-between">
+                      <span className="rounded-full bg-black/50 border border-purple-400/30 px-3 py-1 text-[11px] font-bold text-amber-300">
+                        {ev.map} • {ev.mode}
+                      </span>
+                      <span className="text-[11px] font-bold text-purple-200">
+                        {ev.startsIn}
+                      </span>
+                    </div>
+
+                    <div className="p-5 space-y-4">
+                      <div>
+                        <h3 className="text-base font-extrabold text-white">{ev.title}</h3>
+                        <p className="text-xs text-purple-200/70 mt-1">
+                          {ev.entry} • Prize {ev.prize}
+                        </p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between text-[11px] font-mono-tabular text-purple-200">
+                          <span>Slots</span>
+                          <span className="text-amber-300 font-bold">
+                            {filled}/{ev.maxSlots}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full rounded-full bg-purple-950 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-r from-purple-500 to-amber-400"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => openJoinModal(ev)}
+                        className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-extrabold text-white transition"
+                      >
+                        Join Match
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* CUSTOM LOBBY SLOTS & WHATSAPP */}
+        {activeNav === "squads" && (
+          <div className="space-y-5">
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-white">
+                  Custom Slots ({squads.length}/12)
+                </h2>
+                <span className="rounded-full bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-300">
+                  Bermuda
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {squads.map((sq) => (
+                  <div
+                    key={sq.id}
+                    className="flex items-center justify-between rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-4 py-3 text-xs"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono-tabular font-bold text-amber-400">
+                        #{String(sq.slotNumber).padStart(2, "0")}
+                      </span>
+                      <div>
+                        <span className="font-bold text-white block">{sq.name}</span>
+                        <span className="font-mono-tabular text-[11px] text-purple-200/60">
+                          UID: {sq.captainUid}
+                        </span>
+                      </div>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                        sq.checkedIn
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-amber-400/15 text-amber-300"
+                      }`}
+                    >
+                      {sq.checkedIn ? "Ready" : "Pending"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <form onSubmit={handleRegisterSquad} className="pt-2 flex gap-2">
+                <input
+                  value={newSquadName}
+                  onChange={(e) => setNewSquadName(e.target.value)}
+                  placeholder="Squad Name"
+                  className="flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
+                />
+                <input
+                  value={newSquadUid}
+                  onChange={(e) => setNewSquadUid(e.target.value)}
+                  placeholder="Leader UID"
+                  className="w-32 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                />
+                <button
+                  type="submit"
+                  className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
+                >
+                  Add
+                </button>
+              </form>
+            </div>
+
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-white">Insta Slot List</h2>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(instaSlotText);
+                    setCopyToast("Copied!");
+                    setTimeout(() => setCopyToast(""), 2000);
+                  }}
+                  className="rounded-2xl bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-bold text-white flex items-center gap-1.5"
+                >
+                  {copyToast ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copyToast || "Copy for Insta"}
+                </button>
+              </div>
+              <pre className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-4 text-xs text-purple-100 whitespace-pre-wrap font-mono-tabular">
+                {instaSlotText}
+              </pre>
+            </div>
+          </div>
+        )}
+
+        {/* ROOM VAULT */}
+        {activeNav === "vault" && (
+          <div className="space-y-5">
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  Team Leader Room Vault
+                </h2>
+                <p className="text-xs text-purple-200/70 mt-1">
+                  Room ID & Password sirf verified Squad Leader ko dikhega.
+                </p>
+              </div>
+
+              <div className="flex gap-2">
+                <select
+                  value={selectedPlayerSquadId}
+                  onChange={(e) => setSelectedPlayerSquadId(e.target.value)}
+                  className="flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                >
+                  {squads.map((sq) => (
+                    <option key={sq.id} value={sq.id}>
+                      Slot #{sq.slotNumber} — {sq.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  onClick={handleRevealVault}
+                  className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-xs font-black text-slate-950"
+                >
+                  Unlock
+                </button>
+              </div>
+
+              {vaultReveal?.error && (
+                <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-300">
+                  🔒 {vaultReveal.error}
+                </div>
+              )}
+
+              {vaultReveal?.roomId && (
+                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-4 space-y-2">
+                  <div className="pointer-events-none select-none text-[11px] font-mono-tabular text-purple-300/40">
+                    {vaultReveal.watermark}
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-purple-200/70">Room ID</span>
+                    <span className="font-mono-tabular text-lg font-black text-amber-300">
+                      {vaultReveal.roomId}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-purple-200/70">Password</span>
+                    <span className="font-mono-tabular text-lg font-black text-purple-300">
+                      {vaultReveal.password}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={handleSaveVault}
+              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
+            >
+              <h2 className="text-base font-extrabold text-white">
+                Host Vault Settings (AES-256)
+              </h2>
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  value={roomIdInput}
+                  onChange={(e) => setRoomIdInput(e.target.value)}
+                  placeholder="Room ID"
+                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
+                />
+                <input
+                  value={roomPassInput}
+                  onChange={(e) => setRoomPassInput(e.target.value)}
+                  placeholder="Password"
+                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {squads.map((sq) => {
+                  const checked = authorizedSquadIds.includes(sq.id);
+                  return (
+                    <button
+                      type="button"
+                      key={sq.id}
+                      onClick={() => toggleSquadWhitelist(sq.id)}
+                      className={`text-left rounded-2xl px-3 py-2 text-xs border transition font-bold ${
+                        checked
+                          ? "bg-purple-600/25 border-purple-400 text-amber-300"
+                          : "bg-[#0d0b16] border-purple-500/20 text-purple-200/60"
+                      }`}
+                    >
+                      {checked ? "✓ " : "○ "} {sq.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3 text-xs"
+              >
+                Save & Encrypt Vault
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* LEADERBOARD */}
+        {activeNav === "standings" && (
+          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-base font-extrabold text-white">Points Table</h2>
+              <button
+                onClick={downloadResultPoster}
+                className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 flex items-center gap-1.5"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Poster PNG
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {standings.map((row, idx) => (
+                <div
+                  key={row.squadId}
+                  className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs border ${
+                    idx === 0
+                      ? "bg-amber-400/10 border-amber-400/40"
+                      : "bg-[#0d0b16] border-purple-500/20"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono-tabular font-black text-amber-400">
+                      #{idx + 1}
+                    </span>
+                    <span className="font-bold text-white">
+                      {row.squadName} {row.isBooyah && "🏆"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 font-mono-tabular">
+                    <span className="text-purple-200/70">{row.kills} kills</span>
+                    <span className="font-black text-amber-300">{row.totalPoints} pts</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Always-Visible Mobile-Style Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+        <div className="mx-auto max-w-md px-3 py-2 grid grid-cols-4 gap-1">
+          {(
+            [
+              { key: "home", label: "Home", icon: <Home className="h-4 w-4" /> },
+              { key: "squads", label: "Custom", icon: <Swords className="h-4 w-4" /> },
+              { key: "vault", label: "Vault", icon: <Lock className="h-4 w-4" /> },
+              { key: "standings", label: "Points", icon: <Trophy className="h-4 w-4" /> },
+            ] as { key: NavKey; label: string; icon: React.ReactNode }[]
+          ).map((item) => (
+            <button
+              key={item.key}
+              onClick={() => setActiveNav(item.key)}
+              className={`py-2 rounded-2xl text-[11px] font-bold transition flex flex-col items-center gap-1 ${
+                activeNav === item.key
+                  ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
+                  : "text-purple-200/60 hover:text-white"
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* Join Tournament & Confirmation Modal */}
+      {joiningEvent && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-bold text-orange-400 uppercase">
+                  {joiningEvent.map} • {joiningEvent.mode}
+                </span>
+                <h2 className="text-lg font-bold text-white">{joiningEvent.title}</h2>
+              </div>
+              <button
+                onClick={() => setJoiningEvent(null)}
+                className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+              >
+                ✕
+              </button>
+            </div>
+
+            {joinSuccessSlot ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/40 p-4 space-y-1.5">
+                  <p className="text-sm font-extrabold text-emerald-300">
+                    ✓ Slot #{String(joinSuccessSlot.slotNumber).padStart(2, "0")} Confirmed!
+                  </p>
+                  <p className="text-xs text-zinc-200">
+                    Squad <strong>{joinSuccessSlot.name}</strong> successfully register ho gayi hai.
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    Room ID aur Password match se 10 min pehle Room Vault mein unlock hoga.
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      setJoiningEvent(null);
+                      setActiveNav("vault");
+                    }}
+                    className="flex-1 rounded-xl bg-orange-500 hover:bg-orange-400 py-2.5 text-xs font-extrabold text-zinc-950"
+                  >
+                    Open Room Vault
+                  </button>
+                  <button
+                    onClick={() => {
+                      setJoiningEvent(null);
+                      setActiveNav("squads");
+                    }}
+                    className="rounded-xl bg-zinc-800 hover:bg-zinc-700 px-4 py-2.5 text-xs font-bold text-zinc-200"
+                  >
+                    View Slot List
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleRegisterSquad} className="space-y-3">
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Your Squad / Player Name</label>
+                  <input
+                    required
+                    value={newSquadName}
+                    onChange={(e) => setNewSquadName(e.target.value)}
+                    placeholder="e.g. UK02 BLOODY"
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">
+                    Team Leader Free Fire UID (Only Leader)
+                  </label>
+                  <input
+                    required
+                    value={newSquadUid}
+                    onChange={(e) => setNewSquadUid(e.target.value)}
+                    placeholder="e.g. 7788994455"
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-orange-500 hover:bg-orange-400 text-zinc-950 font-extrabold py-2.5 text-sm"
+                >
+                  Confirm Free Entry Slot
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3-Layer Auth Modal (Opens on Login/Verify or Restricted Action) */}
+      {showAuthModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold">Login & 1:1 UID Verification</h2>
+                <p className="text-xs text-zinc-400">
+                  Google OAuth + Mobile OTP + Free Fire UID Lock
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAuthModal(false)}
+                className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleVerify} className="space-y-3">
+              <div>
+                <label className="text-xs text-zinc-400 block mb-1">Google Email</label>
+                <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-zinc-400 block mb-1">Player / Captain Name</label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Indian Mobile</label>
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">OTP (Demo: 123456)</label>
+                  <input
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Free Fire UID</label>
+                  <input
+                    value={uid}
+                    onChange={(e) => setUid(e.target.value)}
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-zinc-400 block mb-1">Discord (Optional)</label>
+                  <input
+                    value={discord}
+                    onChange={(e) => setDiscord(e.target.value)}
+                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              {authError && (
+                <div className="rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-xs text-red-300">
+                  {authError}
+                </div>
+              )}
+              {authStatus && (
+                <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-300">
+                  {authStatus}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-orange-500 hover:bg-orange-400 text-zinc-950 font-extrabold py-2.5 text-sm"
+              >
+                Verify & Continue
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Left Electric Blue to Right Crimson Red Ring (Matching User Avatar) -->
+    <linearGradient id="ukDualRing" x1="4" y1="32" x2="60" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00d2ff" />
+      <stop offset="45%" stop-color="#0077ff" />
+      <stop offset="55%" stop-color="#ff1a2b" />
+      <stop offset="100%" stop-color="#ff0022" />
+    </linearGradient>
+    <linearGradient id="ukTextGrad" x1="14" y1="20" x2="50" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e0f7ff" />
+      <stop offset="50%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ffe4e6" />
+    </linearGradient>
+    <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep Black Core -->
+  <circle cx="32" cy="32" r="29" fill="#06070b" />
+
+  <!-- Subtle Blue & Red Ambient Halves -->
+  <path d="M32 3A29 29 0 0 0 32 61Z" fill="#0088ff" fill-opacity="0.14" />
+  <path d="M32 3A29 29 0 0 1 32 61Z" fill="#ff1a2b" fill-opacity="0.14" />
+
+  <!-- Dual-Tone Neon Ring -->
+  <circle
+    cx="32"
+    cy="32"
+    r="27.5"
+    stroke="url(#ukDualRing)"
+    stroke-width="3"
+    filter="url(#neonGlow)"
+  />
+
+  <!-- Subtle Crown Above UK -->
+  <path
+    d="M24 20L26.5 14L32 17.5L37.5 14L40 20H24Z"
+    fill="url(#ukDualRing)"
+    opacity="0.9"
+  />
+
+  <!-- Sharp Custom Gaming Vector Paths for "U" & "K" (Centered at x=32) -->
+  <g filter="url(#neonGlow)">
+    <!-- Stylized Angular "U" -->
+    <path
+      d="M13 24H18.5V38L20.8 40.5H24.2L26.5 38V24H32V40L27 45H18L13 40V24Z"
+      fill="url(#ukTextGrad)"
+    />
+    <!-- Stylized Angular "K" -->
+    <path
+      d="M34.5 24H40V33L46.5 24H52.5L44.5 34.5L52.8 45H46.5L40 36V45H34.5V24Z"
+      fill="url(#ukTextGrad)"
+    />
+  </g>
+</svg>

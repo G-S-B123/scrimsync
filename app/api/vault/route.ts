@@ -1,0 +1,133 @@
+import { NextRequest, NextResponse } from "next/server";
+import { canRevealVault } from "@/lib/auth-security";
+import { decryptRoomCredentials, encryptRoomCredentials } from "@/lib/crypto-vault";
+import {
+  dbAddAuditLog,
+  dbGetUser,
+  dbGetVault,
+  dbListAuditLogs,
+  dbListSquads,
+  dbUpdateVault,
+} from "@/lib/db-repo";
+
+export async function GET() {
+  const [vault, squads, auditLogs] = await Promise.all([
+    dbGetVault(),
+    dbListSquads(),
+    dbListAuditLogs(),
+  ]);
+
+  return NextResponse.json({
+    matchId: vault.matchId,
+    authorizedSquadIds: vault.authorizedSquadIds,
+    revokedSquadIds: vault.revokedSquadIds,
+    releaseTimeIso: vault.releaseTimeIso,
+    squads,
+    auditLogs,
+    encryptedPreview: {
+      algorithm: "AES-256-GCM",
+      ciphertextSample: vault.encrypted.ciphertext.slice(0, 28) + "...",
+    },
+  });
+}
+
+// Organizer updates Room ID, Password & Squad Whitelist
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { roomId, password, authorizedSquadIds, revokedSquadIds, releaseMinutesFromNow = 0 } = body as {
+      roomId?: string;
+      password?: string;
+      authorizedSquadIds?: string[];
+      revokedSquadIds?: string[];
+      releaseMinutesFromNow?: number;
+    };
+
+    const updates: Record<string, unknown> = {
+      releaseTimeIso: new Date(Date.now() + releaseMinutesFromNow * 60_000).toISOString(),
+    };
+    if (roomId && password) {
+      updates.encrypted = encryptRoomCredentials(roomId, password);
+    }
+    if (Array.isArray(authorizedSquadIds)) {
+      updates.authorizedSquadIds = authorizedSquadIds;
+    }
+    if (Array.isArray(revokedSquadIds)) {
+      updates.revokedSquadIds = revokedSquadIds;
+    }
+
+    const updated = await dbUpdateVault(updates);
+
+    await dbAddAuditLog({
+      id: `log_${Date.now()}`,
+      actorId: "organizer-ceo",
+      action: "VAULT_CREATED",
+      targetId: updated.matchId,
+      metadata: {
+        authorizedCount: String(updated.authorizedSquadIds.length),
+        encryption: "AES-256-GCM",
+      },
+      timestamp: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      ok: true,
+      authorizedSquadIds: updated.authorizedSquadIds,
+      releaseTimeIso: updated.releaseTimeIso,
+    });
+  } catch {
+    return NextResponse.json({ error: "Failed to update Room Vault." }, { status: 400 });
+  }
+}
+
+// Player requests conditional decryption for their squad
+export async function PUT(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { userId, squadId } = body as { userId?: string; squadId?: string };
+
+    const user = userId ? await dbGetUser(userId) : null;
+    if (!user) {
+      return NextResponse.json(
+        { allowed: false, error: "Please complete verification first." },
+        { status: 401 }
+      );
+    }
+
+    const [vault, squads] = await Promise.all([dbGetVault(), dbListSquads()]);
+    const squad = squads.find((s) => s.id === squadId);
+
+    const check = canRevealVault({
+      user,
+      userSquadId: squadId || null,
+      squadCaptainUid: squad?.captainUid ?? null,
+      authorizedSquadIds: vault.authorizedSquadIds,
+      revokedSquadIds: vault.revokedSquadIds,
+      releaseTimeIso: vault.releaseTimeIso,
+    });
+
+    if (!check.allowed) {
+      return NextResponse.json({ allowed: false, error: check.reason }, { status: 403 });
+    }
+
+    const credentials = decryptRoomCredentials(vault.encrypted);
+
+    await dbAddAuditLog({
+      id: `log_${Date.now()}`,
+      actorId: user.id,
+      action: "VAULT_VIEWED",
+      targetId: squadId || "unknown",
+      metadata: { uid: user.freeFireUid || "", squadId: squadId || "" },
+      timestamp: new Date().toISOString(),
+    });
+
+    return NextResponse.json({
+      allowed: true,
+      roomId: credentials.roomId,
+      password: credentials.password,
+      watermark: `${user.name} • UID:${user.freeFireUid}`,
+    });
+  } catch {
+    return NextResponse.json({ allowed: false, error: "Decryption check failed." }, { status: 400 });
+  }
+}

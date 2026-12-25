@@ -1,0 +1,17 @@
+{
+  "name": "ScrimSync — Free Fire Esports Manager",
+  "short_name": "ScrimSync",
+  "description": "100% Secure Free Fire Tournament & Scrims Manager with Encrypted Room Vault & Auto Points Table.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09080f",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/uk-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
