@@ -6,13 +6,13 @@ import {
   Check,
   Copy,
   Download,
-  Flame,
   Home,
   Lock,
-  ShieldCheck,
+  LogOut,
+  Settings,
   Swords,
   Trophy,
-  Users,
+  User,
 } from "lucide-react";
 
 type NavKey = "home" | "squads" | "vault" | "standings";
@@ -231,6 +231,43 @@ export default function ScrimSyncApp() {
     }
     setOtpSent(true);
     setAuthStatus(`OTP sent to +91 ${normalized} (Demo OTP: 123456)`);
+  }
+
+  function handleLogout() {
+    setUser(null);
+    setOtpSent(false);
+    setAuthError("");
+    setAuthStatus("");
+    setShowAuthModal(false);
+    setActiveNav("home");
+  }
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError("");
+    setAuthStatus("Saving profile...");
+    const res = await fetch("/api/auth/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        loginMethod: user?.email.endsWith("@phone.scrimsync") ? "phone" : "google",
+        email: user?.email || email,
+        name,
+        phone: user?.phoneNumber || phone,
+        otp: "123456",
+        freeFireUid: uid,
+        discordHandle: discord,
+        role: "ORGANIZER",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setAuthStatus("");
+      setAuthError(data.error || "Could not update profile.");
+      return;
+    }
+    setUser(data.user);
+    setAuthStatus("Profile updated!");
   }
 
   async function handleVerify(e: React.FormEvent) {
@@ -606,10 +643,27 @@ export default function ScrimSyncApp() {
               Organizer
             </Link>
             <button
-              onClick={() => setShowAuthModal(true)}
-              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 transition"
+              onClick={() => {
+                setAuthError("");
+                setAuthStatus("");
+                setShowAuthModal(true);
+              }}
+              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-600/30 transition flex items-center gap-1.5"
             >
-              {user ? `✓ ${user.name}` : "Login"}
+              <User className="h-3.5 w-3.5" />
+              <span>{user.name}</span>
+            </button>
+            <button
+              onClick={() => {
+                setAuthError("");
+                setAuthStatus("");
+                setShowAuthModal(true);
+              }}
+              title="Profile & Settings"
+              aria-label="Profile & Settings"
+              className="rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 p-2 text-purple-200 transition"
+            >
+              <Settings className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -1108,97 +1162,110 @@ export default function ScrimSyncApp() {
         </div>
       )}
 
-      {/* 3-Layer Auth Modal (Opens on Login/Verify or Restricted Action) */}
+      {/* Profile & Settings Modal (View Profile, Edit Profile, Logout) */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-purple-500/30 bg-[#141122] p-6 space-y-5 shadow-2xl shadow-purple-900/30">
             <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold">Login & 1:1 UID Verification</h2>
-                <p className="text-xs text-zinc-400">
-                  Google OAuth + Mobile OTP + Free Fire UID Lock
-                </p>
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-2xl bg-purple-600/25 border border-purple-400/40 flex items-center justify-center text-amber-300">
+                  <Settings className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-white">Profile & Settings</h2>
+                  <p className="text-[11px] text-purple-200/70">
+                    {user.email} • Trust {user.trustScore}%
+                  </p>
+                </div>
               </div>
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+                className="rounded-xl bg-[#09080f] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleVerify} className="space-y-3">
+            {/* Profile Summary Pill */}
+            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3.5 flex items-center justify-between text-xs">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Google Email</label>
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
-                />
+                <span className="text-purple-200/60 block text-[11px]">Active Leader UID</span>
+                <span className="font-mono-tabular font-bold text-amber-300">
+                  {user.freeFireUid || "Not Linked Yet"}
+                </span>
               </div>
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                Logged In
+              </span>
+            </div>
+
+            {/* Edit / Change Profile Form */}
+            <form onSubmit={handleSaveProfile} className="space-y-3">
               <div>
-                <label className="text-xs text-zinc-400 block mb-1">Player / Captain Name</label>
+                <label className="text-xs text-purple-200/70 block mb-1">
+                  Display Name (Profile Name)
+                </label>
                 <input
+                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">Indian Mobile</label>
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-zinc-400 block mb-1">OTP (Demo: 123456)</label>
-                  <input
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-zinc-400 block mb-1">Free Fire UID</label>
+                  <label className="text-xs text-purple-200/70 block mb-1">
+                    Free Fire UID
+                  </label>
                   <input
                     value={uid}
                     onChange={(e) => setUid(e.target.value)}
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
+                    placeholder="8-12 digits"
+                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">Discord (Optional)</label>
+                  <label className="text-xs text-purple-200/70 block mb-1">
+                    Discord (Optional)
+                  </label>
                   <input
                     value={discord}
                     onChange={(e) => setDiscord(e.target.value)}
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
                   />
                 </div>
               </div>
 
               {authError && (
-                <div className="rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-xs text-red-300">
+                <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
                   {authError}
                 </div>
               )}
               {authStatus && (
-                <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-300">
+                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300">
                   {authStatus}
                 </div>
               )}
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-orange-500 hover:bg-orange-400 text-zinc-950 font-extrabold py-2.5 text-sm"
+                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 text-xs transition"
               >
-                Verify & Continue
+                Save Profile Changes
               </button>
             </form>
+
+            {/* Logout Button */}
+            <div className="pt-2 border-t border-purple-500/20">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-extrabold py-2.5 text-xs flex items-center justify-center gap-2 transition"
+              >
+                <LogOut className="h-4 w-4" />
+                Logout
+              </button>
+            </div>
           </div>
         </div>
       )}
