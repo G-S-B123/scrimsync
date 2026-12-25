@@ -1008,30 +1008,6 @@ export default function ScrimSyncApp() {
             </button>
           </div>
         </div>
-        {/* Always-visible Quick Navigation Strip under Header */}
-        <div className="mx-auto max-w-3xl px-3 pb-2 grid grid-cols-4 gap-1.5">
-          {(
-            [
-              { key: "home", label: "Home", icon: <Home className="h-3.5 w-3.5" /> },
-              { key: "squads", label: "Custom", icon: <Swords className="h-3.5 w-3.5" /> },
-              { key: "vault", label: "Vault", icon: <Lock className="h-3.5 w-3.5" /> },
-              { key: "standings", label: "Points", icon: <Trophy className="h-3.5 w-3.5" /> },
-            ] as { key: NavKey; label: string; icon: React.ReactNode }[]
-          ).map((item) => (
-            <button
-              key={item.key}
-              onClick={() => setActiveNav(item.key)}
-              className={`py-1.5 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1 ${
-                activeNav === item.key
-                  ? "bg-purple-600 text-white shadow-sm shadow-purple-600/40"
-                  : "bg-[#141122] text-purple-200/70 hover:text-white border border-purple-500/15"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-5 space-y-5">
@@ -1415,7 +1391,7 @@ export default function ScrimSyncApp() {
       </main>
 
       {/* Always-Visible Mobile-Style Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-purple-500/30 bg-[#110e1d]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.6)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-md px-3 py-2 grid grid-cols-4 gap-1">
           {(
             [
