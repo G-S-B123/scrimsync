@@ -14,6 +14,8 @@ import {
   signOut,
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
+import { Capacitor } from "@capacitor/core";
+import { SocialLogin } from "@capgo/capacitor-social-login";
 import {
   Check,
   Copy,
@@ -305,9 +307,18 @@ export default function ScrimSyncApp() {
     };
   }, []);
 
-  // Google One Tap (Instant floating card on Chrome/Android without popup)
+  // Native Android Google Credential Manager (ChatGPT-style native popup) OR Web Google One Tap
   useEffect(() => {
     const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (Capacitor.isNativePlatform()) {
+      setIsInstalledApp(true);
+      if (googleClientId) {
+        SocialLogin.initialize({
+          google: { webClientId: googleClientId },
+        }).catch(() => {});
+      }
+      return;
+    }
     if (user || !googleClientId) return;
 
     const script = document.createElement("script");
@@ -478,6 +489,61 @@ export default function ScrimSyncApp() {
 
   async function handleGooglePopupLogin() {
     setAuthError("");
+    if (Capacitor.isNativePlatform()) {
+      const auth = getFirebaseAuth();
+      setAuthStatus("Opening Google accounts...");
+      try {
+        const res = await SocialLogin.login({
+          provider: "google",
+          options: { scopes: ["email", "profile"] },
+        });
+        const result = res.result as {
+          idToken?: string | null;
+          profile?: { email?: string | null; name?: string | null };
+        };
+        const idToken = result?.idToken;
+        if (!idToken) {
+          throw new Error("No Google ID token returned.");
+        }
+        let gEmail = result?.profile?.email || "";
+        let gName = result?.profile?.name || "";
+        if (auth) {
+          const cred = await signInWithCredential(
+            auth,
+            GoogleAuthProvider.credential(idToken)
+          );
+          gEmail = cred.user.email || gEmail;
+          gName = cred.user.displayName || gName || gEmail.split("@")[0];
+        }
+        const instantUser: VerifiedUser = {
+          id: `usr_${gEmail.toLowerCase()}`,
+          email: gEmail.toLowerCase(),
+          name: gName || gEmail.split("@")[0],
+          phoneNumber: "",
+          freeFireUid: "",
+          role: "ORGANIZER",
+          trustScore: 95,
+        };
+        setUser(instantUser);
+        setName(instantUser.name);
+        localStorage.setItem("scrimsync_user", JSON.stringify(instantUser));
+        fetch("/api/auth/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            loginMethod: "google",
+            email: gEmail,
+            name: instantUser.name,
+            role: "ORGANIZER",
+          }),
+        }).catch(() => {});
+      } catch (err) {
+        setAuthStatus("");
+        setAuthError(err instanceof Error ? err.message : "Google Sign-In cancelled.");
+      }
+      return;
+    }
+
     const gsi = (
       window as unknown as {
         google?: {
