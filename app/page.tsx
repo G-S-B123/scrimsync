@@ -173,14 +173,14 @@ export default function ScrimSyncApp() {
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
-  // Auth State
+  // Auth State (Clean empty inputs, persisted in localStorage)
   const [user, setUser] = useState<VerifiedUser | null>(null);
-  const [email, setEmail] = useState("ceo@uk02bloody.gg");
-  const [name, setName] = useState("UK02 Captain");
-  const [phone, setPhone] = useState("9876543210");
-  const [otp, setOtp] = useState("123456");
-  const [uid, setUid] = useState("7788994455");
-  const [discord, setDiscord] = useState("uk02#0001");
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [uid, setUid] = useState("");
+  const [discord, setDiscord] = useState("");
   const [authStatus, setAuthStatus] = useState("");
   const [authError, setAuthError] = useState("");
 
@@ -227,6 +227,16 @@ export default function ScrimSyncApp() {
 
   useEffect(() => {
     loadData();
+    try {
+      const saved = localStorage.getItem("scrimsync_user");
+      if (saved) {
+        const parsed = JSON.parse(saved) as VerifiedUser;
+        setUser(parsed);
+        setName(parsed.name || "");
+      }
+    } catch {
+      // ignore storage errors
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -275,6 +285,7 @@ export default function ScrimSyncApp() {
   }
 
   function handleLogout() {
+    localStorage.removeItem("scrimsync_user");
     setUser(null);
     setOtpSent(false);
     setAuthError("");
@@ -306,6 +317,8 @@ export default function ScrimSyncApp() {
       return;
     }
     setUser(data.user);
+    setName(data.user.name || "");
+    localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
     setAuthStatus("Profile updated!");
   }
 
@@ -338,6 +351,8 @@ export default function ScrimSyncApp() {
       return;
     }
     setUser(data.user);
+    setName(data.user.name || "");
+    localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
     setAuthStatus("Login Successful!");
     setTimeout(() => setShowAuthModal(false), 600);
   }
