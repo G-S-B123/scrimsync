@@ -169,6 +169,7 @@ export default function ScrimSyncApp() {
   const [otpSent, setOtpSent] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallTip, setShowInstallTip] = useState(false);
+  const [isInstalledApp, setIsInstalledApp] = useState(false);
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
@@ -229,12 +230,27 @@ export default function ScrimSyncApp() {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+    if (standalone) {
+      setIsInstalledApp(true);
+    }
     const handler = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
     };
+    const installedHandler = () => {
+      setIsInstalledApp(true);
+      setInstallPrompt(null);
+      setShowInstallTip(false);
+    };
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
+    };
   }, []);
 
   async function handleInstallApp() {
@@ -620,21 +636,23 @@ export default function ScrimSyncApp() {
             )}
           </form>
 
-          <div className="pt-2 border-t border-purple-500/20 space-y-2 text-center">
-            <button
-              type="button"
-              onClick={handleInstallApp}
-              className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center gap-2 transition"
-            >
-              <Download className="h-3.5 w-3.5 text-amber-300" />
-              Install App on Phone
-            </button>
-            {showInstallTip && (
-              <p className="text-[11px] text-purple-200/70 leading-relaxed">
-                Chrome/Safari menu (⋮ ya Share) kholkar <strong>&quot;Add to Home screen&quot;</strong> / <strong>&quot;Install App&quot;</strong> dabayein.
-              </p>
-            )}
-          </div>
+          {!isInstalledApp && (
+            <div className="pt-2 border-t border-purple-500/20 space-y-2 text-center">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center gap-2 transition"
+              >
+                <Download className="h-3.5 w-3.5 text-amber-300" />
+                Install App on Phone
+              </button>
+              {showInstallTip && (
+                <p className="text-[11px] text-purple-200/70 leading-relaxed">
+                  Chrome/Safari menu (⋮ ya Share) kholkar <strong>&quot;Add to Home screen&quot;</strong> / <strong>&quot;Install App&quot;</strong> dabayein.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
