@@ -19,6 +19,7 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 import {
   Check,
   Copy,
+  Crown,
   Download,
   Home,
   Lock,
@@ -191,6 +192,7 @@ export default function ScrimSyncApp() {
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
   // Auth State (Clean empty inputs, persisted in localStorage)
+  const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<VerifiedUser | null>(null);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -253,6 +255,8 @@ export default function ScrimSyncApp() {
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setAuthChecked(true);
     }
 
     const auth = getFirebaseAuth();
@@ -319,7 +323,7 @@ export default function ScrimSyncApp() {
       }
       return;
     }
-    if (user || !googleClientId) return;
+    if (!authChecked || user || !googleClientId) return;
 
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -423,7 +427,7 @@ export default function ScrimSyncApp() {
     return () => {
       script.remove();
     };
-  }, [user]);
+  }, [authChecked, user]);
 
   async function handleInstallApp() {
     if (installPrompt) {
@@ -885,6 +889,27 @@ export default function ScrimSyncApp() {
     return ev.mode === filterMode;
   });
 
+  const shortName = (() => {
+    const raw = (user?.name || "U").trim();
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return raw.slice(0, 2).toUpperCase();
+  })();
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+        <img
+          src="/uk-icon.svg"
+          alt="ScrimSync"
+          className="h-16 w-16 animate-pulse drop-shadow-[0_0_16px_rgba(0,180,255,0.5)]"
+        />
+      </div>
+    );
+  }
+
   // Initial App Launch: Google Sign-In Only (Fast 1-Tap Account Chooser)
   if (!user) {
     return (
@@ -981,7 +1006,7 @@ export default function ScrimSyncApp() {
     <div className="min-h-screen bg-[#09080f] text-white pb-28 overflow-x-hidden">
       {/* Mobile-First App Top Bar */}
       <header className="sticky top-0 z-30 bg-[#09080f]/95 backdrop-blur-md border-b border-purple-500/20">
-        <div className="mx-auto max-w-3xl px-3 h-14 flex items-center justify-between gap-2">
+        <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
           <button
             onClick={() => setActiveNav("home")}
             className="flex items-center gap-2 text-left shrink-0"
@@ -989,14 +1014,14 @@ export default function ScrimSyncApp() {
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="h-8 w-8 shrink-0 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+              className="h-9 w-9 shrink-0 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
             />
-            <span className="font-extrabold text-sm sm:text-base tracking-tight text-white">
+            <span className="font-extrabold text-base tracking-tight text-white">
               ScrimSync
             </span>
           </button>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          <div className="flex items-center gap-3 shrink-0">
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-purple-500/20">
               {SOCIAL_LINKS.map((s) => (
                 <a
@@ -1012,34 +1037,40 @@ export default function ScrimSyncApp() {
                 </a>
               ))}
             </div>
+
+            {/* Organizer Circle Button */}
             <Link
               href="/organizer"
-              className="shrink-0 rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 px-2.5 py-1.5 text-[11px] font-bold text-purple-200 transition"
+              title="Organizer Panel"
+              aria-label="Organizer Panel"
+              className="flex flex-col items-center gap-0.5 group"
             >
-              Organizer
+              <span className="h-9 w-9 rounded-full border border-amber-400/45 bg-[#141122] group-hover:bg-amber-400/15 flex items-center justify-center shadow-sm transition">
+                <Crown className="h-4 w-4 text-amber-400" />
+              </span>
+              <span className="text-[9px] font-bold text-amber-300/90 leading-none">
+                Org
+              </span>
             </Link>
+
+            {/* Personal Avatar Circle + Settings Icon Below */}
             <button
+              type="button"
               onClick={() => {
                 setAuthError("");
                 setAuthStatus("");
                 setShowAuthModal(true);
               }}
-              className="rounded-xl bg-gradient-to-r from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-md shadow-purple-600/30 transition flex items-center gap-1 max-w-[110px]"
-            >
-              <User className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">{user.name}</span>
-            </button>
-            <button
-              onClick={() => {
-                setAuthError("");
-                setAuthStatus("");
-                setShowAuthModal(true);
-              }}
-              title="Profile & Settings"
+              title={`${user.name} — Profile & Settings`}
               aria-label="Profile & Settings"
-              className="shrink-0 rounded-xl border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 p-1.5 text-purple-200 transition"
+              className="flex flex-col items-center gap-0.5 group"
             >
-              <Settings className="h-4 w-4" />
+              <span className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 to-violet-500 group-hover:from-purple-500 group-hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition">
+                {shortName}
+              </span>
+              <span className="flex items-center gap-0.5 text-[9px] font-semibold text-purple-200/80 leading-none">
+                <Settings className="h-2.5 w-2.5 text-purple-300" />
+              </span>
             </button>
           </div>
         </div>
