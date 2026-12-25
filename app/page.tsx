@@ -495,7 +495,7 @@ export default function ScrimSyncApp() {
       try {
         const res = await SocialLogin.login({
           provider: "google",
-          options: { scopes: ["email", "profile"] },
+          options: {},
         });
         const result = res.result as {
           idToken?: string | null;
