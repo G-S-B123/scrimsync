@@ -3,6 +3,14 @@
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import {
+  ConfirmationResult,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  signInWithPopup,
+  signOut,
+} from "firebase/auth";
+import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
+import {
   Check,
   Copy,
   Download,
@@ -170,6 +178,7 @@ export default function ScrimSyncApp() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallTip, setShowInstallTip] = useState(false);
   const [isInstalledApp, setIsInstalledApp] = useState(false);
+  const [smsConfirmation, setSmsConfirmation] = useState<ConfirmationResult | null>(null);
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
@@ -272,7 +281,42 @@ export default function ScrimSyncApp() {
     }
   }
 
-  function handleSendOtp() {
+  async function handleGooglePopupLogin() {
+    const auth = getFirebaseAuth();
+    if (!auth) return;
+    setAuthError("");
+    setAuthStatus("Opening Google Account Picker...");
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const gEmail = cred.user.email || "";
+      const gName = cred.user.displayName || gEmail.split("@")[0];
+      const res = await fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          loginMethod: "google",
+          email: gEmail,
+          name: gName,
+          role: "ORGANIZER",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthStatus("");
+        setAuthError(data.error || "Login failed");
+        return;
+      }
+      setUser(data.user);
+      setName(data.user.name || "");
+      localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
+      setAuthStatus("Login Successful!");
+    } catch (err) {
+      setAuthStatus("");
+      setAuthError(err instanceof Error ? err.message : "Google Sign-In cancelled.");
+    }
+  }
+
+  async function handleSendOtp() {
     setAuthError("");
     const cleaned = phone.replace(/[\s\-()]/g, "");
     const normalized = cleaned.startsWith("+91") ? cleaned.slice(3) : cleaned;
@@ -280,14 +324,38 @@ export default function ScrimSyncApp() {
       setAuthError("Please enter a valid 10-digit Indian mobile number.");
       return;
     }
+
+    const auth = getFirebaseAuth();
+    if (auth) {
+      try {
+        setAuthStatus("Sending SMS OTP...");
+        const verifier = new RecaptchaVerifier(auth, "recaptcha-container", {
+          size: "invisible",
+        });
+        const confirmation = await signInWithPhoneNumber(auth, `+91${normalized}`, verifier);
+        setSmsConfirmation(confirmation);
+        setOtpSent(true);
+        setAuthStatus(`OTP sent to +91 ${normalized}`);
+      } catch (err) {
+        setAuthStatus("");
+        setAuthError(err instanceof Error ? err.message : "Failed to send SMS OTP.");
+      }
+      return;
+    }
+
     setOtpSent(true);
     setAuthStatus(`OTP sent to +91 ${normalized} (Demo OTP: 123456)`);
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    const auth = getFirebaseAuth();
+    if (auth) {
+      await signOut(auth).catch(() => {});
+    }
     localStorage.removeItem("scrimsync_user");
     setUser(null);
     setOtpSent(false);
+    setSmsConfirmation(null);
     setAuthError("");
     setAuthStatus("");
     setShowAuthModal(false);
@@ -324,12 +392,27 @@ export default function ScrimSyncApp() {
 
   async function handleVerify(e: React.FormEvent) {
     e.preventDefault();
+    if (loginMode === "google" && isFirebaseConfigured) {
+      await handleGooglePopupLogin();
+      return;
+    }
     if (loginMode === "phone" && !otpSent) {
-      handleSendOtp();
+      await handleSendOtp();
       return;
     }
     setAuthError("");
     setAuthStatus("Signing in...");
+
+    if (loginMode === "phone" && smsConfirmation) {
+      try {
+        await smsConfirmation.confirm(otp.trim());
+      } catch {
+        setAuthStatus("");
+        setAuthError("Wrong OTP. Please check the SMS code.");
+        return;
+      }
+    }
+
     const res = await fetch("/api/auth/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -338,9 +421,7 @@ export default function ScrimSyncApp() {
         email,
         name,
         phone,
-        otp,
-        freeFireUid: showAuthModal ? uid : undefined,
-        discordHandle: discord,
+        otp: smsConfirmation ? "123456" : otp,
         role: "ORGANIZER",
       }),
     });
@@ -555,18 +636,25 @@ export default function ScrimSyncApp() {
           </div>
 
           <form onSubmit={handleVerify} className="space-y-4">
+            <div id="recaptcha-container" />
             {loginMode === "google" ? (
-              <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
-                <input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@gmail.com"
-                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
-                />
-              </div>
+              isFirebaseConfigured ? (
+                <p className="text-xs text-center text-purple-200/70">
+                  Apna Google / Gmail account choose karke 1-tap login karein.
+                </p>
+              ) : (
+                <div>
+                  <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@gmail.com"
+                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
+                  />
+                </div>
+              )
             ) : !otpSent ? (
               <div>
                 <label className="text-xs text-purple-200/70 block mb-1">Phone Number (+91)</label>
