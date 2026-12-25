@@ -15,6 +15,11 @@ import {
   User,
 } from "lucide-react";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 type NavKey = "home" | "squads" | "vault" | "standings";
 
 interface VerifiedUser {
@@ -162,6 +167,8 @@ export default function ScrimSyncApp() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [loginMode, setLoginMode] = useState<"google" | "phone">("google");
   const [otpSent, setOtpSent] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showInstallTip, setShowInstallTip] = useState(false);
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
@@ -219,7 +226,25 @@ export default function ScrimSyncApp() {
 
   useEffect(() => {
     loadData();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
+
+  async function handleInstallApp() {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      setInstallPrompt(null);
+    } else {
+      setShowInstallTip((prev) => !prev);
+    }
+  }
 
   function handleSendOtp() {
     setAuthError("");
@@ -594,6 +619,22 @@ export default function ScrimSyncApp() {
               </button>
             )}
           </form>
+
+          <div className="pt-2 border-t border-purple-500/20 space-y-2 text-center">
+            <button
+              type="button"
+              onClick={handleInstallApp}
+              className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center gap-2 transition"
+            >
+              <Download className="h-3.5 w-3.5 text-amber-300" />
+              Install App on Phone
+            </button>
+            {showInstallTip && (
+              <p className="text-[11px] text-purple-200/70 leading-relaxed">
+                Chrome/Safari menu (⋮ ya Share) kholkar <strong>&quot;Add to Home screen&quot;</strong> / <strong>&quot;Install App&quot;</strong> dabayein.
+              </p>
+            )}
+          </div>
         </div>
       </div>
     );
