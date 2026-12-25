@@ -5,7 +5,9 @@ import React, { useEffect, useState } from "react";
 import {
   ConfirmationResult,
   getRedirectResult,
+  GoogleAuthProvider,
   RecaptchaVerifier,
+  signInWithCredential,
   signInWithPhoneNumber,
   signInWithPopup,
   signInWithRedirect,
@@ -300,6 +302,83 @@ export default function ScrimSyncApp() {
       window.removeEventListener("appinstalled", installedHandler);
     };
   }, []);
+
+  // Google One Tap (Instant floating card on Chrome/Android without popup)
+  useEffect(() => {
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (user || !googleClientId) return;
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      const gsi = (
+        window as unknown as {
+          google?: {
+            accounts?: {
+              id?: {
+                initialize: (cfg: {
+                  client_id: string;
+                  callback: (resp: { credential?: string }) => void;
+                  auto_select?: boolean;
+                }) => void;
+                prompt: () => void;
+              };
+            };
+          };
+        }
+      ).google;
+
+      if (!gsi?.accounts?.id) return;
+      gsi.accounts.id.initialize({
+        client_id: googleClientId,
+        auto_select: true,
+        callback: async (resp: { credential?: string }) => {
+          if (!resp.credential) return;
+          const auth = getFirebaseAuth();
+          if (!auth) return;
+          try {
+            const cred = await signInWithCredential(
+              auth,
+              GoogleAuthProvider.credential(resp.credential)
+            );
+            const gEmail = cred.user.email || "";
+            const gName = cred.user.displayName || gEmail.split("@")[0];
+            const instantUser: VerifiedUser = {
+              id: `usr_${gEmail.toLowerCase()}`,
+              email: gEmail.toLowerCase(),
+              name: gName,
+              phoneNumber: "",
+              freeFireUid: "",
+              role: "ORGANIZER",
+              trustScore: 95,
+            };
+            setUser(instantUser);
+            setName(instantUser.name);
+            localStorage.setItem("scrimsync_user", JSON.stringify(instantUser));
+            fetch("/api/auth/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                loginMethod: "google",
+                email: gEmail,
+                name: gName,
+                role: "ORGANIZER",
+              }),
+            }).catch(() => {});
+          } catch {
+            // fallback to popup button
+          }
+        },
+      });
+      gsi.accounts.id.prompt();
+    };
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [user]);
 
   async function handleInstallApp() {
     if (installPrompt) {
