@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
@@ -59,6 +59,15 @@ export default function OrganizerDashboard() {
   const [currentSub, setCurrentSub] = useState<CurrentSub | null>(null);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
+  const createLobbyRef = useRef<HTMLElement | null>(null);
+  const [newTitle, setNewTitle] = useState("");
+  const [newMode, setNewMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
+  const [newTime, setNewTime] = useState("Tonight 9:00 PM");
+  const [newMaxSlots, setNewMaxSlots] = useState(12);
+  const [launchMsg, setLaunchMsg] = useState("");
+  const [liveTournaments, setLiveTournaments] = useState<
+    Array<{ id: string; title: string; mode: string; startsIn: string; maxSlots: number }>
+  >([]);
 
   async function loadOrganizerData() {
     const [tRes, vRes, sRes] = await Promise.all([
@@ -69,6 +78,9 @@ export default function OrganizerDashboard() {
     if (tRes.ok) {
       const tData = await tRes.json();
       setSquads(tData.squads || []);
+      if (Array.isArray(tData.customTournaments)) {
+        setLiveTournaments(tData.customTournaments);
+      }
     }
     if (vRes.ok) {
       const vData = await vRes.json();
@@ -171,6 +183,10 @@ export default function OrganizerDashboard() {
 
   async function handleActivatePlan(planId: "FREE" | "PRO_MONTHLY" | "ORG_SEASON") {
     setSubMsg("");
+    if (currentSub?.planId === planId) {
+      createLobbyRef.current?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     const res = await fetch("/api/subscription", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -181,6 +197,32 @@ export default function OrganizerDashboard() {
       setCurrentSub(data.subscription);
       setSubMsg(`✓ ${data.message}`);
       await loadOrganizerData();
+      setTimeout(() => createLobbyRef.current?.scrollIntoView({ behavior: "smooth" }), 150);
+    }
+  }
+
+  async function handleCreateTournament(e: React.FormEvent) {
+    e.preventDefault();
+    setLaunchMsg("");
+    const res = await fetch("/api/tournaments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create_tournament",
+        title: newTitle,
+        mode: newMode,
+        timeLabel: newTime,
+        maxSlots: newMaxSlots,
+        organizerName: orgName,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setNewTitle("");
+      setLaunchMsg("✓ Tournament Live ho gaya! Ab players Home screen par join kar sakte hain.");
+      await loadOrganizerData();
+    } else {
+      setLaunchMsg(data.error || "Could not create tournament.");
     }
   }
 
@@ -400,17 +442,16 @@ export default function OrganizerDashboard() {
 
                   <button
                     onClick={() => handleActivatePlan(plan.planId)}
-                    disabled={isCurrent}
                     className={`w-full rounded-2xl py-2.5 text-xs font-black transition ${
                       isCurrent
-                        ? "bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 cursor-default"
+                        ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300"
                         : isPro
                           ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950"
                           : "bg-purple-600 hover:bg-purple-500 text-white"
                     }`}
                   >
                     {isCurrent
-                      ? "Current Active Plan"
+                      ? "Active Plan — Create Tournament ↓"
                       : plan.priceInr === 0
                         ? "Switch to Free"
                         : `Activate ₹${plan.priceInr}`}
@@ -421,16 +462,131 @@ export default function OrganizerDashboard() {
           </div>
         </section>
 
-        {/* Room Vault & Audit Logs */}
+        {/* CREATE & LAUNCH TOURNAMENT */}
+        <section
+          ref={createLobbyRef}
+          className="rounded-3xl border border-amber-400/30 bg-[#141122] p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-white">
+                Create &amp; Launch Tournament
+              </h2>
+              <p className="text-xs text-purple-200/70 mt-0.5">
+                Naya Bermuda match banayein — seedha App ke Home screen par live ho jayega.
+              </p>
+            </div>
+            <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-300 shrink-0">
+              Bermuda • Free Entry
+            </span>
+          </div>
+
+          <form onSubmit={handleCreateTournament} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">
+                  Tournament Name
+                </label>
+                <input
+                  required
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="e.g. UK Night Scrims #15"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">
+                  Match Time
+                </label>
+                <input
+                  required
+                  value={newTime}
+                  onChange={(e) => setNewTime(e.target.value)}
+                  placeholder="e.g. Tonight 9:00 PM"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 grid-cols-2">
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Mode</label>
+                <select
+                  value={newMode}
+                  onChange={(e) =>
+                    setNewMode(e.target.value as "4v4 Squad" | "2v2 Duo" | "1v1 Solo")
+                  }
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                >
+                  <option value="4v4 Squad">4v4 Squad</option>
+                  <option value="2v2 Duo">2v2 Duo</option>
+                  <option value="1v1 Solo">1v1 Solo</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Max Slots</label>
+                <select
+                  value={newMaxSlots}
+                  onChange={(e) => setNewMaxSlots(Number(e.target.value))}
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                >
+                  <option value={12}>12 Slots</option>
+                  <option value={24}>24 Slots</option>
+                  <option value={48}>48 Slots</option>
+                </select>
+              </div>
+            </div>
+
+            {launchMsg && (
+              <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-3 text-xs text-emerald-300 font-bold">
+                {launchMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+            >
+              Launch Tournament Live
+            </button>
+          </form>
+
+          {liveTournaments.length > 0 && (
+            <div className="pt-2 border-t border-purple-500/20 space-y-2">
+              <p className="text-xs font-bold text-purple-200/80">Your Live Tournaments</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {liveTournaments.map((t) => (
+                  <div
+                    key={t.id}
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-3.5 py-2.5 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-white block">{t.title}</span>
+                      <span className="text-[11px] text-purple-200/60">
+                        {t.mode} • {t.startsIn}
+                      </span>
+                    </div>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      LIVE
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Send Room ID & Password + Activity Logs */}
         <div className="grid gap-6 md:grid-cols-2">
           <form
             onSubmit={handleSaveVault}
             className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
           >
             <div>
-              <h2 className="text-base font-extrabold">Room ID & Password Vault (AES-256)</h2>
+              <h2 className="text-base font-extrabold">Send Room ID &amp; Password</h2>
               <p className="text-xs text-purple-200/60 mt-1">
-                Ciphertext: <code className="text-amber-300 font-mono-tabular">{cipherPreview}</code>
+                Registered Squad Leaders ko yahan se Room ID &amp; Password bhejein.
               </p>
             </div>
 

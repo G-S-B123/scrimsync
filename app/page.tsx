@@ -21,6 +21,8 @@ import {
   Copy,
   Crown,
   Download,
+  Headphones,
+  HelpCircle,
   Home,
   Lock,
   LogOut,
@@ -181,6 +183,8 @@ export default function ScrimSyncApp() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
   const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "4v4 Squad">("ALL");
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"none" | "care" | "help">("none");
+  const [customEvents, setCustomEvents] = useState<typeof FEATURED_EVENTS>([]);
   const [loginMode, setLoginMode] = useState<"google" | "phone">("google");
   const [otpSent, setOtpSent] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -236,6 +240,9 @@ export default function ScrimSyncApp() {
       setSquads(tData.squads || []);
       setStandings(tData.standings || []);
       setInstaSlotText(tData.instaSlotText || "");
+      if (Array.isArray(tData.customTournaments)) {
+        setCustomEvents(tData.customTournaments);
+      }
     }
     if (vRes.ok) {
       const vData = await vRes.json();
@@ -885,7 +892,8 @@ export default function ScrimSyncApp() {
     link.click();
   }
 
-  const filteredEvents = FEATURED_EVENTS.filter((ev) => {
+  const allEvents = [...customEvents, ...FEATURED_EVENTS];
+  const filteredEvents = allEvents.filter((ev) => {
     if (filterMode === "ALL") return true;
     return ev.mode === filterMode;
   });
@@ -1589,6 +1597,56 @@ export default function ScrimSyncApp() {
                 Save Profile
               </button>
             </form>
+
+            {/* Customer Care & Help Buttons */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setSettingsTab((prev) => (prev === "care" ? "none" : "care"))}
+                className={`rounded-2xl border py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  settingsTab === "care"
+                    ? "bg-purple-600/25 border-purple-400 text-white"
+                    : "bg-[#09080f] border-purple-500/25 text-purple-200 hover:bg-purple-500/15"
+                }`}
+              >
+                <Headphones className="h-4 w-4 text-amber-300" />
+                Customer Care
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsTab((prev) => (prev === "help" ? "none" : "help"))}
+                className={`rounded-2xl border py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  settingsTab === "help"
+                    ? "bg-purple-600/25 border-purple-400 text-white"
+                    : "bg-[#09080f] border-purple-500/25 text-purple-200 hover:bg-purple-500/15"
+                }`}
+              >
+                <HelpCircle className="h-4 w-4 text-emerald-300" />
+                Help
+              </button>
+            </div>
+
+            {settingsTab === "care" && (
+              <div className="rounded-2xl bg-[#09080f] border border-amber-400/30 p-3.5 space-y-2 text-xs">
+                <p className="font-extrabold text-amber-300">ScrimSync Customer Care</p>
+                <p className="text-purple-200/80">
+                  Kisi bhi match, slot ya Room ID issue ke liye humse contact karein:
+                </p>
+                <div className="rounded-xl bg-[#141122] px-3 py-2 font-mono-tabular text-[11px] text-white space-y-1">
+                  <div>Email: support@scrimsync.app</div>
+                  <div>User ID: {user.id}</div>
+                </div>
+              </div>
+            )}
+
+            {settingsTab === "help" && (
+              <div className="rounded-2xl bg-[#09080f] border border-emerald-400/30 p-3.5 space-y-1.5 text-xs">
+                <p className="font-extrabold text-emerald-300">App Kaise Use Karein?</p>
+                <p className="text-purple-200/85">1. <strong>Home</strong> par apna match choose karke <strong>Join</strong> karein.</p>
+                <p className="text-purple-200/85">2. <strong>Custom</strong> tab mein apni squad ka slot aur Insta list dekhein.</p>
+                <p className="text-purple-200/85">3. <strong>Room ID</strong> tab mein match se pehle Room ID &amp; Password mil jayega.</p>
+              </div>
+            )}
 
             {/* Logout Button */}
             <div className="pt-2 border-t border-purple-500/20">

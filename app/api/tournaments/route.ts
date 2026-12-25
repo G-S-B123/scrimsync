@@ -26,6 +26,8 @@ export async function GET() {
       timeLabel: "9:00 PM IST",
       maxSlots: 12,
     },
+    customTournaments:
+      (scrimStore as unknown as { customTournaments?: unknown[] }).customTournaments || [],
     squads,
     standings,
     instaSlotText,
@@ -44,6 +46,58 @@ export async function POST(req: NextRequest) {
       }
       const newSquad = await dbRegisterSquad(squadName, captainUid);
       return NextResponse.json({ ok: true, squad: newSquad });
+    }
+
+    if (action === "create_tournament") {
+      const { title, mode, timeLabel, maxSlots, organizerName } = body as {
+        title?: string;
+        mode?: string;
+        timeLabel?: string;
+        maxSlots?: number;
+        organizerName?: string;
+      };
+      if (!title) {
+        return NextResponse.json({ error: "Tournament title is required." }, { status: 400 });
+      }
+      const storeRef = scrimStore as unknown as {
+        customTournaments?: Array<{
+          id: string;
+          title: string;
+          mode: string;
+          map: string;
+          entry: string;
+          prize: string;
+          startsIn: string;
+          status: string;
+          slotsFilled: number;
+          maxSlots: number;
+          organizerName: string;
+        }>;
+      };
+      if (!storeRef.customTournaments) storeRef.customTournaments = [];
+      const created = {
+        id: `org_${Date.now()}`,
+        title: title.trim(),
+        mode: mode || "4v4 Squad",
+        map: "Bermuda",
+        entry: "Free Entry",
+        prize: "₹0",
+        startsIn: timeLabel || "Tonight 9:00 PM",
+        status: "OPEN",
+        slotsFilled: 0,
+        maxSlots: Number(maxSlots) || 12,
+        organizerName: organizerName || "Organizer",
+      };
+      storeRef.customTournaments.unshift(created);
+      await dbAddAuditLog({
+        id: `log_${Date.now()}`,
+        actorId: organizerName || "organizer",
+        action: "VAULT_CREATED",
+        targetId: created.id,
+        metadata: { event: "TOURNAMENT_CREATED", title: created.title, mode: created.mode },
+        timestamp: new Date().toISOString(),
+      });
+      return NextResponse.json({ ok: true, tournament: created });
     }
 
     if (action === "update_results") {
