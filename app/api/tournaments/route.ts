@@ -100,6 +100,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, tournament: created });
     }
 
+    if (action === "delete_tournament") {
+      const { tournamentId } = body as { tournamentId?: string };
+      const storeRef = scrimStore as unknown as {
+        customTournaments?: Array<{ id: string }>;
+      };
+      if (storeRef.customTournaments && tournamentId) {
+        storeRef.customTournaments = storeRef.customTournaments.filter(
+          (t) => t.id !== tournamentId
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+
     if (action === "update_results") {
       const { results } = body as { results?: SquadMatchResult[] };
       if (Array.isArray(results)) {

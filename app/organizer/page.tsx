@@ -226,6 +226,17 @@ export default function OrganizerDashboard() {
     }
   }
 
+  async function handleDeleteTournament(tournamentId: string) {
+    const res = await fetch("/api/tournaments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_tournament", tournamentId }),
+    });
+    if (res.ok) {
+      await loadOrganizerData();
+    }
+  }
+
   async function handleSaveVault(e: React.FormEvent) {
     e.preventDefault();
     setSaveMsg("");
@@ -596,22 +607,31 @@ export default function OrganizerDashboard() {
 
           {liveTournaments.length > 0 && (
             <div className="pt-2 border-t border-purple-500/20 space-y-2">
-              <p className="text-xs font-bold text-purple-200/80">Your Live Tournaments</p>
+              <p className="text-xs font-bold text-purple-200/80">Your Live Tournaments (Home Screen par Live)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {liveTournaments.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-3.5 py-2.5 flex items-center justify-between text-xs"
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
                   >
-                    <div>
-                      <span className="font-bold text-white block">{t.title}</span>
+                    <div className="min-w-0">
+                      <span className="font-bold text-white block truncate">{t.title}</span>
                       <span className="text-[11px] text-purple-200/60">
                         {t.mode} • {t.startsIn}
                       </span>
                     </div>
-                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                      LIVE
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        LIVE
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTournament(t.id)}
+                        className="rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-300"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
