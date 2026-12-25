@@ -322,8 +322,15 @@ export default function ScrimSyncApp() {
                   client_id: string;
                   callback: (resp: { credential?: string }) => void;
                   auto_select?: boolean;
+                  use_fedcm_for_prompt?: boolean;
+                  cancel_on_tap_outside?: boolean;
                 }) => void;
-                prompt: () => void;
+                prompt: (
+                  cb?: (notification: {
+                    isNotDisplayed: () => boolean;
+                    isSkippedMoment: () => boolean;
+                  }) => void
+                ) => void;
               };
             };
           };
@@ -333,7 +340,9 @@ export default function ScrimSyncApp() {
       if (!gsi?.accounts?.id) return;
       gsi.accounts.id.initialize({
         client_id: googleClientId,
-        auto_select: true,
+        auto_select: false,
+        use_fedcm_for_prompt: true,
+        cancel_on_tap_outside: false,
         callback: async (resp: { credential?: string }) => {
           if (!resp.credential) return;
           const auth = getFirebaseAuth();
@@ -389,7 +398,7 @@ export default function ScrimSyncApp() {
     }
   }
 
-  async function handleGooglePopupLogin() {
+  async function openFirebaseGooglePopup() {
     const auth = getFirebaseAuth();
     if (!auth) return;
     setAuthError("");
@@ -440,6 +449,38 @@ export default function ScrimSyncApp() {
       setAuthStatus("");
       setAuthError(err instanceof Error ? err.message : "Google Sign-In cancelled.");
     }
+  }
+
+  async function handleGooglePopupLogin() {
+    setAuthError("");
+    const gsi = (
+      window as unknown as {
+        google?: {
+          accounts?: {
+            id?: {
+              prompt: (
+                cb?: (notification: {
+                  isNotDisplayed: () => boolean;
+                  isSkippedMoment: () => boolean;
+                }) => void
+              ) => void;
+            };
+          };
+        };
+      }
+    ).google;
+
+    if (gsi?.accounts?.id) {
+      setAuthStatus("Select your Google account...");
+      gsi.accounts.id.prompt((notification) => {
+        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+          void openFirebaseGooglePopup();
+        }
+      });
+      return;
+    }
+
+    await openFirebaseGooglePopup();
   }
 
   async function handleSendOtp() {
