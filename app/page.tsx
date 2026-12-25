@@ -1243,10 +1243,10 @@ export default function ScrimSyncApp() {
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  Team Leader Room Vault
+                  Room ID &amp; Password
                 </h2>
                 <p className="text-xs text-purple-200/70 mt-1">
-                  Room ID & Password sirf verified Squad Leader ko dikhega.
+                  Apni Squad select karke Room ID &amp; Password dekhein (sirf allowed Squad Leaders ke liye).
                 </p>
               </div>
 
@@ -1254,19 +1254,23 @@ export default function ScrimSyncApp() {
                 <select
                   value={selectedPlayerSquadId}
                   onChange={(e) => setSelectedPlayerSquadId(e.target.value)}
-                  className="flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                  className="min-w-0 flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
                 >
-                  {squads.map((sq) => (
-                    <option key={sq.id} value={sq.id}>
-                      Slot #{sq.slotNumber} — {sq.name}
-                    </option>
-                  ))}
+                  {squads.length === 0 ? (
+                    <option value="">Pehle Custom ya Home se Squad join karein</option>
+                  ) : (
+                    squads.map((sq) => (
+                      <option key={sq.id} value={sq.id}>
+                        Slot #{sq.slotNumber} — {sq.name}
+                      </option>
+                    ))
+                  )}
                 </select>
                 <button
                   onClick={handleRevealVault}
-                  className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-5 py-2.5 text-xs font-black text-slate-950"
+                  className="shrink-0 rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
                 >
-                  Unlock
+                  Get ID
                 </button>
               </div>
 
@@ -1302,7 +1306,7 @@ export default function ScrimSyncApp() {
               className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
             >
               <h2 className="text-base font-extrabold text-white">
-                Host Vault Settings (AES-256)
+                Set Room ID &amp; Password (Host)
               </h2>
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -1397,7 +1401,7 @@ export default function ScrimSyncApp() {
             [
               { key: "home", label: "Home", icon: <Home className="h-4 w-4" /> },
               { key: "squads", label: "Custom", icon: <Swords className="h-4 w-4" /> },
-              { key: "vault", label: "Vault", icon: <Lock className="h-4 w-4" /> },
+              { key: "vault", label: "Room ID", icon: <Lock className="h-4 w-4" /> },
               { key: "standings", label: "Points", icon: <Trophy className="h-4 w-4" /> },
             ] as { key: NavKey; label: string; icon: React.ReactNode }[]
           ).map((item) => (
