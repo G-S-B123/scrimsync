@@ -20,6 +20,7 @@ import {
   Check,
   Copy,
   Crown,
+  Database,
   Download,
   Headphones,
   HelpCircle,
@@ -1463,6 +1464,16 @@ export default function ScrimSyncApp() {
                 </a>
               ))}
             </div>
+
+            {/* Admin Data Observer Plug Icon */}
+            <Link
+              href="/admin"
+              title="Company Admin Portal"
+              aria-label="Company Admin Portal"
+              className="h-9 w-9 rounded-full bg-[#141122] border border-purple-500/40 hover:border-amber-300 flex items-center justify-center text-purple-200 hover:text-amber-300 transition"
+            >
+              <Database className="h-4 w-4" />
+            </Link>
 
             {/* Organizer Gaming Circle Icon */}
             <Link

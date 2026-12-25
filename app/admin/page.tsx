@@ -1,0 +1,422 @@
+"use client";
+
+import Link from "next/link";
+import React, { useEffect, useState } from "react";
+import { Activity, Database, Lock, RefreshCw, Shield, Trophy, Users } from "lucide-react";
+
+interface AdminOverview {
+  source: string;
+  users: Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    trustScore: number;
+    createdAt?: string;
+  }>;
+  squads: Array<{
+    id: string;
+    slotNumber: number;
+    name: string;
+    captainUid: string;
+    checkedIn: boolean;
+  }>;
+  auditLogs: Array<{
+    id: string;
+    actorId: string;
+    action: string;
+    targetId: string;
+    timestamp: string;
+  }>;
+  subscription: { planName: string; priceInr: number; lobbiesLimit: string } | null;
+  customTournaments: Array<{
+    id: string;
+    title: string;
+    mode: string;
+    startsIn: string;
+    maxSlots: number;
+    prize?: string;
+  }>;
+  winnerAnnouncement: {
+    tournamentTitle: string;
+    first: { squadName: string; prize: string };
+    second: { squadName: string; prize: string };
+    third: { squadName: string; prize: string };
+  } | null;
+  prizeClaims: Array<{
+    rank: string;
+    squadName: string;
+    upiId: string;
+    status: string;
+  }>;
+}
+
+export default function AdminDashboard() {
+  const [adminKey, setAdminKey] = useState("");
+  const [savedKey, setSavedKey] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<AdminOverview | null>(null);
+  const [tab, setTab] = useState<"users" | "matches" | "squads" | "logs">("users");
+
+  async function fetchOverview(keyToUse: string) {
+    setLoading(true);
+    setAuthError("");
+    try {
+      const res = await fetch("/api/admin/overview", {
+        headers: { "x-admin-key": keyToUse },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAuthError(json.error || "Invalid Admin Key.");
+        setData(null);
+        localStorage.removeItem("scrimsync_admin_key");
+        setSavedKey("");
+      } else {
+        setData(json);
+        setSavedKey(keyToUse);
+        localStorage.setItem("scrimsync_admin_key", keyToUse);
+      }
+    } catch {
+      setAuthError("Could not reach admin server.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("scrimsync_admin_key");
+      if (stored) {
+        setAdminKey(stored);
+        void fetchOverview(stored);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  if (!savedKey || !data) {
+    return (
+      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void fetchOverview(adminKey.trim());
+          }}
+          className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-5 shadow-2xl"
+        >
+          <div className="text-center space-y-2">
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="mx-auto h-14 w-14 drop-shadow-[0_0_14px_rgba(0,180,255,0.45)]"
+            />
+            <span className="inline-flex items-center gap-1 rounded-full bg-purple-600/25 border border-purple-400/40 px-3 py-0.5 text-[10px] font-black text-purple-200 uppercase">
+              <Database className="h-3 w-3 text-amber-300" />
+              Company Admin Portal
+            </span>
+            <h1 className="text-xl font-black text-white">ScrimSync Data Observer</h1>
+            <p className="text-xs text-purple-200/70">
+              Users, Logins, Squads, Tournaments aur Activity Logs dekhne ke liye Admin Key daalein.
+            </p>
+          </div>
+
+          <input
+            type="password"
+            required
+            value={adminKey}
+            onChange={(e) => setAdminKey(e.target.value)}
+            placeholder="Enter Admin Key (Default: UK02-ADMIN-2026)"
+            className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-4 py-3 text-xs font-mono-tabular text-white"
+          />
+
+          {authError && (
+            <p className="rounded-xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
+              {authError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-2xl bg-amber-400 hover:bg-amber-300 py-3 text-xs font-black text-slate-950 transition"
+          >
+            {loading ? "Checking..." : "Open Admin Dashboard"}
+          </button>
+
+          <Link
+            href="/"
+            className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center"
+          >
+            ← Back to App
+          </Link>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#09080f] text-white pb-16 overflow-x-hidden">
+      <header className="sticky top-0 z-30 border-b border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+        <div className="mx-auto max-w-5xl px-3 py-2.5 min-h-[60px] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src="/uk-icon.svg" alt="UK" className="h-8 w-8 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="font-extrabold text-sm tracking-tight whitespace-nowrap truncate">
+                ScrimSync <span className="text-amber-300 text-xs ml-1">ADMIN</span>
+              </h1>
+              <p className="text-[10px] text-emerald-300 truncate">
+                Live • {data.source}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void fetchOverview(savedKey)}
+              className="rounded-xl bg-[#141122] border border-purple-500/30 p-2 text-purple-200 hover:text-white"
+              title="Refresh Data"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem("scrimsync_admin_key");
+                setSavedKey("");
+                setData(null);
+              }}
+              className="rounded-xl bg-[#141122] border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-rose-300"
+            >
+              Lock
+            </button>
+            <Link
+              href="/"
+              className="rounded-xl bg-[#141122] border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-purple-100"
+            >
+              ← App
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        {/* KPI Summary */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
+            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+              <span>Logged-in Users</span>
+              <Users className="h-4 w-4 text-amber-300" />
+            </div>
+            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+              {data.users.length}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
+            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+              <span>Squads</span>
+              <Shield className="h-4 w-4 text-purple-300" />
+            </div>
+            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+              {data.squads.length}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
+            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+              <span>Prize Claims</span>
+              <Trophy className="h-4 w-4 text-amber-300" />
+            </div>
+            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+              {data.prizeClaims.length}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
+            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+              <span>Activity Logs</span>
+              <Activity className="h-4 w-4 text-emerald-300" />
+            </div>
+            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+              {data.auditLogs.length}
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {(
+            [
+              { key: "users", label: "Users" },
+              { key: "matches", label: "Matches" },
+              { key: "squads", label: "Squads" },
+              { key: "logs", label: "Logs" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`rounded-2xl py-2 text-xs font-extrabold border transition ${
+                tab === t.key
+                  ? "bg-purple-600 border-purple-400 text-white"
+                  : "bg-[#141122] border-purple-500/20 text-purple-200/70"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* TAB 1: USERS */}
+        {tab === "users" && (
+          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <h2 className="text-sm font-extrabold text-white">
+              Registered &amp; Logged-in Users ({data.users.length})
+            </h2>
+            {data.users.length === 0 ? (
+              <p className="text-xs text-purple-200/60">Abhi koi user registered nahi hai.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.users.map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-white truncate">{u.name}</p>
+                      <p className="text-[11px] text-purple-200/70 truncate">{u.email}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="rounded-full bg-purple-600/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        {u.role}
+                      </span>
+                      <p className="text-[10px] text-purple-200/50 mt-1">
+                        Trust {u.trustScore}%
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: MATCHES & WINNERS */}
+        {tab === "matches" && (
+          <div className="space-y-4">
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+              <h2 className="text-sm font-extrabold text-white">
+                Custom Tournaments Created ({data.customTournaments.length})
+              </h2>
+              {data.customTournaments.length === 0 ? (
+                <p className="text-xs text-purple-200/60">
+                  Abhi sirf default 4 Bermuda matches active hain.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {data.customTournaments.map((t) => (
+                    <div
+                      key={t.id}
+                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 flex justify-between text-xs"
+                    >
+                      <span className="font-bold text-white">{t.title}</span>
+                      <span className="text-amber-300 font-bold">
+                        {t.mode} • {t.prize || "₹0"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {data.winnerAnnouncement && (
+              <div className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-extrabold text-amber-300">
+                  🏆 Active Winner Announcement
+                </h3>
+                <p className="text-white font-bold">{data.winnerAnnouncement.tournamentTitle}</p>
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                    1st: {data.winnerAnnouncement.first.squadName} ({data.winnerAnnouncement.first.prize})
+                  </div>
+                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                    2nd: {data.winnerAnnouncement.second.squadName} ({data.winnerAnnouncement.second.prize})
+                  </div>
+                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                    3rd: {data.winnerAnnouncement.third.squadName} ({data.winnerAnnouncement.third.prize})
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: SQUADS */}
+        {tab === "squads" && (
+          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <h2 className="text-sm font-extrabold text-white">
+              Registered Squads ({data.squads.length})
+            </h2>
+            {data.squads.length === 0 ? (
+              <p className="text-xs text-purple-200/60">Abhi koi squad registered nahi hai.</p>
+            ) : (
+              <div className="space-y-2">
+                {data.squads.map((sq) => (
+                  <div
+                    key={sq.id}
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-white">
+                        #{sq.slotNumber} • {sq.name}
+                      </p>
+                      <p className="font-mono-tabular text-[11px] text-purple-200/60">
+                        Leader UID: {sq.captainUid}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {sq.checkedIn ? "Ready" : "Pending"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: ACTIVITY LOGS */}
+        {tab === "logs" && (
+          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <Lock className="h-4 w-4 text-amber-300" />
+              Live App Activity Logs
+            </h2>
+            {data.auditLogs.length === 0 ? (
+              <p className="text-xs text-purple-200/60">Abhi koi activity log nahi hai.</p>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {data.auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 text-xs flex justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-black text-amber-300">{log.action}</span>
+                      <p className="text-[11px] text-purple-200/70 truncate">
+                        Actor: {log.actorId} • Target: {log.targetId}
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-purple-200/50 shrink-0 font-mono-tabular">
+                      {new Date(log.timestamp).toLocaleTimeString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
