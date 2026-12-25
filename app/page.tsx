@@ -4,9 +4,11 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import {
   ConfirmationResult,
+  getRedirectResult,
   RecaptchaVerifier,
   signInWithPhoneNumber,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
@@ -246,6 +248,33 @@ export default function ScrimSyncApp() {
     } catch {
       // ignore storage errors
     }
+
+    const auth = getFirebaseAuth();
+    if (auth) {
+      getRedirectResult(auth)
+        .then(async (cred) => {
+          if (!cred?.user) return;
+          const gEmail = cred.user.email || "";
+          const gName = cred.user.displayName || gEmail.split("@")[0];
+          const res = await fetch("/api/auth/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              loginMethod: "google",
+              email: gEmail,
+              name: gName,
+              role: "ORGANIZER",
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.user) {
+            setUser(data.user);
+            setName(data.user.name || "");
+            localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
+          }
+        })
+        .catch(() => {});
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -311,6 +340,12 @@ export default function ScrimSyncApp() {
       localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
       setAuthStatus("Login Successful!");
     } catch (err) {
+      const code = (err as { code?: string })?.code || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        setAuthStatus("Redirecting to Google Sign-In...");
+        await signInWithRedirect(auth, googleProvider).catch(() => {});
+        return;
+      }
       setAuthStatus("");
       setAuthError(err instanceof Error ? err.message : "Google Sign-In cancelled.");
     }
