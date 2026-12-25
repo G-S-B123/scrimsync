@@ -1,0 +1,129 @@
+import { NextRequest, NextResponse } from "next/server";
+import { scrimStore } from "@/lib/store";
+
+export interface WinnerSlot {
+  squadName: string;
+  prize: string;
+}
+
+export interface WinnerAnnouncement {
+  tournamentTitle: string;
+  first: WinnerSlot;
+  second: WinnerSlot;
+  third: WinnerSlot;
+  announcedAt: string;
+}
+
+export interface PrizeClaim {
+  rank: "1st" | "2nd" | "3rd";
+  squadName: string;
+  leaderEmail: string;
+  upiId: string;
+  qrImage: string;
+  status: "PENDING" | "PAID";
+  utr?: string;
+  submittedAt: string;
+}
+
+function getWinnersState() {
+  const s = scrimStore as unknown as {
+    winnerAnnouncement?: WinnerAnnouncement | null;
+    prizeClaims?: PrizeClaim[];
+  };
+  if (s.winnerAnnouncement === undefined) s.winnerAnnouncement = null;
+  if (!s.prizeClaims) s.prizeClaims = [];
+  return s as {
+    winnerAnnouncement: WinnerAnnouncement | null;
+    prizeClaims: PrizeClaim[];
+  };
+}
+
+export async function GET() {
+  const state = getWinnersState();
+  return NextResponse.json({
+    announcement: state.winnerAnnouncement,
+    claims: state.prizeClaims,
+  });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { action } = body as { action?: string };
+    const state = getWinnersState();
+
+    if (action === "announce") {
+      const { tournamentTitle, first, second, third } = body as {
+        tournamentTitle?: string;
+        first?: WinnerSlot;
+        second?: WinnerSlot;
+        third?: WinnerSlot;
+      };
+      if (!first?.squadName?.trim()) {
+        return NextResponse.json(
+          { error: "Kam se kam 1st Winner ka naam daalein." },
+          { status: 400 }
+        );
+      }
+      state.winnerAnnouncement = {
+        tournamentTitle: tournamentTitle?.trim() || "ScrimSync Night Series #14",
+        first: { squadName: first.squadName.trim(), prize: first.prize || "₹0" },
+        second: {
+          squadName: second?.squadName?.trim() || "TBD",
+          prize: second?.prize || "₹0",
+        },
+        third: {
+          squadName: third?.squadName?.trim() || "TBD",
+          prize: third?.prize || "₹0",
+        },
+        announcedAt: new Date().toISOString(),
+      };
+      state.prizeClaims = [];
+      return NextResponse.json({ ok: true, announcement: state.winnerAnnouncement });
+    }
+
+    if (action === "submit_claim") {
+      const { rank, squadName, leaderEmail, upiId, qrImage } = body as {
+        rank?: "1st" | "2nd" | "3rd";
+        squadName?: string;
+        leaderEmail?: string;
+        upiId?: string;
+        qrImage?: string;
+      };
+      if (!rank || (!upiId?.trim() && !qrImage)) {
+        return NextResponse.json(
+          { error: "UPI ID ya QR Code picture mein se kam se kam ek upload karein." },
+          { status: 400 }
+        );
+      }
+      const claim: PrizeClaim = {
+        rank,
+        squadName: squadName?.trim() || `${rank} Winner`,
+        leaderEmail: leaderEmail || "",
+        upiId: upiId?.trim() || "",
+        qrImage: qrImage || "",
+        status: "PENDING",
+        submittedAt: new Date().toISOString(),
+      };
+      state.prizeClaims = [
+        ...state.prizeClaims.filter((c) => c.rank !== rank),
+        claim,
+      ];
+      return NextResponse.json({ ok: true, claim, claims: state.prizeClaims });
+    }
+
+    if (action === "mark_paid") {
+      const { rank, utr } = body as { rank?: "1st" | "2nd" | "3rd"; utr?: string };
+      state.prizeClaims = state.prizeClaims.map((c) =>
+        c.rank === rank
+          ? { ...c, status: "PAID", utr: utr?.trim() || `UPI_${Date.now().toString().slice(-6)}` }
+          : c
+      );
+      return NextResponse.json({ ok: true, claims: state.prizeClaims });
+    }
+
+    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+}

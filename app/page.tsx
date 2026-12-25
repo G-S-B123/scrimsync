@@ -231,6 +231,19 @@ export default function ScrimSyncApp() {
   const [newSquadName, setNewSquadName] = useState("");
   const [newSquadUid, setNewSquadUid] = useState("");
   const [copyToast, setCopyToast] = useState("");
+  const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
+    tournamentTitle: string;
+    first: { squadName: string; prize: string };
+    second: { squadName: string; prize: string };
+    third: { squadName: string; prize: string };
+  } | null>(null);
+  const [prizeClaims, setPrizeClaims] = useState<
+    Array<{ rank: "1st" | "2nd" | "3rd"; status: "PENDING" | "PAID"; utr?: string }>
+  >([]);
+  const [claimRank, setClaimRank] = useState<"1st" | "2nd" | "3rd">("1st");
+  const [claimUpi, setClaimUpi] = useState("");
+  const [claimQr, setClaimQr] = useState("");
+  const [claimMsg, setClaimMsg] = useState("");
 
   // Room Vault State
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
@@ -247,10 +260,16 @@ export default function ScrimSyncApp() {
   const [cipherPreview, setCipherPreview] = useState("");
 
   async function loadData() {
-    const [tRes, vRes] = await Promise.all([
+    const [tRes, vRes, wRes] = await Promise.all([
       fetch("/api/tournaments"),
       fetch("/api/vault"),
+      fetch("/api/winners"),
     ]);
+    if (wRes.ok) {
+      const wData = await wRes.json();
+      setWinnerAnnouncement(wData.announcement || null);
+      if (Array.isArray(wData.claims)) setPrizeClaims(wData.claims);
+    }
     if (tRes.ok) {
       const tData = await tRes.json();
       setSquads(tData.squads || []);
@@ -842,6 +861,49 @@ export default function ScrimSyncApp() {
     await loadData();
   }
 
+  function handleQrFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setClaimQr(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function handleSubmitPrizeClaim(e: React.FormEvent) {
+    e.preventDefault();
+    setClaimMsg("");
+    if (!winnerAnnouncement) return;
+    const squadName =
+      claimRank === "1st"
+        ? winnerAnnouncement.first.squadName
+        : claimRank === "2nd"
+          ? winnerAnnouncement.second.squadName
+          : winnerAnnouncement.third.squadName;
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "submit_claim",
+        rank: claimRank,
+        squadName,
+        leaderEmail: user?.email || "",
+        upiId: claimUpi,
+        qrImage: claimQr,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setClaimMsg("✓ UPI ID / QR upload ho gaya! Organizer jaldi payment karega.");
+      await loadData();
+    } else {
+      setClaimMsg(data.error || "Upload failed.");
+    }
+  }
+
   function toggleSquadWhitelist(squadId: string) {
     setAuthorizedSquadIds((prev) =>
       prev.includes(squadId) ? prev.filter((id) => id !== squadId) : [...prev, squadId]
@@ -1411,9 +1473,107 @@ export default function ScrimSyncApp() {
           </div>
         )}
 
-        {/* LEADERBOARD */}
+        {/* LEADERBOARD & WINNERS */}
         {activeNav === "standings" && (
-          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+          <div className="space-y-4">
+            {winnerAnnouncement && (
+              <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
+                <div>
+                  <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+                    🏆 Winners Announced
+                  </span>
+                  <h2 className="text-base font-extrabold text-white mt-1.5">
+                    {winnerAnnouncement.tournamentTitle}
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-2.5 space-y-1">
+                    <span className="text-[10px] font-black text-amber-300 block">🥇 1ST</span>
+                    <span className="font-bold text-white block truncate">
+                      {winnerAnnouncement.first.squadName}
+                    </span>
+                    <span className="text-[11px] font-black text-amber-300">
+                      {winnerAnnouncement.first.prize}
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-2.5 space-y-1">
+                    <span className="text-[10px] font-black text-purple-200 block">🥈 2ND</span>
+                    <span className="font-bold text-white block truncate">
+                      {winnerAnnouncement.second.squadName}
+                    </span>
+                    <span className="text-[11px] font-bold text-purple-200">
+                      {winnerAnnouncement.second.prize}
+                    </span>
+                  </div>
+                  <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-2.5 space-y-1">
+                    <span className="text-[10px] font-black text-purple-200/80 block">🥉 3RD</span>
+                    <span className="font-bold text-white block truncate">
+                      {winnerAnnouncement.third.squadName}
+                    </span>
+                    <span className="text-[11px] font-bold text-purple-200/80">
+                      {winnerAnnouncement.third.prize}
+                    </span>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleSubmitPrizeClaim}
+                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-4 space-y-3"
+                >
+                  <p className="text-xs font-extrabold text-white">
+                    Jeete Ho? Apna UPI ID &amp; QR Upload Karein
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(["1st", "2nd", "3rd"] as const).map((r) => {
+                      const status = prizeClaims.find((c) => c.rank === r)?.status;
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setClaimRank(r)}
+                          className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
+                            claimRank === r
+                              ? "bg-purple-600 border-purple-400 text-white"
+                              : "bg-[#141122] border-purple-500/20 text-purple-200/70"
+                          }`}
+                        >
+                          {r} {status === "PAID" ? "(Paid ✓)" : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <input
+                    value={claimUpi}
+                    onChange={(e) => setClaimUpi(e.target.value)}
+                    placeholder="Your UPI ID (e.g. name@okicici)"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  />
+                  <div>
+                    <label className="text-[11px] text-purple-200/75 block mb-1">
+                      Upload QR Picture (Optional)
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleQrFile}
+                      className="w-full text-[11px] text-purple-200 file:mr-2 file:rounded-lg file:border-0 file:bg-purple-600 file:px-3 file:py-1 file:text-xs file:font-bold file:text-white"
+                    />
+                  </div>
+                  {claimMsg && (
+                    <p className="text-xs font-bold text-emerald-300">{claimMsg}</p>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+                  >
+                    Submit UPI / QR for Prize
+                  </button>
+                </form>
+              </div>
+            )}
+
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-extrabold text-white">Points Table</h2>
               <button
@@ -1450,6 +1610,7 @@ export default function ScrimSyncApp() {
                 </div>
               ))}
             </div>
+          </div>
           </div>
         )}
       </main>

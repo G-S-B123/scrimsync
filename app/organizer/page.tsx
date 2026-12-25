@@ -59,7 +59,24 @@ export default function OrganizerDashboard() {
   const [currentSub, setCurrentSub] = useState<CurrentSub | null>(null);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
-  const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault">("plans");
+  const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault" | "winners">("plans");
+  const [winner1, setWinner1] = useState("");
+  const [winner1Prize, setWinner1Prize] = useState("₹0");
+  const [winner2, setWinner2] = useState("");
+  const [winner2Prize, setWinner2Prize] = useState("₹0");
+  const [winner3, setWinner3] = useState("");
+  const [winner3Prize, setWinner3Prize] = useState("₹0");
+  const [winnerMsg, setWinnerMsg] = useState("");
+  const [winnerClaims, setWinnerClaims] = useState<
+    Array<{
+      rank: "1st" | "2nd" | "3rd";
+      squadName: string;
+      upiId: string;
+      qrImage: string;
+      status: "PENDING" | "PAID";
+      utr?: string;
+    }>
+  >([]);
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
@@ -75,11 +92,16 @@ export default function OrganizerDashboard() {
   >([]);
 
   async function loadOrganizerData() {
-    const [tRes, vRes, sRes] = await Promise.all([
+    const [tRes, vRes, sRes, wRes] = await Promise.all([
       fetch("/api/tournaments"),
       fetch("/api/vault"),
       fetch("/api/subscription"),
+      fetch("/api/winners"),
     ]);
+    if (wRes.ok) {
+      const wData = await wRes.json();
+      if (Array.isArray(wData.claims)) setWinnerClaims(wData.claims);
+    }
     if (tRes.ok) {
       const tData = await tRes.json();
       setSquads(tData.squads || []);
@@ -247,6 +269,40 @@ export default function OrganizerDashboard() {
     }
   }
 
+  async function handleAnnounceWinners(e: React.FormEvent) {
+    e.preventDefault();
+    setWinnerMsg("");
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "announce",
+        tournamentTitle: liveTournaments[0]?.title || tournamentTitle,
+        first: { squadName: winner1, prize: winner1Prize },
+        second: { squadName: winner2, prize: winner2Prize },
+        third: { squadName: winner3, prize: winner3Prize },
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setWinnerMsg("🏆 Winners announce ho gaye! Ab jeetne wali teams apna UPI ID / QR upload kar sakti hain.");
+      await loadOrganizerData();
+    } else {
+      setWinnerMsg(data.error || "Failed to announce winners.");
+    }
+  }
+
+  async function handleMarkPaid(rank: "1st" | "2nd" | "3rd") {
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "mark_paid", rank }),
+    });
+    if (res.ok) {
+      await loadOrganizerData();
+    }
+  }
+
   async function handleSaveVault(e: React.FormEvent) {
     e.preventDefault();
     setSaveMsg("");
@@ -376,12 +432,13 @@ export default function OrganizerDashboard() {
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
         {/* Step-by-Step Organizer Progress Bar */}
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           {(
             [
               { key: "plans", label: "1. Plan" },
-              { key: "create", label: "2. Create Match" },
+              { key: "create", label: "2. Match" },
               { key: "vault", label: "3. Room ID" },
+              { key: "winners", label: "4. Winners" },
             ] as const
           ).map((step) => (
             <button
@@ -724,6 +781,13 @@ export default function OrganizerDashboard() {
               >
                 ← Back to Create Match
               </button>
+              <button
+                type="button"
+                onClick={() => setOrgStep("winners")}
+                className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-[11px] font-black text-slate-950"
+              >
+                Announce Winners →
+              </button>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
           <form
@@ -823,6 +887,162 @@ export default function OrganizerDashboard() {
             </div>
           </div>
         </div>
+          </div>
+        )}
+
+        {/* SCREEN 4: ANNOUNCE WINNERS & PAYOUT REQUESTS */}
+        {orgStep === "winners" && (
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setOrgStep("vault")}
+                className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+              >
+                ← Back to Room ID
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleAnnounceWinners}
+              className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-4"
+            >
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  🏆 Announce Match Winners
+                </h2>
+                <p className="text-xs text-purple-200/70 mt-1">
+                  1st, 2nd aur 3rd jeetne wali team ka naam daalein — app mein announcement live ho jayegi.
+                </p>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-3 space-y-2">
+                  <label className="text-xs font-black text-amber-300 block">
+                    🥇 1st Winner
+                  </label>
+                  <input
+                    required
+                    value={winner1}
+                    onChange={(e) => setWinner1(e.target.value)}
+                    placeholder="1st Squad Name"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    value={winner1Prize}
+                    onChange={(e) => setWinner1Prize(e.target.value)}
+                    placeholder="Prize (e.g. ₹300)"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-amber-300 font-bold"
+                  />
+                </div>
+
+                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-3 space-y-2">
+                  <label className="text-xs font-black text-purple-200 block">
+                    🥈 2nd Winner
+                  </label>
+                  <input
+                    value={winner2}
+                    onChange={(e) => setWinner2(e.target.value)}
+                    placeholder="2nd Squad Name"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    value={winner2Prize}
+                    onChange={(e) => setWinner2Prize(e.target.value)}
+                    placeholder="Prize (e.g. ₹150)"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-purple-200 font-bold"
+                  />
+                </div>
+
+                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 space-y-2">
+                  <label className="text-xs font-black text-purple-200/80 block">
+                    🥉 3rd Winner
+                  </label>
+                  <input
+                    value={winner3}
+                    onChange={(e) => setWinner3(e.target.value)}
+                    placeholder="3rd Squad Name"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  />
+                  <input
+                    value={winner3Prize}
+                    onChange={(e) => setWinner3Prize(e.target.value)}
+                    placeholder="Prize (e.g. ₹50)"
+                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-purple-200/80 font-bold"
+                  />
+                </div>
+              </div>
+
+              {winnerMsg && (
+                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 p-3 text-xs text-emerald-300 font-bold">
+                  {winnerMsg}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+              >
+                Announce Winners Live 🏆
+              </button>
+            </form>
+
+            {/* Winner UPI & QR Submissions */}
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+              <h3 className="text-sm font-extrabold text-white">
+                Winner UPI ID &amp; QR Payouts
+              </h3>
+              {winnerClaims.length === 0 ? (
+                <p className="text-xs text-purple-200/60">
+                  Jab jeetne wali team apna UPI ID ya QR code upload karegi, woh yahan payment ke liye dikhega.
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {winnerClaims.map((c) => (
+                    <div
+                      key={c.rank}
+                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-4 space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-amber-300">
+                          {c.rank} • {c.squadName}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            c.status === "PAID"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-amber-400/15 text-amber-300"
+                          }`}
+                        >
+                          {c.status === "PAID" ? "PAID ✓" : "PENDING"}
+                        </span>
+                      </div>
+                      {c.upiId && (
+                        <p className="font-mono-tabular text-white bg-[#141122] rounded-xl px-3 py-2">
+                          UPI: {c.upiId}
+                        </p>
+                      )}
+                      {c.qrImage && (
+                        <img
+                          src={c.qrImage}
+                          alt={`${c.squadName} QR`}
+                          className="h-36 w-36 object-contain rounded-xl bg-white p-1"
+                        />
+                      )}
+                      {c.status !== "PAID" && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkPaid(c.rank)}
+                          className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 text-xs font-black text-slate-950"
+                        >
+                          Mark Prize Paid ✓
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
