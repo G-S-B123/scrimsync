@@ -314,12 +314,26 @@ export default function ScrimSyncApp() {
     const auth = getFirebaseAuth();
     if (!auth) return;
     setAuthError("");
-    setAuthStatus("Opening Google Account Picker...");
+    setAuthStatus("Opening Google accounts...");
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       const gEmail = cred.user.email || "";
       const gName = cred.user.displayName || gEmail.split("@")[0];
-      const res = await fetch("/api/auth/verify", {
+      const instantUser: VerifiedUser = {
+        id: `usr_${gEmail.toLowerCase()}`,
+        email: gEmail.toLowerCase(),
+        name: gName,
+        phoneNumber: "",
+        freeFireUid: "",
+        role: "ORGANIZER",
+        trustScore: 95,
+      };
+      setUser(instantUser);
+      setName(instantUser.name);
+      localStorage.setItem("scrimsync_user", JSON.stringify(instantUser));
+
+      // Sync to MongoDB in background without making the user wait
+      fetch("/api/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -328,21 +342,19 @@ export default function ScrimSyncApp() {
           name: gName,
           role: "ORGANIZER",
         }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthStatus("");
-        setAuthError(data.error || "Login failed");
-        return;
-      }
-      setUser(data.user);
-      setName(data.user.name || "");
-      localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
-      setAuthStatus("Login Successful!");
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.user) {
+            setUser(data.user);
+            localStorage.setItem("scrimsync_user", JSON.stringify(data.user));
+          }
+        })
+        .catch(() => {});
     } catch (err) {
       const code = (err as { code?: string })?.code || "";
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-        setAuthStatus("Redirecting to Google Sign-In...");
+        setAuthStatus("Opening Google Sign-In...");
         await signInWithRedirect(auth, googleProvider).catch(() => {});
         return;
       }
@@ -627,7 +639,7 @@ export default function ScrimSyncApp() {
     return ev.mode === filterMode;
   });
 
-  // Initial App Launch: Google or Phone Login Only (No Guest, No UID here)
+  // Initial App Launch: Google Sign-In Only (Fast 1-Tap Account Chooser)
   if (!user) {
     return (
       <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
@@ -642,99 +654,22 @@ export default function ScrimSyncApp() {
               Welcome to ScrimSync
             </h1>
             <p className="text-xs text-purple-200/75">
-              Login with Google or Phone Number to continue
+              Apna Google account choose karke 1-tap mein login karein
             </p>
           </div>
 
-          {/* Login Method Switcher */}
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#09080f] p-1 border border-purple-500/20">
-            <button
-              type="button"
-              onClick={() => {
-                setLoginMode("google");
-                setAuthError("");
-              }}
-              className={`py-2 rounded-xl text-xs font-bold transition ${
-                loginMode === "google"
-                  ? "bg-purple-600 text-white"
-                  : "text-purple-200/60 hover:text-white"
-              }`}
-            >
-              Google
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLoginMode("phone");
-                setAuthError("");
-              }}
-              className={`py-2 rounded-xl text-xs font-bold transition ${
-                loginMode === "phone"
-                  ? "bg-purple-600 text-white"
-                  : "text-purple-200/60 hover:text-white"
-              }`}
-            >
-              Phone OTP
-            </button>
-          </div>
-
-          <form onSubmit={handleVerify} className="space-y-4">
-            <div id="recaptcha-container" />
-            {loginMode === "google" ? (
-              isFirebaseConfigured ? (
-                <p className="text-xs text-center text-purple-200/70">
-                  Apna Google / Gmail account choose karke 1-tap login karein.
-                </p>
-              ) : (
-                <div>
-                  <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
-                  <input
-                    required
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@gmail.com"
-                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
-                  />
-                </div>
-              )
-            ) : !otpSent ? (
+          <div className="space-y-4">
+            {!isFirebaseConfigured && (
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Phone Number (+91)</label>
+                <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
                 <input
                   required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="9876543210"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@gmail.com"
                   className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
                 />
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs text-purple-200/70">
-                  <span>Number: <strong className="text-white">+91 {phone}</strong></span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setAuthStatus("");
-                      setAuthError("");
-                    }}
-                    className="text-amber-300 hover:underline font-semibold"
-                  >
-                    Change Number
-                  </button>
-                </div>
-                <div>
-                  <label className="text-xs text-purple-200/70 block mb-1">Enter 6-Digit OTP</label>
-                  <input
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="123456"
-                    className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm font-mono-tabular text-white tracking-widest"
-                  />
-                </div>
               </div>
             )}
 
@@ -749,38 +684,26 @@ export default function ScrimSyncApp() {
               </div>
             )}
 
-            {loginMode === "google" ? (
-              <button
-                type="submit"
-                className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
-              >
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-                  <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
-                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
-                  <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
-                  <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
-                </svg>
-                Continue with Google
-              </button>
-            ) : !otpSent ? (
-              <button
-                key="send-otp-btn"
-                type="button"
-                onClick={handleSendOtp}
-                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
-              >
-                Send OTP
-              </button>
-            ) : (
-              <button
-                key="verify-otp-btn"
-                type="submit"
-                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
-              >
-                Verify & Login
-              </button>
-            )}
-          </form>
+            <button
+              type="button"
+              onClick={() => {
+                if (isFirebaseConfigured) {
+                  void handleGooglePopupLogin();
+                } else {
+                  void handleVerify({ preventDefault: () => {} } as React.FormEvent);
+                }
+              }}
+              className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3.5 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
+              </svg>
+              Continue with Google
+            </button>
+          </div>
 
           {!isInstalledApp && (
             <div className="pt-2 border-t border-purple-500/20 space-y-2 text-center">
