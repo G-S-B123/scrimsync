@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { SocialLogin } from "@capgo/capacitor-social-login";
+import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
+import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 
 interface Squad {
   id: string;
@@ -38,6 +42,9 @@ interface CurrentSub {
 }
 
 export default function OrganizerDashboard() {
+  const [orgAuthChecked, setOrgAuthChecked] = useState(false);
+  const [orgUser, setOrgUser] = useState<{ email: string; name: string } | null>(null);
+  const [orgLoginError, setOrgLoginError] = useState("");
   const [orgName, setOrgName] = useState("UK02 Official");
   const [tournamentTitle] = useState("ScrimSync Night Series #14");
   const [squads, setSquads] = useState<Squad[]>([]);
@@ -78,7 +85,83 @@ export default function OrganizerDashboard() {
 
   useEffect(() => {
     loadOrganizerData();
+    try {
+      const saved = localStorage.getItem("scrimsync_organizer");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { email: string; name: string };
+        setOrgUser(parsed);
+        if (parsed.name) setOrgName(parsed.name);
+      }
+    } catch {
+      // ignore storage errors
+    } finally {
+      setOrgAuthChecked(true);
+    }
+
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (Capacitor.isNativePlatform() && googleClientId) {
+      SocialLogin.initialize({
+        google: { webClientId: googleClientId },
+      }).catch(() => {});
+    }
   }, []);
+
+  async function handleOrganizerGoogleLogin() {
+    setOrgLoginError("");
+    const auth = getFirebaseAuth();
+    try {
+      let gEmail = "";
+      let gName = "";
+      if (Capacitor.isNativePlatform()) {
+        const res = await SocialLogin.login({
+          provider: "google",
+          options: {},
+        });
+        const result = res.result as {
+          idToken?: string | null;
+          profile?: { email?: string | null; name?: string | null };
+        };
+        const idToken = result?.idToken;
+        if (!idToken) throw new Error("No Google ID token returned.");
+        gEmail = result?.profile?.email || "";
+        gName = result?.profile?.name || "";
+        if (auth) {
+          const cred = await signInWithCredential(
+            auth,
+            GoogleAuthProvider.credential(idToken)
+          );
+          gEmail = cred.user.email || gEmail;
+          gName = cred.user.displayName || gName || gEmail.split("@")[0];
+        }
+      } else if (auth && isFirebaseConfigured) {
+        const cred = await signInWithPopup(auth, googleProvider);
+        gEmail = cred.user.email || "";
+        gName = cred.user.displayName || gEmail.split("@")[0];
+      } else {
+        throw new Error("Google Sign-In is not configured.");
+      }
+
+      const orgProfile = {
+        email: gEmail.toLowerCase(),
+        name: gName || gEmail.split("@")[0],
+      };
+      setOrgUser(orgProfile);
+      setOrgName(orgProfile.name);
+      localStorage.setItem("scrimsync_organizer", JSON.stringify(orgProfile));
+      fetch("/api/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          loginMethod: "google",
+          email: orgProfile.email,
+          name: orgProfile.name,
+          role: "ORGANIZER",
+        }),
+      }).catch(() => {});
+    } catch (err) {
+      setOrgLoginError(err instanceof Error ? err.message : "Organizer login failed.");
+    }
+  }
 
   function toggleSquadWhitelist(squadId: string) {
     setAuthorizedSquadIds((prev) =>
@@ -120,33 +203,111 @@ export default function OrganizerDashboard() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-[#09080f] text-white pb-16">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
-        <div className="mx-auto max-w-5xl px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+  if (!orgAuthChecked) {
+    return (
+      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+        <img
+          src="/uk-icon.svg"
+          alt="ScrimSync Organizer"
+          className="h-16 w-16 animate-pulse drop-shadow-[0_0_16px_rgba(250,204,21,0.45)]"
+        />
+      </div>
+    );
+  }
+
+  if (!orgUser) {
+    return (
+      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-6 shadow-2xl shadow-purple-900/30">
+          <div className="text-center space-y-2">
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="h-9 w-9 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+              className="mx-auto h-16 w-16 drop-shadow-[0_0_14px_rgba(250,204,21,0.45)]"
             />
-            <div>
-              <h1 className="font-extrabold text-sm tracking-tight">
+            <span className="inline-block rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+              Organizer Portal
+            </span>
+            <h1 className="text-2xl font-black tracking-tight text-white">
+              Organizer Login
+            </h1>
+            <p className="text-xs text-purple-200/75">
+              Tournaments host karne aur Room ID send karne ke liye apne Google account se login karein
+            </p>
+          </div>
+
+          {orgLoginError && (
+            <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
+              {orgLoginError}
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={handleOrganizerGoogleLogin}
+              className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3.5 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
+              </svg>
+              Continue with Google
+            </button>
+
+            <Link
+              href="/"
+              className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center transition"
+            >
+              ← Back to App
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#09080f] text-white pb-16 overflow-x-hidden">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+        <div className="mx-auto max-w-5xl px-3 py-2.5 min-h-[60px] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="h-8 w-8 shrink-0 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+            />
+            <div className="min-w-0">
+              <h1 className="font-extrabold text-sm tracking-tight whitespace-nowrap truncate">
                 ScrimSync <span className="text-amber-300 text-xs ml-1">ORGANIZER</span>
               </h1>
-              <p className="text-[11px] text-purple-200/60">
-                Host Control & Subscription
+              <p className="text-[11px] text-purple-200/60 truncate">
+                Host Control &amp; Subscription
               </p>
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="rounded-xl bg-[#141122] hover:bg-purple-900/40 border border-purple-500/30 px-3.5 py-1.5 text-xs font-bold text-purple-100"
-          >
-            ← Back to App
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem("scrimsync_organizer");
+                setOrgUser(null);
+              }}
+              className="rounded-xl bg-[#141122] hover:bg-rose-500/20 border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-rose-300 whitespace-nowrap"
+            >
+              Logout
+            </button>
+            <Link
+              href="/"
+              className="rounded-xl bg-[#141122] hover:bg-purple-900/40 border border-purple-500/30 px-3 py-1.5 text-[11px] font-bold text-purple-100 whitespace-nowrap"
+            >
+              ← App
+            </Link>
+          </div>
         </div>
       </header>
 

@@ -25,6 +25,7 @@ import {
   Lock,
   LogOut,
   Settings,
+  ShieldCheck,
   Swords,
   Trophy,
   User,
@@ -1021,7 +1022,7 @@ export default function ScrimSyncApp() {
             </span>
           </button>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-purple-500/20">
               {SOCIAL_LINKS.map((s) => (
                 <a
@@ -1038,22 +1039,17 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
-            {/* Organizer Circle Button */}
+            {/* Organizer Gaming Circle Icon */}
             <Link
               href="/organizer"
               title="Organizer Panel"
               aria-label="Organizer Panel"
-              className="flex flex-col items-center gap-0.5 group"
+              className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#141122] border border-amber-400/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
             >
-              <span className="h-9 w-9 rounded-full border border-amber-400/45 bg-[#141122] group-hover:bg-amber-400/15 flex items-center justify-center shadow-sm transition">
-                <Crown className="h-4 w-4 text-amber-400" />
-              </span>
-              <span className="text-[9px] font-bold text-amber-300/90 leading-none">
-                Org
-              </span>
+              <ShieldCheck className="h-4 w-4 text-amber-300" />
             </Link>
 
-            {/* Personal Avatar Circle + Settings Icon Below */}
+            {/* Personal Avatar Circle (Short Name) */}
             <button
               type="button"
               onClick={() => {
@@ -1061,16 +1057,26 @@ export default function ScrimSyncApp() {
                 setAuthStatus("");
                 setShowAuthModal(true);
               }}
-              title={`${user.name} — Profile & Settings`}
-              aria-label="Profile & Settings"
-              className="flex flex-col items-center gap-0.5 group"
+              title={`${user.name} — Profile`}
+              aria-label="Profile"
+              className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition"
             >
-              <span className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 to-violet-500 group-hover:from-purple-500 group-hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition">
-                {shortName}
-              </span>
-              <span className="flex items-center gap-0.5 text-[9px] font-semibold text-purple-200/80 leading-none">
-                <Settings className="h-2.5 w-2.5 text-purple-300" />
-              </span>
+              {shortName}
+            </button>
+
+            {/* Settings Icon Next to Profile Circle */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError("");
+                setAuthStatus("");
+                setShowAuthModal(true);
+              }}
+              title="Settings"
+              aria-label="Settings"
+              className="h-9 w-9 rounded-full border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 flex items-center justify-center text-purple-200 transition"
+            >
+              <Settings className="h-4 w-4" />
             </button>
           </div>
         </div>
