@@ -1553,15 +1553,8 @@ export default function ScrimSyncApp() {
             {/* Show Winners Announcement & Prize Claim Gate right on Home Page when announced */}
             {winnerAnnouncement && winnerClaimPanel}
 
-            {/* Clean Mode Filter Chips + Create Match Button */}
+            {/* Clean Mode Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              <button
-                type="button"
-                onClick={() => setShowCreateMatch(true)}
-                className="px-4 py-2 rounded-2xl text-xs font-black whitespace-nowrap bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md transition"
-              >
-                + Create Match
-              </button>
               {(["ALL", "1v1 Solo", "2v2 Duo", "4v4 Squad"] as const).map((pill) => (
                 <button
                   key={pill}
@@ -1802,100 +1795,9 @@ export default function ScrimSyncApp() {
           </div>
         )}
 
-        {/* LEADERBOARD & WINNERS */}
+        {/* LEADERBOARD (Clean Points Table & Poster Only) */}
         {activeNav === "standings" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-extrabold text-purple-200">
-                Winners &amp; Prize Position
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowSetWinners((prev) => !prev)}
-                className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-[11px] font-black text-slate-950"
-              >
-                {showSetWinners ? "Close" : "Set 1st / 2nd / 3rd"}
-              </button>
-            </div>
-
-            {showSetWinners && (
-              <form
-                onSubmit={handleAppSetWinners}
-                className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
-              >
-                <p className="text-xs font-extrabold text-white">
-                  1st, 2nd, 3rd Position Winners Set Karein
-                </p>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <input
-                      required
-                      value={w1}
-                      onChange={(e) => setW1(e.target.value)}
-                      placeholder="1st Squad Name"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-amber-400/35 px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      value={w1Prize}
-                      onChange={(e) => setW1Prize(e.target.value)}
-                      placeholder="1st Prize (₹300)"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-amber-300 font-bold"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <input
-                      value={w2}
-                      onChange={(e) => setW2(e.target.value)}
-                      placeholder="2nd Squad Name"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/30 px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      value={w2Prize}
-                      onChange={(e) => setW2Prize(e.target.value)}
-                      placeholder="2nd Prize (₹150)"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-purple-200 font-bold"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <input
-                      value={w3}
-                      onChange={(e) => setW3(e.target.value)}
-                      placeholder="3rd Squad Name"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/20 px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      value={w3Prize}
-                      onChange={(e) => setW3Prize(e.target.value)}
-                      placeholder="3rd Prize (₹50)"
-                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-purple-200/80 font-bold"
-                    />
-                  </div>
-                </div>
-                {wMsg && <p className="text-xs font-bold text-emerald-300">{wMsg}</p>}
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
-                >
-                  Save 1st / 2nd / 3rd Winners 🏆
-                </button>
-              </form>
-            )}
-
-            {hostKeys && (
-              <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-3.5 space-y-2 text-xs">
-                <p className="font-extrabold text-amber-300">
-                  🔐 Winner Keys (Sirf Jeetne Wale Leaders ko Bhejein):
-                </p>
-                <div className="grid grid-cols-3 gap-2 font-mono-tabular">
-                  <div className="rounded-xl bg-[#141122] p-2">1st: {hostKeys["1st"]}</div>
-                  <div className="rounded-xl bg-[#141122] p-2">2nd: {hostKeys["2nd"]}</div>
-                  <div className="rounded-xl bg-[#141122] p-2">3rd: {hostKeys["3rd"]}</div>
-                </div>
-              </div>
-            )}
-
-            {winnerClaimPanel}
-
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-extrabold text-white">Points Table</h2>
