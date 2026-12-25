@@ -267,6 +267,7 @@ export default function ScrimSyncApp() {
   const [wMsg, setWMsg] = useState("");
   const [hostKeys, setHostKeys] = useState<Record<"1st" | "2nd" | "3rd", string> | null>(null);
   const [claimKeyInput, setClaimKeyInput] = useState("");
+  const [showClaimBox, setShowClaimBox] = useState(false);
   const [unlockedRank, setUnlockedRank] = useState<"1st" | "2nd" | "3rd" | null>(null);
   const [keyError, setKeyError] = useState("");
 
@@ -1241,48 +1242,67 @@ export default function ScrimSyncApp() {
     <div className="space-y-4">
       {winnerAnnouncement && (
         <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
-          <div>
-            <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
-              🏆 Winners Announced
-            </span>
-            <h2 className="text-base font-extrabold text-white mt-1.5">
-              {winnerAnnouncement.tournamentTitle}
-            </h2>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+                🏆 Winners Announced
+              </span>
+              <h2 className="text-base font-extrabold text-white mt-1.5">
+                {winnerAnnouncement.tournamentTitle}
+              </h2>
+              <p className="text-[11px] text-purple-200/75 mt-0.5">
+                Apni jeeti hui rank par tap karke Secret Key daalein aur prize claim karein
+              </p>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-2.5 space-y-1">
-              <span className="text-[10px] font-black text-amber-300 block">🥇 1ST</span>
-              <span className="font-bold text-white block truncate">
-                {winnerAnnouncement.first.squadName}
-              </span>
-              <span className="text-[11px] font-black text-amber-300">
-                {winnerAnnouncement.first.prize}
-              </span>
-            </div>
-            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-2.5 space-y-1">
-              <span className="text-[10px] font-black text-purple-200 block">🥈 2ND</span>
-              <span className="font-bold text-white block truncate">
-                {winnerAnnouncement.second.squadName}
-              </span>
-              <span className="text-[11px] font-bold text-purple-200">
-                {winnerAnnouncement.second.prize}
-              </span>
-            </div>
-            <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-2.5 space-y-1">
-              <span className="text-[10px] font-black text-purple-200/80 block">🥉 3RD</span>
-              <span className="font-bold text-white block truncate">
-                {winnerAnnouncement.third.squadName}
-              </span>
-              <span className="text-[11px] font-bold text-purple-200/80">
-                {winnerAnnouncement.third.prize}
-              </span>
-            </div>
+            {(
+              [
+                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-amber-400/45" },
+                { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-purple-500/35" },
+                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-purple-500/25" },
+              ]
+            ).map((item) => {
+              const isSelected = showClaimBox && claimRank === item.r;
+              const isPaid = prizeClaims.find((c) => c.rank === item.r)?.status === "PAID";
+              return (
+                <button
+                  key={item.r}
+                  type="button"
+                  onClick={() => {
+                    setClaimRank(item.r);
+                    setShowClaimBox(true);
+                    setKeyError("");
+                    if (unlockedRank !== item.r) setUnlockedRank(null);
+                  }}
+                  className={`rounded-2xl bg-[#0d0b16] border p-2.5 space-y-1 text-center transition active:scale-[0.97] ${
+                    isSelected
+                      ? "border-amber-400 ring-2 ring-amber-400/30"
+                      : `${item.border} hover:border-amber-400/60`
+                  }`}
+                >
+                  <span className="text-[10px] font-black text-amber-300 block">
+                    {item.badge}
+                  </span>
+                  <span className="font-bold text-white block truncate">
+                    {item.slot.squadName}
+                  </span>
+                  <span className="text-[11px] font-black text-amber-300 block">
+                    {item.slot.prize}
+                  </span>
+                  <span className="inline-block rounded-full bg-purple-600/30 px-2 py-0.5 text-[9px] font-bold text-purple-100">
+                    {isPaid ? "Paid ✓" : "Claim →"}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* LOCKED WINNER KEY GATE */}
+      {/* LOCKED WINNER KEY GATE (Opens directly when user taps a Winner card) */}
+      {showClaimBox && (
       <form
         onSubmit={handleUnlockPrizeClaim}
         className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
@@ -1290,40 +1310,26 @@ export default function ScrimSyncApp() {
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
             <Lock className="h-4 w-4 text-amber-300" />
-            Winner Prize Claim Lock
+            {claimRank} Winner Prize Unlock
           </h3>
-          {unlockedRank === claimRank && (
-            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-              Unlocked ✓
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {unlockedRank === claimRank && (
+              <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                Unlocked ✓
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowClaimBox(false)}
+              className="rounded-lg bg-[#0d0b16] px-2 py-0.5 text-[11px] text-purple-200"
+            >
+              ✕
+            </button>
+          </div>
         </div>
         <p className="text-xs text-purple-200/70">
-          Apni rank select karke Organizer se mili hui Secret Key daalein, tabhi UPI ID aur QR upload khulega.
+          {claimRank} Winner ke liye Organizer se mili Secret Key daalein, tabhi UPI ID / Number aur QR upload khulega.
         </p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(["1st", "2nd", "3rd"] as const).map((r) => {
-            const status = prizeClaims.find((c) => c.rank === r)?.status;
-            return (
-              <button
-                key={r}
-                type="button"
-                onClick={() => {
-                  setClaimRank(r);
-                  setKeyError("");
-                  if (unlockedRank !== r) setUnlockedRank(null);
-                }}
-                className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
-                  claimRank === r
-                    ? "bg-purple-600 border-purple-400 text-white"
-                    : "bg-[#0d0b16] border-purple-500/20 text-purple-200/70"
-                }`}
-              >
-                {r} {status === "PAID" ? "(Paid ✓)" : ""}
-              </button>
-            );
-          })}
-        </div>
         <div className="flex gap-2">
           <input
             type="text"
@@ -1341,16 +1347,17 @@ export default function ScrimSyncApp() {
         </div>
         {keyError && <p className="text-xs font-bold text-rose-300">{keyError}</p>}
       </form>
+      )}
 
       {/* BOX 1 & BOX 2 ONLY UNLOCK WHEN RANK SECRET KEY IS VERIFIED */}
-      {unlockedRank === claimRank && (
+      {showClaimBox && unlockedRank === claimRank && (
         <>
           <form
             onSubmit={handleSubmitUpiOnly}
             className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
           >
             <h3 className="text-sm font-extrabold text-white">
-              1. {claimRank} Winner UPI ID Upload
+              1. {claimRank} Winner UPI ID / Number
             </h3>
             <input
               type="text"
@@ -1363,7 +1370,7 @@ export default function ScrimSyncApp() {
               type="text"
               value={claimUpi}
               onChange={(e) => setClaimUpi(e.target.value)}
-              placeholder="Enter UPI ID (e.g. name@okicici)"
+              placeholder="Enter UPI ID or UPI Number (e.g. name@okicici)"
               className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
             />
             {upiMsg && <p className="text-xs font-bold text-emerald-300">{upiMsg}</p>}
