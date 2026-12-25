@@ -246,6 +246,25 @@ export default function ScrimSyncApp() {
   const [upiMsg, setUpiMsg] = useState("");
   const [claimQr, setClaimQr] = useState("");
   const [qrMsg, setQrMsg] = useState("");
+  const [showCreateMatch, setShowCreateMatch] = useState(false);
+  const [cTitle, setCTitle] = useState("");
+  const [cMode, setCMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
+  const [cSlots, setCSlots] = useState(12);
+  const [cMatches, setCMatches] = useState(1);
+  const [cTime, setCTime] = useState("Tonight 9:00 PM");
+  const [cPrize, setCPrize] = useState("₹0");
+  const [cP1, setCP1] = useState("₹0");
+  const [cP2, setCP2] = useState("₹0");
+  const [cP3, setCP3] = useState("₹0");
+  const [cMsg, setCMsg] = useState("");
+  const [showSetWinners, setShowSetWinners] = useState(false);
+  const [w1, setW1] = useState("");
+  const [w1Prize, setW1Prize] = useState("₹0");
+  const [w2, setW2] = useState("");
+  const [w2Prize, setW2Prize] = useState("₹0");
+  const [w3, setW3] = useState("");
+  const [w3Prize, setW3Prize] = useState("₹0");
+  const [wMsg, setWMsg] = useState("");
 
   // Room Vault State
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
@@ -947,6 +966,64 @@ export default function ScrimSyncApp() {
     }
   }
 
+  async function handleAppCreateMatch(e: React.FormEvent) {
+    e.preventDefault();
+    setCMsg("");
+    const res = await fetch("/api/tournaments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create_tournament",
+        title: cTitle,
+        mode: cMode,
+        timeLabel: cTime,
+        maxSlots: cSlots,
+        totalMatches: cMatches,
+        prize: cPrize,
+        firstPrize: cP1,
+        secondPrize: cP2,
+        thirdPrize: cP3,
+        organizerName: user?.name || "Host",
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setCTitle("");
+      setCMsg("✓ Match live ho gaya!");
+      await loadData();
+      setTimeout(() => {
+        setShowCreateMatch(false);
+        setCMsg("");
+      }, 900);
+    } else {
+      setCMsg(data.error || "Could not create match.");
+    }
+  }
+
+  async function handleAppSetWinners(e: React.FormEvent) {
+    e.preventDefault();
+    setWMsg("");
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "announce",
+        tournamentTitle: allEvents[0]?.title || "ScrimSync Night Series #14",
+        first: { squadName: w1, prize: w1Prize },
+        second: { squadName: w2, prize: w2Prize },
+        third: { squadName: w3, prize: w3Prize },
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setWMsg("🏆 1st, 2nd, 3rd Winners set ho gaye!");
+      setShowSetWinners(false);
+      await loadData();
+    } else {
+      setWMsg(data.error || "Failed to set winners.");
+    }
+  }
+
   function toggleSquadWhitelist(squadId: string) {
     setAuthorizedSquadIds((prev) =>
       prev.includes(squadId) ? prev.filter((id) => id !== squadId) : [...prev, squadId]
@@ -1252,7 +1329,7 @@ export default function ScrimSyncApp() {
                     className="rounded-2xl border border-purple-400/30 bg-purple-950/60 hover:bg-purple-900/60 px-5 py-3 text-xs font-bold text-purple-100 transition flex items-center gap-1.5"
                   >
                     <Lock className="h-3.5 w-3.5 text-amber-300" />
-                    Vault
+                    Room ID
                   </button>
                 </div>
 
@@ -1274,8 +1351,15 @@ export default function ScrimSyncApp() {
               </div>
             </section>
 
-            {/* Clean Mode Filter Chips */}
+            {/* Clean Mode Filter Chips + Create Match Button */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setShowCreateMatch(true)}
+                className="px-4 py-2 rounded-2xl text-xs font-black whitespace-nowrap bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-md transition"
+              >
+                + Create Match
+              </button>
               {(["ALL", "1v1 Solo", "2v2 Duo", "4v4 Squad"] as const).map((pill) => (
                 <button
                   key={pill}
@@ -1519,6 +1603,82 @@ export default function ScrimSyncApp() {
         {/* LEADERBOARD & WINNERS */}
         {activeNav === "standings" && (
           <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-purple-200">
+                Winners &amp; Prize Position
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowSetWinners((prev) => !prev)}
+                className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-[11px] font-black text-slate-950"
+              >
+                {showSetWinners ? "Close" : "Set 1st / 2nd / 3rd"}
+              </button>
+            </div>
+
+            {showSetWinners && (
+              <form
+                onSubmit={handleAppSetWinners}
+                className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
+              >
+                <p className="text-xs font-extrabold text-white">
+                  1st, 2nd, 3rd Position Winners Set Karein
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <input
+                      required
+                      value={w1}
+                      onChange={(e) => setW1(e.target.value)}
+                      placeholder="1st Squad Name"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-amber-400/35 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={w1Prize}
+                      onChange={(e) => setW1Prize(e.target.value)}
+                      placeholder="1st Prize (₹300)"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-amber-300 font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <input
+                      value={w2}
+                      onChange={(e) => setW2(e.target.value)}
+                      placeholder="2nd Squad Name"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/30 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={w2Prize}
+                      onChange={(e) => setW2Prize(e.target.value)}
+                      placeholder="2nd Prize (₹150)"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-purple-200 font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <input
+                      value={w3}
+                      onChange={(e) => setW3(e.target.value)}
+                      placeholder="3rd Squad Name"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/20 px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      value={w3Prize}
+                      onChange={(e) => setW3Prize(e.target.value)}
+                      placeholder="3rd Prize (₹50)"
+                      className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-purple-200/80 font-bold"
+                    />
+                  </div>
+                </div>
+                {wMsg && <p className="text-xs font-bold text-emerald-300">{wMsg}</p>}
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+                >
+                  Save 1st / 2nd / 3rd Winners 🏆
+                </button>
+              </form>
+            )}
+
             {winnerAnnouncement && (
               <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
                 <div>
@@ -1719,6 +1879,108 @@ export default function ScrimSyncApp() {
           ))}
         </div>
       </nav>
+
+      {/* Create Match Modal inside Main App */}
+      {showCreateMatch && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-extrabold text-white">
+                Create Match (Matches &amp; Prizes)
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowCreateMatch(false)}
+                className="rounded-xl bg-[#09080f] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAppCreateMatch} className="space-y-3">
+              <input
+                required
+                value={cTitle}
+                onChange={(e) => setCTitle(e.target.value)}
+                placeholder="Match Name (e.g. UK Night Scrims #15)"
+                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={cMode}
+                  onChange={(e) => setCMode(e.target.value as "4v4 Squad" | "2v2 Duo" | "1v1 Solo")}
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                >
+                  <option value="4v4 Squad">4v4 Squad</option>
+                  <option value="2v2 Duo">2v2 Duo</option>
+                  <option value="1v1 Solo">1v1 Solo</option>
+                </select>
+                <select
+                  value={cSlots}
+                  onChange={(e) => setCSlots(Number(e.target.value))}
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                >
+                  <option value={12}>12 Slots</option>
+                  <option value={24}>24 Slots</option>
+                  <option value={48}>48 Slots</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={cMatches}
+                  onChange={(e) => setCMatches(Number(e.target.value))}
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                >
+                  <option value={1}>1 Match</option>
+                  <option value={2}>2 Matches</option>
+                  <option value={3}>3 Matches</option>
+                  <option value={4}>4 Matches</option>
+                  <option value={6}>6 Matches</option>
+                </select>
+                <input
+                  value={cTime}
+                  onChange={(e) => setCTime(e.target.value)}
+                  placeholder="Time (Tonight 9:00 PM)"
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                />
+              </div>
+              <input
+                value={cPrize}
+                onChange={(e) => setCPrize(e.target.value)}
+                placeholder="Total Prize Pool (e.g. ₹500)"
+                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+              />
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  value={cP1}
+                  onChange={(e) => setCP1(e.target.value)}
+                  placeholder="1st: ₹300"
+                  className="w-full rounded-xl bg-[#0d0b16] border border-amber-400/30 px-2.5 py-2 text-xs text-amber-300"
+                />
+                <input
+                  value={cP2}
+                  onChange={(e) => setCP2(e.target.value)}
+                  placeholder="2nd: ₹150"
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-purple-200"
+                />
+                <input
+                  value={cP3}
+                  onChange={(e) => setCP3(e.target.value)}
+                  placeholder="3rd: ₹50"
+                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-purple-200"
+                />
+              </div>
+              {cMsg && <p className="text-xs font-bold text-emerald-300">{cMsg}</p>}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+              >
+                Launch Match Live
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Join Tournament & Confirmation Modal */}
       {joiningEvent && (
