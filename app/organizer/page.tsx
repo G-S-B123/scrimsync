@@ -85,7 +85,7 @@ export default function OrganizerDashboard() {
     }>
   >([]);
   const [newTitle, setNewTitle] = useState("");
-  const [newMode, setNewMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
+  const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
   const [newMaxSlots, setNewMaxSlots] = useState(12);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
@@ -712,11 +712,12 @@ export default function OrganizerDashboard() {
                 <select
                   value={newMode}
                   onChange={(e) =>
-                    setNewMode(e.target.value as "4v4 Squad" | "2v2 Duo" | "1v1 Solo")
+                    setNewMode(e.target.value as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo")
                   }
                   className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
                 >
                   <option value="4v4 Squad">4v4 Squad</option>
+                  <option value="3v3 Trio">3v3 Trio</option>
                   <option value="2v2 Duo">2v2 Duo</option>
                   <option value="1v1 Solo">1v1 Solo</option>
                 </select>

@@ -193,11 +193,24 @@ const FEATURED_EVENTS: Array<{
     slotsFilled: 0,
     maxSlots: 48,
   },
+  {
+    id: "ff-bermuda-trio-04",
+    title: "Bermuda 3v3 Trio Custom",
+    map: "Bermuda",
+    mode: "3v3 Trio",
+    prize: "₹0",
+    prizeBreakdown: "Practice Scrim • No Cash Prize",
+    entry: "Free Entry",
+    startsIn: "Tomorrow • 8:30 PM",
+    status: "OPEN",
+    slotsFilled: 0,
+    maxSlots: 16,
+  },
 ];
 
 export default function ScrimSyncApp() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
-  const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "4v4 Squad">("ALL");
+  const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "3v3 Trio" | "4v4 Squad">("ALL");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"none" | "care" | "help">("none");
   const [customEvents, setCustomEvents] = useState<typeof FEATURED_EVENTS>([]);
@@ -1565,7 +1578,7 @@ export default function ScrimSyncApp() {
 
             {/* Clean Mode Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {(["ALL", "1v1 Solo", "2v2 Duo", "4v4 Squad"] as const).map((pill) => (
+              {(["ALL", "1v1 Solo", "2v2 Duo", "3v3 Trio", "4v4 Squad"] as const).map((pill) => (
                 <button
                   key={pill}
                   onClick={() => setFilterMode(pill)}
