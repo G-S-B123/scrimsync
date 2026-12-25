@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ConfirmationResult,
   getRedirectResult,
@@ -183,6 +183,8 @@ export default function ScrimSyncApp() {
   const [showInstallTip, setShowInstallTip] = useState(false);
   const [isInstalledApp, setIsInstalledApp] = useState(false);
   const [smsConfirmation, setSmsConfirmation] = useState<ConfirmationResult | null>(null);
+  const [gsiButtonReady, setGsiButtonReady] = useState(false);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
 
@@ -331,6 +333,17 @@ export default function ScrimSyncApp() {
                     isSkippedMoment: () => boolean;
                   }) => void
                 ) => void;
+                renderButton: (
+                  parent: HTMLElement,
+                  options: {
+                    theme?: "outline" | "filled_blue" | "filled_black";
+                    size?: "large" | "medium" | "small";
+                    shape?: "rectangular" | "pill" | "circle" | "square";
+                    text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+                    width?: number;
+                    logo_alignment?: "left" | "center";
+                  }
+                ) => void;
               };
             };
           };
@@ -381,6 +394,18 @@ export default function ScrimSyncApp() {
           }
         },
       });
+      if (googleBtnRef.current) {
+        googleBtnRef.current.innerHTML = "";
+        gsi.accounts.id.renderButton(googleBtnRef.current, {
+          theme: "outline",
+          size: "large",
+          shape: "pill",
+          text: "continue_with",
+          width: 320,
+          logo_alignment: "center",
+        });
+        setGsiButtonReady(true);
+      }
       gsi.accounts.id.prompt();
     };
     document.head.appendChild(script);
@@ -804,25 +829,29 @@ export default function ScrimSyncApp() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                if (isFirebaseConfigured) {
-                  void handleGooglePopupLogin();
-                } else {
-                  void handleVerify({ preventDefault: () => {} } as React.FormEvent);
-                }
-              }}
-              className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3.5 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
-            >
-              <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-                <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
-                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
-                <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
-                <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
-              </svg>
-              Continue with Google
-            </button>
+            <div ref={googleBtnRef} className={gsiButtonReady ? "flex justify-center w-full" : "hidden"} />
+
+            {!gsiButtonReady && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isFirebaseConfigured) {
+                    void handleGooglePopupLogin();
+                  } else {
+                    void handleVerify({ preventDefault: () => {} } as React.FormEvent);
+                  }
+                }}
+                className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3.5 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
+                  <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
+                  <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
+                </svg>
+                Continue with Google
+              </button>
+            )}
           </div>
 
           {!isInstalledApp && (
