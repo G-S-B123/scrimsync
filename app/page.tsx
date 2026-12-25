@@ -372,6 +372,14 @@ export default function ScrimSyncApp() {
         setOtpSent(true);
         setAuthStatus(`OTP sent to +91 ${normalized}`);
       } catch (err) {
+        const code = (err as { code?: string })?.code || "";
+        if (code === "auth/billing-not-enabled") {
+          setAuthStatus("");
+          setAuthError(
+            "Phone SMS OTP ke liye Firebase Blaze billing chahiye. Abhi aap 'Google' tab se 1-tap free login kar sakte hain!"
+          );
+          return;
+        }
         setAuthStatus("");
         setAuthError(err instanceof Error ? err.message : "Failed to send SMS OTP.");
       }

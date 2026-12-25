@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 /**
  * Cached Mongoose connection for Next.js / Vercel serverless functions.
- * Returns true if connected to MongoDB, false if MONGODB_URI is not configured yet.
+ * Returns true if connected to MongoDB, false if MONGODB_URI is not configured or unreachable.
  */
 const globalWithMongoose = globalThis as unknown as {
   mongooseConn?: Promise<typeof mongoose> | null;
@@ -18,12 +18,18 @@ export async function connectMongoDB(): Promise<boolean> {
     return true;
   }
 
-  if (!globalWithMongoose.mongooseConn) {
-    globalWithMongoose.mongooseConn = mongoose.connect(uri, {
-      bufferCommands: false,
-    });
+  try {
+    if (!globalWithMongoose.mongooseConn) {
+      globalWithMongoose.mongooseConn = mongoose.connect(uri, {
+        bufferCommands: false,
+        serverSelectionTimeoutMS: 5000,
+      });
+    }
+    await globalWithMongoose.mongooseConn;
+    return true;
+  } catch (err) {
+    console.error("MongoDB connection error:", err);
+    globalWithMongoose.mongooseConn = null;
+    return false;
   }
-
-  await globalWithMongoose.mongooseConn;
-  return true;
 }

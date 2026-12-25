@@ -8,8 +8,14 @@ import {
 import { dbAddAuditLog, dbGetUser, dbUpsertUser } from "@/lib/db-repo";
 
 export async function POST(req: NextRequest) {
+  let body: Record<string, unknown>;
   try {
-    const body = await req.json();
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  try {
     const {
       loginMethod = "google",
       email,
@@ -57,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = `usr_${normalizedEmail}`;
-    const existing = await dbGetUser(userId);
+    const existing = await dbGetUser(userId).catch(() => null);
 
     let verifiedUid: string | null = null;
     if (freeFireUid && freeFireUid.trim().length > 0) {
@@ -98,11 +104,15 @@ export async function POST(req: NextRequest) {
         targetId: verifiedUid,
         metadata: { deviceHash },
         timestamp: new Date().toISOString(),
-      });
+      }).catch(() => {});
     }
 
     return NextResponse.json({ user, message: "Login Successful!" });
-  } catch {
-    return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+  } catch (err) {
+    console.error("Verify route error:", err);
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Server error during login." },
+      { status: 500 }
+    );
   }
 }

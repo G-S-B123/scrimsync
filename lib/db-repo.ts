@@ -57,9 +57,24 @@ export async function dbUpsertUser(user: ScrimUser): Promise<{ conflict?: string
     }
   }
 
+  const docUpdate: Record<string, unknown> = {
+    userId: user.id,
+    email: user.email,
+    googleSub: user.googleSub,
+    name: user.name,
+    phoneVerified: user.phoneVerified,
+    uidVerified: user.uidVerified,
+    role: user.role,
+    trustScore: user.trustScore,
+    deviceHash: user.deviceHash,
+  };
+  if (user.phoneNumber) docUpdate.phoneNumber = user.phoneNumber;
+  if (user.freeFireUid) docUpdate.freeFireUid = user.freeFireUid;
+  if (user.discordHandle) docUpdate.discordHandle = user.discordHandle;
+
   await UserModel.findOneAndUpdate(
     { userId: user.id },
-    { $set: { ...user, userId: user.id } },
+    { $set: docUpdate },
     { upsert: true, new: true }
   );
   return {};
