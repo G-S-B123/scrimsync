@@ -1492,26 +1492,29 @@ export default function ScrimSyncApp() {
         {activeNav === "home" && (
           <div className="space-y-5">
             {/* Big Visual Featured Card */}
-            <section className="relative overflow-hidden rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#231546] via-[#141122] to-[#0d0b16] p-6 shadow-xl shadow-purple-900/20">
-              <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-purple-600/25 blur-3xl" />
-              <div className="pointer-events-none absolute -left-10 -bottom-10 h-40 w-40 rounded-full bg-amber-400/15 blur-3xl" />
+            <section className="relative overflow-hidden rounded-3xl border border-purple-400/35 ring-1 ring-white/10 bg-gradient-to-br from-[#281752] via-[#151026] to-[#0b0912] p-6 shadow-2xl shadow-purple-950/50">
+              <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-purple-500/30 blur-3xl" />
+              <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
 
               <div className="relative space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-1 text-[11px] font-bold text-amber-300">
-                    <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 border border-amber-400/35 backdrop-blur-md px-3 py-1 text-[11px] font-extrabold tracking-wide text-amber-300 shadow-sm">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+                    </span>
                     LIVE • BERMUDA
                   </span>
-                  <span className="font-mono-tabular text-xs font-bold text-purple-300">
+                  <span className="rounded-full bg-white/5 border border-white/10 px-3 py-1 font-mono-tabular text-[11px] font-bold text-purple-200">
                     {squads.length}/12 Squads
                   </span>
                 </div>
 
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-sm">
                     ScrimSync Night Series #14
                   </h1>
-                  <p className="text-xs text-purple-200/80 mt-1">
+                  <p className="text-xs text-purple-200/80 mt-1.5 font-medium">
                     4v4 Squad • Free Entry • ₹0 Prize
                   </p>
                 </div>
@@ -1519,13 +1522,13 @@ export default function ScrimSyncApp() {
                 <div className="flex items-center gap-3 pt-1">
                   <button
                     onClick={() => openJoinModal(FEATURED_EVENTS[0])}
-                    className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 py-3 text-xs font-black text-slate-950 shadow-lg shadow-amber-500/20 transition"
+                    className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.28)] transition"
                   >
                     Join Custom
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
-                    className="rounded-2xl border border-purple-400/30 bg-purple-950/60 hover:bg-purple-900/60 px-5 py-3 text-xs font-bold text-purple-100 transition flex items-center gap-1.5"
+                    className="rounded-2xl border border-purple-400/35 bg-white/5 hover:bg-purple-500/20 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-bold text-purple-100 transition flex items-center gap-1.5"
                   >
                     <Lock className="h-3.5 w-3.5 text-amber-300" />
                     Room ID
@@ -1578,14 +1581,14 @@ export default function ScrimSyncApp() {
                 return (
                   <div
                     key={ev.id}
-                    className="rounded-3xl border border-purple-500/25 bg-[#141122] overflow-hidden flex flex-col justify-between shadow-lg shadow-black/40"
+                    className="rounded-3xl border border-purple-500/30 ring-1 ring-white/5 bg-gradient-to-b from-[#171329] to-[#100d1b] overflow-hidden flex flex-col justify-between shadow-xl shadow-black/60 transition hover:border-purple-400/50"
                   >
                     {/* Visual Card Header */}
-                    <div className="h-20 bg-gradient-to-r from-purple-700/40 via-violet-800/30 to-[#141122] border-b border-purple-500/20 px-5 flex items-center justify-between">
-                      <span className="rounded-full bg-black/50 border border-purple-400/30 px-3 py-1 text-[11px] font-bold text-amber-300">
+                    <div className="relative h-20 bg-gradient-to-r from-purple-700/45 via-violet-800/30 to-[#141122] border-b border-purple-500/20 px-5 flex items-center justify-between">
+                      <span className="rounded-full bg-black/55 backdrop-blur-md border border-purple-400/35 px-3 py-1 text-[11px] font-extrabold text-amber-300 shadow-sm">
                         {ev.map} • {ev.mode}
                       </span>
-                      <span className="text-[11px] font-bold text-purple-200">
+                      <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-purple-100">
                         {ev.startsIn}
                       </span>
                     </div>
@@ -1619,9 +1622,9 @@ export default function ScrimSyncApp() {
                             {filled}/{ev.maxSlots}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-purple-950 overflow-hidden">
+                        <div className="h-2 w-full rounded-full bg-purple-950/90 overflow-hidden ring-1 ring-white/5">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-purple-500 to-amber-400"
+                            className="h-full rounded-full bg-gradient-to-r from-purple-500 via-violet-400 to-amber-400 shadow-[0_0_10px_rgba(250,204,21,0.45)]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1629,7 +1632,7 @@ export default function ScrimSyncApp() {
 
                       <button
                         onClick={() => openJoinModal(ev)}
-                        className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-extrabold text-white transition"
+                        className="w-full rounded-2xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 active:scale-[0.98] py-3 text-xs font-extrabold text-white shadow-lg shadow-purple-700/30 transition"
                       >
                         Join Match
                       </button>
