@@ -1097,6 +1097,72 @@ export default function OrganizerDashboard() {
                 </div>
               )}
             </form>
+
+            {/* Clean Read-Only Winner UPI & QR Inbox (Submitted from Home Page) */}
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-white">
+                  Winner UPI ID &amp; QR Inbox
+                </h3>
+                <button
+                  type="button"
+                  onClick={loadOrganizerData}
+                  className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1 text-[11px] font-bold text-purple-200 hover:text-white"
+                >
+                  Refresh
+                </button>
+              </div>
+              {winnerClaims.length === 0 ? (
+                <p className="text-xs text-purple-200/60">
+                  Jab Winner Leader Home Page par Secret Key se apna UPI ID ya QR upload karega, woh yahan dikhega.
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {winnerClaims.map((c) => (
+                    <div
+                      key={c.rank}
+                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-4 space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-amber-300">
+                          {c.rank} • {c.squadName}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            c.status === "PAID"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-amber-400/15 text-amber-300"
+                          }`}
+                        >
+                          {c.status === "PAID" ? "PAID ✓" : "PENDING"}
+                        </span>
+                      </div>
+                      {c.upiId && (
+                        <p className="font-mono-tabular text-white bg-[#141122] rounded-xl px-3 py-2">
+                          UPI: {c.upiId}
+                        </p>
+                      )}
+                      {c.qrImage && (
+                        <img
+                          src={c.qrImage}
+                          alt={`${c.squadName} QR`}
+                          className="h-36 w-36 object-contain rounded-xl bg-white p-1"
+                        />
+                      )}
+                      {c.status !== "PAID" && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkPaid(c.rank)}
+                          className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 text-xs font-black text-slate-950"
+                        >
+                          Mark Prize Paid ✓
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
