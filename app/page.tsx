@@ -241,9 +241,11 @@ export default function ScrimSyncApp() {
     Array<{ rank: "1st" | "2nd" | "3rd"; status: "PENDING" | "PAID"; utr?: string }>
   >([]);
   const [claimRank, setClaimRank] = useState<"1st" | "2nd" | "3rd">("1st");
+  const [claimSquad, setClaimSquad] = useState("");
   const [claimUpi, setClaimUpi] = useState("");
+  const [upiMsg, setUpiMsg] = useState("");
   const [claimQr, setClaimQr] = useState("");
-  const [claimMsg, setClaimMsg] = useState("");
+  const [qrMsg, setQrMsg] = useState("");
 
   // Room Vault State
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
@@ -873,34 +875,75 @@ export default function ScrimSyncApp() {
     reader.readAsDataURL(file);
   }
 
-  async function handleSubmitPrizeClaim(e: React.FormEvent) {
+  async function handleSubmitUpiOnly(e: React.FormEvent) {
     e.preventDefault();
-    setClaimMsg("");
-    if (!winnerAnnouncement) return;
-    const squadName =
-      claimRank === "1st"
-        ? winnerAnnouncement.first.squadName
+    setUpiMsg("");
+    if (!claimUpi.trim()) {
+      setUpiMsg("Pehle apna UPI ID type karein.");
+      return;
+    }
+    const fallbackSquad =
+      claimSquad.trim() ||
+      (claimRank === "1st"
+        ? winnerAnnouncement?.first.squadName
         : claimRank === "2nd"
-          ? winnerAnnouncement.second.squadName
-          : winnerAnnouncement.third.squadName;
+          ? winnerAnnouncement?.second.squadName
+          : winnerAnnouncement?.third.squadName) ||
+      `${claimRank} Winner`;
     const res = await fetch("/api/winners", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "submit_claim",
         rank: claimRank,
-        squadName,
+        squadName: fallbackSquad,
         leaderEmail: user?.email || "",
-        upiId: claimUpi,
+        upiId: claimUpi.trim(),
         qrImage: claimQr,
       }),
     });
     const data = await res.json();
     if (res.ok) {
-      setClaimMsg("✓ UPI ID / QR upload ho gaya! Organizer jaldi payment karega.");
+      setUpiMsg("✓ UPI ID save ho gaya! Organizer ko dikh jayega.");
       await loadData();
     } else {
-      setClaimMsg(data.error || "Upload failed.");
+      setUpiMsg(data.error || "Could not save UPI ID.");
+    }
+  }
+
+  async function handleSubmitQrOnly(e: React.FormEvent) {
+    e.preventDefault();
+    setQrMsg("");
+    if (!claimQr) {
+      setQrMsg("Pehle apna QR picture select karein.");
+      return;
+    }
+    const fallbackSquad =
+      claimSquad.trim() ||
+      (claimRank === "1st"
+        ? winnerAnnouncement?.first.squadName
+        : claimRank === "2nd"
+          ? winnerAnnouncement?.second.squadName
+          : winnerAnnouncement?.third.squadName) ||
+      `${claimRank} Winner`;
+    const res = await fetch("/api/winners", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "submit_claim",
+        rank: claimRank,
+        squadName: fallbackSquad,
+        leaderEmail: user?.email || "",
+        upiId: claimUpi.trim(),
+        qrImage: claimQr,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setQrMsg("✓ QR Picture upload ho gaya! Organizer ko dikh jayega.");
+      await loadData();
+    } else {
+      setQrMsg(data.error || "Could not upload QR.");
     }
   }
 
@@ -1516,62 +1559,97 @@ export default function ScrimSyncApp() {
                     </span>
                   </div>
                 </div>
-
-                <form
-                  onSubmit={handleSubmitPrizeClaim}
-                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-4 space-y-3"
-                >
-                  <p className="text-xs font-extrabold text-white">
-                    Jeete Ho? Apna UPI ID &amp; QR Upload Karein
-                  </p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(["1st", "2nd", "3rd"] as const).map((r) => {
-                      const status = prizeClaims.find((c) => c.rank === r)?.status;
-                      return (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setClaimRank(r)}
-                          className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
-                            claimRank === r
-                              ? "bg-purple-600 border-purple-400 text-white"
-                              : "bg-[#141122] border-purple-500/20 text-purple-200/70"
-                          }`}
-                        >
-                          {r} {status === "PAID" ? "(Paid ✓)" : ""}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <input
-                    value={claimUpi}
-                    onChange={(e) => setClaimUpi(e.target.value)}
-                    placeholder="Your UPI ID (e.g. name@okicici)"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
-                  />
-                  <div>
-                    <label className="text-[11px] text-purple-200/75 block mb-1">
-                      Upload QR Picture (Optional)
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleQrFile}
-                      className="w-full text-[11px] text-purple-200 file:mr-2 file:rounded-lg file:border-0 file:bg-purple-600 file:px-3 file:py-1 file:text-xs file:font-bold file:text-white"
-                    />
-                  </div>
-                  {claimMsg && (
-                    <p className="text-xs font-bold text-emerald-300">{claimMsg}</p>
-                  )}
-                  <button
-                    type="submit"
-                    className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
-                  >
-                    Submit UPI / QR for Prize
-                  </button>
-                </form>
               </div>
             )}
+
+            {/* BOX 1: Separate UPI ID Payout Section */}
+            <form
+              onSubmit={handleSubmitUpiOnly}
+              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+            >
+              <h3 className="text-sm font-extrabold text-white">
+                1. Winner UPI ID Upload
+              </h3>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(["1st", "2nd", "3rd"] as const).map((r) => {
+                  const status = prizeClaims.find((c) => c.rank === r)?.status;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setClaimRank(r)}
+                      className={`rounded-xl py-1.5 text-[11px] font-bold border transition ${
+                        claimRank === r
+                          ? "bg-purple-600 border-purple-400 text-white"
+                          : "bg-[#0d0b16] border-purple-500/20 text-purple-200/70"
+                      }`}
+                    >
+                      {r} {status === "PAID" ? "(Paid ✓)" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+              <input
+                type="text"
+                value={claimSquad}
+                onChange={(e) => setClaimSquad(e.target.value)}
+                placeholder="Your Squad Name (e.g. UK02 BLOODY)"
+                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+              />
+              <input
+                type="text"
+                value={claimUpi}
+                onChange={(e) => setClaimUpi(e.target.value)}
+                placeholder="Enter UPI ID (e.g. name@okicici)"
+                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+              />
+              {upiMsg && (
+                <p className="text-xs font-bold text-emerald-300">{upiMsg}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+              >
+                Submit UPI ID
+              </button>
+            </form>
+
+            {/* BOX 2: Separate QR Picture Upload Section */}
+            <form
+              onSubmit={handleSubmitQrOnly}
+              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+            >
+              <h3 className="text-sm font-extrabold text-white">
+                2. Winner QR Code Picture Upload
+              </h3>
+              <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-4 text-center cursor-pointer hover:bg-purple-950/30 transition">
+                <span className="text-xs font-bold text-purple-200 block">
+                  {claimQr ? "✓ QR Picture Selected (Tap to change)" : "Tap here to select QR Picture"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleQrFile}
+                  className="hidden"
+                />
+              </label>
+              {claimQr && (
+                <img
+                  src={claimQr}
+                  alt="Selected QR"
+                  className="mx-auto h-32 w-32 object-contain rounded-xl bg-white p-1"
+                />
+              )}
+              {qrMsg && (
+                <p className="text-xs font-bold text-emerald-300">{qrMsg}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-black text-white"
+              >
+                Upload QR Picture
+              </button>
+            </form>
 
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
