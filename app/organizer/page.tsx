@@ -59,7 +59,7 @@ export default function OrganizerDashboard() {
   const [currentSub, setCurrentSub] = useState<CurrentSub | null>(null);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
-  const createLobbyRef = useRef<HTMLElement | null>(null);
+  const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault">("plans");
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
@@ -184,7 +184,7 @@ export default function OrganizerDashboard() {
   async function handleActivatePlan(planId: "FREE" | "PRO_MONTHLY" | "ORG_SEASON") {
     setSubMsg("");
     if (currentSub?.planId === planId) {
-      createLobbyRef.current?.scrollIntoView({ behavior: "smooth" });
+      setOrgStep("create");
       return;
     }
     const res = await fetch("/api/subscription", {
@@ -197,7 +197,7 @@ export default function OrganizerDashboard() {
       setCurrentSub(data.subscription);
       setSubMsg(`✓ ${data.message}`);
       await loadOrganizerData();
-      setTimeout(() => createLobbyRef.current?.scrollIntoView({ behavior: "smooth" }), 150);
+      setOrgStep("create");
     }
   }
 
@@ -353,133 +353,175 @@ export default function OrganizerDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6 space-y-6">
-        {/* Host Summary & Current Plan Banner */}
-        <section className="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#231546] via-[#141122] to-[#0d0b16] p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-amber-300 uppercase">
-              Organization Host
-            </span>
-            <div className="flex flex-wrap items-center gap-3">
-              <input
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-                className="rounded-xl bg-[#09080f] border border-purple-500/30 px-3 py-1.5 text-sm font-bold text-white"
-              />
-              <span className="rounded-full bg-purple-600/30 border border-purple-400/40 px-3 py-1 text-xs font-bold text-amber-300">
-                Plan: {currentSub?.planName ?? "Starter (Free)"}
-              </span>
-            </div>
-          </div>
+      <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        {/* Step-by-Step Organizer Progress Bar */}
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { key: "plans", label: "1. Plan" },
+              { key: "create", label: "2. Create Match" },
+              { key: "vault", label: "3. Room ID" },
+            ] as const
+          ).map((step) => (
+            <button
+              key={step.key}
+              type="button"
+              onClick={() => setOrgStep(step.key)}
+              className={`rounded-2xl py-2 px-2 text-[11px] font-extrabold border transition ${
+                orgStep === step.key
+                  ? "bg-purple-600 border-purple-400 text-white shadow-md shadow-purple-600/30"
+                  : "bg-[#141122] border-purple-500/20 text-purple-200/70 hover:text-white"
+              }`}
+            >
+              {step.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="text-right">
-            <p className="text-xs text-purple-200/70">Active Lobby: {tournamentTitle}</p>
-            <p className="text-xs font-bold text-emerald-300 mt-0.5">
-              {currentSub?.lobbiesLimit ?? "2 Lobbies / Week"}
-              {currentSub?.expiresAt &&
-                ` • Valid till ${new Date(currentSub.expiresAt).toLocaleDateString("en-IN")}`}
-            </p>
-          </div>
-        </section>
-
-        {/* ORGANIZER SUBSCRIPTION PLANS */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-white">
-              Organizer Subscription Plans
-            </h2>
-            {subMsg && (
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-300">
-                {subMsg}
-              </span>
-            )}
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {plans.map((plan) => {
-              const isCurrent = currentSub?.planId === plan.planId;
-              const isPro = plan.planId === "PRO_MONTHLY";
-              return (
-                <div
-                  key={plan.planId}
-                  className={`rounded-3xl p-5 flex flex-col justify-between space-y-4 border ${
-                    isCurrent
-                      ? "border-amber-400 bg-[#1c1535]"
-                      : isPro
-                        ? "border-purple-500/50 bg-[#141122]"
-                        : "border-purple-500/20 bg-[#141122]"
-                  }`}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-purple-200">
-                        {plan.planName}
-                      </span>
-                      {isPro && (
-                        <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
-                          POPULAR
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <span className="text-2xl font-black text-white font-mono-tabular">
-                        ₹{plan.priceInr}
-                      </span>
-                      <span className="text-xs text-purple-200/60 ml-1">
-                        {plan.planId === "FREE"
-                          ? "/ forever"
-                          : plan.planId === "PRO_MONTHLY"
-                            ? "/ month"
-                            : "/ 3 months"}
-                      </span>
-                    </div>
-                    <ul className="space-y-1.5 text-xs text-purple-100/80">
-                      {plan.features.map((f) => (
-                        <li key={f}>✓ {f}</li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    onClick={() => handleActivatePlan(plan.planId)}
-                    className={`w-full rounded-2xl py-2.5 text-xs font-black transition ${
-                      isCurrent
-                        ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300"
-                        : isPro
-                          ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950"
-                          : "bg-purple-600 hover:bg-purple-500 text-white"
-                    }`}
-                  >
-                    {isCurrent
-                      ? "Active Plan — Create Tournament ↓"
-                      : plan.priceInr === 0
-                        ? "Switch to Free"
-                        : `Activate ₹${plan.priceInr}`}
-                  </button>
+        {/* SCREEN 1: HOST SUMMARY & SUBSCRIPTION PLANS */}
+        {orgStep === "plans" && (
+          <div className="space-y-5">
+            <section className="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#231546] via-[#141122] to-[#0d0b16] p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold text-amber-300 uppercase">
+                  Organization Host
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    value={orgName}
+                    onChange={(e) => setOrgName(e.target.value)}
+                    className="rounded-xl bg-[#09080f] border border-purple-500/30 px-3 py-1.5 text-sm font-bold text-white"
+                  />
+                  <span className="rounded-full bg-purple-600/30 border border-purple-400/40 px-3 py-1 text-xs font-bold text-amber-300">
+                    Plan: {currentSub?.planName ?? "Starter (Free)"}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+              </div>
 
-        {/* CREATE & LAUNCH TOURNAMENT */}
-        <section
-          ref={createLobbyRef}
-          className="rounded-3xl border border-amber-400/30 bg-[#141122] p-5 space-y-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-extrabold text-white">
-                Create &amp; Launch Tournament
-              </h2>
-              <p className="text-xs text-purple-200/70 mt-0.5">
-                Naya Bermuda match banayein — seedha App ke Home screen par live ho jayega.
-              </p>
-            </div>
-            <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-300 shrink-0">
-              Bermuda • Free Entry
-            </span>
+              <div className="text-right">
+                <p className="text-xs text-purple-200/70">Active Lobby: {tournamentTitle}</p>
+                <p className="text-xs font-bold text-emerald-300 mt-0.5">
+                  {currentSub?.lobbiesLimit ?? "2 Lobbies / Week"}
+                  {currentSub?.expiresAt &&
+                    ` • Valid till ${new Date(currentSub.expiresAt).toLocaleDateString("en-IN")}`}
+                </p>
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-extrabold text-white">
+                  Organizer Subscription Plans
+                </h2>
+                {subMsg && (
+                  <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-300">
+                    {subMsg}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {plans.map((plan) => {
+                  const isCurrent = currentSub?.planId === plan.planId;
+                  const isPro = plan.planId === "PRO_MONTHLY";
+                  return (
+                    <div
+                      key={plan.planId}
+                      className={`rounded-3xl p-5 flex flex-col justify-between space-y-4 border ${
+                        isCurrent
+                          ? "border-amber-400 bg-[#1c1535]"
+                          : isPro
+                            ? "border-purple-500/50 bg-[#141122]"
+                            : "border-purple-500/20 bg-[#141122]"
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold text-purple-200">
+                            {plan.planName}
+                          </span>
+                          {isPro && (
+                            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
+                              POPULAR
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <span className="text-2xl font-black text-white font-mono-tabular">
+                            ₹{plan.priceInr}
+                          </span>
+                          <span className="text-xs text-purple-200/60 ml-1">
+                            {plan.planId === "FREE"
+                              ? "/ forever"
+                              : plan.planId === "PRO_MONTHLY"
+                                ? "/ month"
+                                : "/ 3 months"}
+                          </span>
+                        </div>
+                        <ul className="space-y-1.5 text-xs text-purple-100/80">
+                          {plan.features.map((f) => (
+                            <li key={f}>✓ {f}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <button
+                        onClick={() => handleActivatePlan(plan.planId)}
+                        className={`w-full rounded-2xl py-2.5 text-xs font-black transition ${
+                          isCurrent
+                            ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300"
+                            : isPro
+                              ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950"
+                              : "bg-purple-600 hover:bg-purple-500 text-white"
+                        }`}
+                      >
+                        {isCurrent
+                          ? "Active Plan — Next →"
+                          : plan.priceInr === 0
+                            ? "Switch to Free →"
+                            : `Activate ₹${plan.priceInr} →`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           </div>
+        )}
+
+        {/* SCREEN 2: CREATE & LAUNCH TOURNAMENT */}
+        {orgStep === "create" && (
+          <section className="rounded-3xl border border-amber-400/30 bg-[#141122] p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setOrgStep("plans")}
+                className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+              >
+                ← Back to Plans
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrgStep("vault")}
+                className="rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-[11px] font-bold text-white"
+              >
+                Send Room ID →
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-extrabold text-white">
+                  Create &amp; Launch Tournament
+                </h2>
+                <p className="text-xs text-purple-200/70 mt-0.5">
+                  Naya Bermuda match banayein — seedha App ke Home screen par live ho jayega.
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-300 shrink-0">
+                Bermuda • Free
+              </span>
+            </div>
 
           <form onSubmit={handleCreateTournament} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -573,12 +615,31 @@ export default function OrganizerDashboard() {
                   </div>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={() => setOrgStep("vault")}
+                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-bold text-white"
+              >
+                Next: Send Room ID &amp; Password →
+              </button>
             </div>
           )}
         </section>
+        )}
 
-        {/* Send Room ID & Password + Activity Logs */}
-        <div className="grid gap-6 md:grid-cols-2">
+        {/* SCREEN 3: SEND ROOM ID & PASSWORD + ACTIVITY LOGS */}
+        {orgStep === "vault" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setOrgStep("create")}
+                className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+              >
+                ← Back to Create Match
+              </button>
+            </div>
+            <div className="grid gap-6 md:grid-cols-2">
           <form
             onSubmit={handleSaveVault}
             className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
@@ -676,6 +737,8 @@ export default function OrganizerDashboard() {
             </div>
           </div>
         </div>
+          </div>
+        )}
       </main>
     </div>
   );
