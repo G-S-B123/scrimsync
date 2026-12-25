@@ -753,9 +753,44 @@ export default function ScrimSyncApp() {
     }
   }
 
+  useEffect(() => {
+    if (activeNav !== "vault" || !user) return;
+    const targetSquadId = selectedPlayerSquadId || squads[0]?.id;
+    if (!targetSquadId) {
+      setVaultReveal(null);
+      return;
+    }
+    fetch("/api/vault", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        userId: user.id,
+        squadId: targetSquadId,
+      }),
+    })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (ok && d.roomId) {
+          setVaultReveal({
+            roomId: d.roomId,
+            password: d.password,
+            watermark: d.watermark,
+          });
+        } else {
+          setVaultReveal({ error: d.error });
+        }
+      })
+      .catch(() => {});
+  }, [activeNav, user, selectedPlayerSquadId, squads]);
+
   async function handleRevealVault() {
     if (!user) {
       setShowAuthModal(true);
+      return;
+    }
+    const targetSquadId = selectedPlayerSquadId || squads[0]?.id;
+    if (!targetSquadId) {
+      setVaultReveal({ error: "Pehle Home ya Custom se apni Squad register karein." });
       return;
     }
     const res = await fetch("/api/vault", {
@@ -763,7 +798,7 @@ export default function ScrimSyncApp() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         userId: user.id,
-        squadId: selectedPlayerSquadId,
+        squadId: targetSquadId,
       }),
     });
     const data = await res.json();
@@ -1237,51 +1272,30 @@ export default function ScrimSyncApp() {
           </div>
         )}
 
-        {/* ROOM VAULT */}
+        {/* ROOM ID & PASSWORD (Auto-delivered to registered Squad Leader) */}
         {activeNav === "vault" && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
-              <div>
-                <h2 className="text-base font-extrabold text-white">
-                  Room ID &amp; Password
-                </h2>
-                <p className="text-xs text-purple-200/70 mt-1">
-                  Apni Squad select karke Room ID &amp; Password dekhein (sirf allowed Squad Leaders ke liye).
-                </p>
-              </div>
-
-              <div className="flex gap-2">
-                <select
-                  value={selectedPlayerSquadId}
-                  onChange={(e) => setSelectedPlayerSquadId(e.target.value)}
-                  className="min-w-0 flex-1 rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
-                >
-                  {squads.length === 0 ? (
-                    <option value="">Pehle Custom ya Home se Squad join karein</option>
-                  ) : (
-                    squads.map((sq) => (
-                      <option key={sq.id} value={sq.id}>
-                        Slot #{sq.slotNumber} — {sq.name}
-                      </option>
-                    ))
-                  )}
-                </select>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-white">
+                    Room ID &amp; Password
+                  </h2>
+                  <p className="text-xs text-purple-200/70 mt-1">
+                    Match start hone se pehle host jab bhejega, yahan automatically aa jayega.
+                  </p>
+                </div>
                 <button
+                  type="button"
                   onClick={handleRevealVault}
-                  className="shrink-0 rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
+                  className="shrink-0 rounded-xl border border-purple-500/30 bg-[#0d0b16] hover:bg-purple-500/20 px-3 py-1.5 text-[11px] font-bold text-purple-200 transition"
                 >
-                  Get ID
+                  Refresh
                 </button>
               </div>
 
-              {vaultReveal?.error && (
-                <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 p-4 text-xs text-rose-300">
-                  🔒 {vaultReveal.error}
-                </div>
-              )}
-
-              {vaultReveal?.roomId && (
-                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-4 space-y-2">
+              {vaultReveal?.roomId ? (
+                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-4 space-y-3">
                   <div className="pointer-events-none select-none text-[11px] font-mono-tabular text-purple-300/40">
                     {vaultReveal.watermark}
                   </div>
@@ -1298,56 +1312,27 @@ export default function ScrimSyncApp() {
                     </span>
                   </div>
                 </div>
-              )}
-            </div>
-
-            <form
-              onSubmit={handleSaveVault}
-              className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
-            >
-              <h2 className="text-base font-extrabold text-white">
-                Set Room ID &amp; Password (Host)
-              </h2>
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  value={roomIdInput}
-                  onChange={(e) => setRoomIdInput(e.target.value)}
-                  placeholder="Room ID"
-                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
-                />
-                <input
-                  value={roomPassInput}
-                  onChange={(e) => setRoomPassInput(e.target.value)}
-                  placeholder="Password"
-                  className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm font-mono-tabular text-white"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {squads.map((sq) => {
-                  const checked = authorizedSquadIds.includes(sq.id);
-                  return (
+              ) : (
+                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-5 text-center space-y-3">
+                  <Lock className="h-7 w-7 text-amber-400 mx-auto" />
+                  <p className="text-xs font-semibold text-purple-100">
+                    {squads.length === 0
+                      ? "Abhi aapne koi match join nahi kiya hai."
+                      : vaultReveal?.error ||
+                        "Host ne abhi is match ka Room ID & Password send nahi kiya hai."}
+                  </p>
+                  {squads.length === 0 && (
                     <button
                       type="button"
-                      key={sq.id}
-                      onClick={() => toggleSquadWhitelist(sq.id)}
-                      className={`text-left rounded-2xl px-3 py-2 text-xs border transition font-bold ${
-                        checked
-                          ? "bg-purple-600/25 border-purple-400 text-amber-300"
-                          : "bg-[#0d0b16] border-purple-500/20 text-purple-200/60"
-                      }`}
+                      onClick={() => setActiveNav("home")}
+                      className="rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-bold text-white transition"
                     >
-                      {checked ? "✓ " : "○ "} {sq.name}
+                      Home par Match Join Karein
                     </button>
-                  );
-                })}
-              </div>
-              <button
-                type="submit"
-                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-3 text-xs"
-              >
-                Save & Encrypt Vault
-              </button>
-            </form>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
