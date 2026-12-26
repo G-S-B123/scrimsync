@@ -22,6 +22,9 @@ interface AdminOverview {
     slotNumber: number;
     name: string;
     captainUid: string;
+    captainPhone?: string;
+    captainQr?: string;
+    entryUtr?: string;
     checkedIn: boolean;
   }>;
   auditLogs: Array<{
@@ -50,7 +53,10 @@ interface AdminOverview {
     rank: string;
     squadName: string;
     upiId: string;
+    qrImage?: string;
+    utr?: string;
     status: string;
+    submittedAt?: string;
   }>;
 }
 
@@ -62,7 +68,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
   const [data, setData] = useState<AdminOverview | null>(null);
-  const [tab, setTab] = useState<"users" | "matches" | "squads" | "logs">("users");
+  const [tab, setTab] = useState<"users" | "payments" | "matches" | "squads" | "logs">("users");
 
   async function fetchOverview(keyToUse: string) {
     setLoading(true);
@@ -279,10 +285,11 @@ export default function AdminDashboard() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-5 gap-1.5">
           {(
             [
               { key: "users", label: "Users" },
+              { key: "payments", label: "Payments" },
               { key: "matches", label: "Matches" },
               { key: "squads", label: "Squads" },
               { key: "logs", label: "Logs" },
@@ -366,7 +373,137 @@ export default function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 2: MATCHES & WINNERS */}
+        {/* TAB 2: PAYMENTS & ERRORS */}
+        {tab === "payments" && (
+          <div className="space-y-4">
+            {/* Payment Error / Missing UTR Summary */}
+            <div className="rounded-3xl border border-rose-500/30 bg-[#161b22] p-5 space-y-2.5">
+              <h2 className="text-sm font-extrabold text-rose-300">
+                ⚠️ Payment Alerts &amp; Verification Issues
+              </h2>
+              {(() => {
+                const issues = data.squads.filter((sq) => !sq.checkedIn || !sq.entryUtr);
+                if (issues.length === 0) {
+                  return (
+                    <p className="text-xs text-emerald-300">
+                      ✓ Sabhi joined squads ke UTR verified hain — abhi koi payment error nahi hai.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="space-y-2">
+                    {issues.map((sq) => (
+                      <div
+                        key={`issue-${sq.id}`}
+                        className="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-white">
+                            #{sq.slotNumber} • {sq.name} (UID: {sq.captainUid})
+                          </p>
+                          <p className="text-[11px] text-rose-300">
+                            {!sq.entryUtr
+                              ? "Missing UTR / Free Entry"
+                              : "Slot Rejected / Pending Verification"}
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[10px] font-black text-rose-300">
+                          {sq.checkedIn ? "No UTR" : "Rejected ✕"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* In-App Entry Fee Payments (Players -> Host) */}
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
+              <h2 className="text-sm font-extrabold text-[#00f0ff]">
+                💳 In-App Entry Fee Payments ({data.squads.length})
+              </h2>
+              {data.squads.length === 0 ? (
+                <p className="text-xs text-slate-300/60">Abhi koi entry payment record nahi hai.</p>
+              ) : (
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {data.squads.map((sq) => (
+                    <div
+                      key={`pay-${sq.id}`}
+                      className="rounded-2xl bg-[#0f141d] border border-white/10 p-3.5 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-white">
+                          #{sq.slotNumber} • {sq.name}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
+                            sq.checkedIn
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : "bg-rose-500/15 text-rose-300"
+                          }`}
+                        >
+                          {sq.checkedIn ? "Approved ✓" : "Rejected ✕"}
+                        </span>
+                      </div>
+                      <p className="font-mono-tabular text-[11px] text-slate-300/75">
+                        UID: {sq.captainUid} {sq.captainPhone ? `• ${sq.captainPhone}` : ""}
+                      </p>
+                      <p className="font-mono-tabular text-[11px] font-bold text-emerald-300 bg-emerald-500/10 rounded-lg px-2.5 py-1">
+                        UTR: {sq.entryUtr || "Not Provided"}
+                      </p>
+                      {sq.captainQr && (
+                        <img
+                          src={sq.captainQr}
+                          alt={`${sq.name} QR`}
+                          className="h-24 w-24 object-contain rounded-xl bg-white p-1"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Winner Prize Payouts */}
+            <div className="rounded-3xl border border-[#facc15]/30 bg-[#161b22] p-5 space-y-3">
+              <h2 className="text-sm font-extrabold text-[#facc15]">
+                🏆 Winner Prize Payout Claims ({data.prizeClaims.length})
+              </h2>
+              {data.prizeClaims.length === 0 ? (
+                <p className="text-xs text-slate-300/60">Abhi koi winner payout claim nahi aaya hai.</p>
+              ) : (
+                <div className="space-y-2">
+                  {data.prizeClaims.map((c, idx) => (
+                    <div
+                      key={`claim-${idx}`}
+                      className="rounded-2xl bg-[#0f141d] border border-white/10 p-3 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-white">
+                          {c.rank} • {c.squadName}
+                        </p>
+                        <p className="font-mono-tabular text-[11px] text-slate-300/75">
+                          UPI: {c.upiId || "QR Only"} {c.utr ? `• Payout UTR: ${c.utr}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                          c.status === "PAID"
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : "bg-amber-500/20 text-amber-300"
+                        }`}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: MATCHES & WINNERS */}
         {tab === "matches" && (
           <div className="space-y-4">
             <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">

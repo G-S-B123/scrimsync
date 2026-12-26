@@ -54,6 +54,9 @@ export async function GET(req: NextRequest) {
         slotNumber: sq.slotNumber,
         name: sq.name,
         captainUid: sq.captainUid,
+        captainPhone: sq.captainPhone || "",
+        captainQr: sq.captainQr || "",
+        entryUtr: sq.entryUtr || "",
         checkedIn: sq.checkedIn,
       })),
       auditLogs: auditLogs.map((l) => ({
