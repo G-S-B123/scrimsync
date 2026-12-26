@@ -193,6 +193,15 @@ export async function POST(req: NextRequest) {
           );
         }
       }
+      const existingPaid = state.prizeClaims.find(
+        (c) => c.rank === rank && c.status === "PAID"
+      );
+      if (existingPaid) {
+        return NextResponse.json(
+          { error: `${rank} rank ka prize pehle hi PAID ho chuka hai.` },
+          { status: 409 }
+        );
+      }
       const claim: PrizeClaim = {
         rank,
         squadName: squadName?.trim() || `${rank} Winner`,

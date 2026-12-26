@@ -883,6 +883,7 @@ export default function ScrimSyncApp() {
     if (auth) {
       await signOut(auth).catch(() => {});
     }
+    await fetch("/api/auth/verify", { method: "DELETE" }).catch(() => {});
     localStorage.removeItem("scrimsync_user");
     setUser(null);
     setOtpSent(false);

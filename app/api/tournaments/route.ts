@@ -151,7 +151,23 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      if (
+        existing.some(
+          (s) => s.name.trim().toLowerCase() === squadName.trim().toLowerCase()
+        )
+      ) {
+        return NextResponse.json(
+          { error: "Is naam ki Squad pehle se registered hai. Alag naam daalein." },
+          { status: 400 }
+        );
+      }
       const cleanUtr = entryUtr?.trim() || "";
+      if (cleanUtr && !/^[a-zA-Z0-9-]{8,40}$/.test(cleanUtr)) {
+        return NextResponse.json(
+          { error: "Valid UTR / UPI Transaction ID daalein (kam se kam 8 letters/digits)." },
+          { status: 400 }
+        );
+      }
       if (
         cleanUtr &&
         existing.some((s) => (s.entryUtr || "").trim().toLowerCase() === cleanUtr.toLowerCase())
@@ -275,11 +291,11 @@ export async function POST(req: NextRequest) {
         firstPrize: firstPrize?.trim() || "₹0",
         secondPrize: secondPrize?.trim() || "₹0",
         thirdPrize: thirdPrize?.trim() || "₹0",
-        startsIn: timeLabel || "Tonight 9:00 PM",
+        startsIn: sanitizeText(timeLabel, 40) || "Tonight 9:00 PM",
         status: "OPEN",
         slotsFilled: 0,
-        maxSlots: Number(maxSlots) || 12,
-        organizerName: organizerName || "Organizer",
+        maxSlots: Math.min(48, Math.max(2, Number(maxSlots) || 12)),
+        organizerName: sanitizeText(organizerName, 48) || "Organizer",
       };
       storeRef.customTournaments.unshift(created);
 
