@@ -252,12 +252,6 @@ export async function POST(req: NextRequest) {
         defaultEntry?: { hostUpi?: string; hostQr?: string };
       };
       if (!storeRef.customTournaments) storeRef.customTournaments = [];
-      if (hostUpi?.trim() || hostQr) {
-        storeRef.defaultEntry = {
-          hostUpi: hostUpi?.trim() || storeRef.defaultEntry?.hostUpi || "",
-          hostQr: hostQr || storeRef.defaultEntry?.hostQr || "",
-        };
-      }
       const created = {
         id: `org_${Date.now()}`,
         title: title.trim(),
@@ -300,13 +294,6 @@ export async function POST(req: NextRequest) {
           maxSlots: created.maxSlots,
           organizerName: created.organizerName,
         });
-        if (storeRef.defaultEntry) {
-          await WinnerStateModel.findOneAndUpdate(
-            { key: "current" },
-            { $set: { defaultEntry: storeRef.defaultEntry } },
-            { upsert: true }
-          );
-        }
       }
 
       await dbAddAuditLog({
