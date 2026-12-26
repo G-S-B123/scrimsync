@@ -125,7 +125,7 @@ export default function OrganizerDashboard() {
   const [newEntryFee, setNewEntryFee] = useState("₹40");
   const [newHostUpi, setNewHostUpi] = useState("");
   const [newHostQr, setNewHostQr] = useState("");
-  const [newPrize, setNewPrize] = useState("₹0");
+  const [newPrize, setNewPrize] = useState("₹80");
   const [newFirstPrize, setNewFirstPrize] = useState("₹0");
   const [newSecondPrize, setNewSecondPrize] = useState("₹0");
   const [newThirdPrize, setNewThirdPrize] = useState("₹0");
@@ -800,6 +800,15 @@ export default function OrganizerDashboard() {
                           : m === "3v3 Trio"
                             ? "₹30"
                             : "₹40"
+                    );
+                    setNewPrize(
+                      m === "1v1 Solo"
+                        ? "₹20"
+                        : m === "2v2 Duo"
+                          ? "₹40"
+                          : m === "3v3 Trio"
+                            ? "₹60"
+                            : "₹80"
                     );
                   }}
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
