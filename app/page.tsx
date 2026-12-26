@@ -152,6 +152,7 @@ const FEATURED_EVENTS: Array<{
   maxSlots: number;
   totalMatches?: number;
   hostUpi?: string;
+  hostQr?: string;
   firstPrize?: string;
   secondPrize?: string;
   thirdPrize?: string;
@@ -2244,6 +2245,13 @@ export default function ScrimSyncApp() {
                       <p className="text-xs font-extrabold text-amber-300">
                         Entry Fee Payment ({joiningEvent.entry})
                       </p>
+                      {joiningEvent.hostQr && (
+                        <img
+                          src={joiningEvent.hostQr}
+                          alt="Scan QR to Pay Entry Fee"
+                          className="mx-auto h-36 w-36 object-contain rounded-xl bg-white p-1"
+                        />
+                      )}
                       {joiningEvent.hostUpi && (
                         <p className="text-[11px] font-mono-tabular text-purple-100 bg-[#141122] rounded-xl px-3 py-2">
                           Pay to UPI: <strong>{joiningEvent.hostUpi}</strong>

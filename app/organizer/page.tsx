@@ -111,6 +111,7 @@ export default function OrganizerDashboard() {
   const [newTotalMatches, setNewTotalMatches] = useState(1);
   const [newEntryFee, setNewEntryFee] = useState("₹40");
   const [newHostUpi, setNewHostUpi] = useState("");
+  const [newHostQr, setNewHostQr] = useState("");
   const [newPrize, setNewPrize] = useState("₹0");
   const [newFirstPrize, setNewFirstPrize] = useState("₹0");
   const [newSecondPrize, setNewSecondPrize] = useState("₹0");
@@ -278,6 +279,16 @@ export default function OrganizerDashboard() {
     }
   }
 
+  function handleHostQrFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setNewHostQr(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleCreateTournament(e: React.FormEvent) {
     e.preventDefault();
     setLaunchMsg("");
@@ -293,6 +304,7 @@ export default function OrganizerDashboard() {
         totalMatches: newTotalMatches,
         entryFee: newEntryFee,
         hostUpi: newHostUpi,
+        hostQr: newHostQr,
         prize: newPrize,
         firstPrize: newFirstPrize,
         secondPrize: newSecondPrize,
@@ -809,6 +821,30 @@ export default function OrganizerDashboard() {
                   className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="text-xs text-purple-200/70 block mb-1">
+                Host Entry QR Code (Players scan karke entry fee pay karenge)
+              </label>
+              <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
+                <span className="text-xs font-bold text-purple-200 block">
+                  {newHostQr ? "✓ Entry QR Selected (Tap to change)" : "Tap to upload your Entry Fee QR Picture"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleHostQrFile}
+                  className="hidden"
+                />
+              </label>
+              {newHostQr && (
+                <img
+                  src={newHostQr}
+                  alt="Host Entry QR"
+                  className="mt-2 mx-auto h-28 w-28 object-contain rounded-xl bg-white p-1"
+                />
+              )}
             </div>
 
             <div className="grid gap-3 grid-cols-2">

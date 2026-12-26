@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
         totalMatches,
         entryFee,
         hostUpi,
+        hostQr,
         prize,
         firstPrize,
         secondPrize,
@@ -95,6 +96,7 @@ export async function POST(req: NextRequest) {
         totalMatches?: number;
         entryFee?: string;
         hostUpi?: string;
+        hostQr?: string;
         prize?: string;
         firstPrize?: string;
         secondPrize?: string;
@@ -112,6 +114,7 @@ export async function POST(req: NextRequest) {
           map: string;
           entry: string;
           hostUpi?: string;
+          hostQr?: string;
           prize: string;
           totalMatches: number;
           firstPrize: string;
@@ -132,6 +135,7 @@ export async function POST(req: NextRequest) {
         map: "Bermuda",
         entry: entryFee?.trim() || "Free Entry",
         hostUpi: hostUpi?.trim() || "",
+        hostQr: hostQr || "",
         prize: prize?.trim() || "₹0",
         totalMatches: Number(totalMatches) || 1,
         firstPrize: firstPrize?.trim() || "₹0",
