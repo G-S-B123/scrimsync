@@ -9,9 +9,79 @@ import {
   attachSessionCookie,
   checkRateLimit,
   sanitizeText,
+  SESSION_COOKIE_NAME,
   signSessionToken,
+  verifySessionToken,
 } from "@/lib/security-shield";
 import { dbAddAuditLog, dbGetUser, dbUpsertUser } from "@/lib/db-repo";
+
+interface VerifiedIdentity {
+  email?: string;
+  name?: string;
+  phone?: string;
+  sub?: string;
+}
+
+async function verifyGoogleIdToken(idToken: string): Promise<VerifiedIdentity | null> {
+  try {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+      sub?: string;
+    };
+    const isVerified = data.email_verified === true || data.email_verified === "true";
+    if (!data.email || !isVerified) return null;
+    return {
+      email: data.email.toLowerCase().trim(),
+      name: data.name,
+      sub: data.sub,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function verifyFirebaseIdToken(firebaseIdToken: string): Promise<VerifiedIdentity | null> {
+  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!apiKey) return null;
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: firebaseIdToken }),
+        cache: "no-store",
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        emailVerified?: boolean;
+        displayName?: string;
+        phoneNumber?: string;
+      }>;
+    };
+    const u = data.users?.[0];
+    if (!u || (!u.email && !u.phoneNumber)) return null;
+    return {
+      email: u.email?.toLowerCase().trim(),
+      name: u.displayName,
+      phone: u.phoneNumber,
+      sub: u.localId,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(req: NextRequest) {
   const limited = checkRateLimit(req, "auth_verify", 15, 60_000);
@@ -27,48 +97,73 @@ export async function POST(req: NextRequest) {
   try {
     const {
       loginMethod = "google",
+      idToken,
+      firebaseIdToken,
       email,
       name,
       phone,
-      otp,
       freeFireUid,
       discordHandle,
       role = "PLAYER",
       clientToken = "browser-session",
     } = body as {
       loginMethod?: "google" | "phone";
+      idToken?: string;
+      firebaseIdToken?: string;
       email?: string;
       name?: string;
       phone?: string;
-      otp?: string;
       freeFireUid?: string;
       discordHandle?: string;
       role?: "PLAYER" | "ORGANIZER";
       clientToken?: string;
     };
 
+    const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const activeSession = verifySessionToken(sessionCookie);
+
+    let verified: VerifiedIdentity | null = null;
+    if (typeof idToken === "string" && idToken.trim().length > 20) {
+      verified = await verifyGoogleIdToken(idToken.trim());
+    }
+    if (!verified && typeof firebaseIdToken === "string" && firebaseIdToken.trim().length > 20) {
+      verified = await verifyFirebaseIdToken(firebaseIdToken.trim());
+    }
+
+    // Allow authenticated users with a valid HMAC session cookie to update their profile
+    const isProfileUpdateWithValidSession =
+      !verified &&
+      activeSession &&
+      (!email || activeSession.email === email.toLowerCase().trim());
+
+    if (!verified && !isProfileUpdateWithValidSession) {
+      return NextResponse.json(
+        { error: "Real Google / Firebase verification token required. Please sign in again." },
+        { status: 401 }
+      );
+    }
+
     let normalizedPhone: string | null = null;
-    let normalizedEmail = (email || "").toLowerCase().trim();
+    let normalizedEmail = (
+      verified?.email ||
+      activeSession?.email ||
+      ""
+    )
+      .toLowerCase()
+      .trim();
 
     if (loginMethod === "phone") {
-      const phoneCheck = validateIndianMobile(phone || "");
+      const phoneSource = verified?.phone || phone || "";
+      const phoneCheck = validateIndianMobile(phoneSource);
       if (!phoneCheck.valid) {
         return NextResponse.json({ error: phoneCheck.reason }, { status: 400 });
-      }
-      if (!otp || otp.trim() !== "123456") {
-        return NextResponse.json(
-          { error: "Invalid OTP. (Demo OTP is 123456 for local testing)" },
-          { status: 401 }
-        );
       }
       normalizedPhone = phoneCheck.normalized;
       if (!normalizedEmail) {
         normalizedEmail = `${normalizedPhone.replace("+", "")}@phone.scrimsync`;
       }
-    } else {
-      if (!normalizedEmail || !normalizedEmail.includes("@")) {
-        return NextResponse.json({ error: "Valid Google email is required." }, { status: 400 });
-      }
+    } else if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return NextResponse.json({ error: "Verified Google email is required." }, { status: 400 });
     }
 
     const userId = `usr_${normalizedEmail}`;
@@ -84,14 +179,16 @@ export async function POST(req: NextRequest) {
     }
 
     const deviceHash = hashDeviceFingerprint(req.headers.get("user-agent") || "unknown", clientToken);
-
-    const cleanName = sanitizeText(name, 48);
+    const cleanName = sanitizeText(name || verified?.name, 48);
     const cleanDiscord = sanitizeText(discordHandle, 40);
 
     const user: ScrimUser = {
       id: userId,
       email: normalizedEmail,
-      googleSub: `google_${Buffer.from(normalizedEmail).toString("hex").slice(0, 12)}`,
+      googleSub:
+        verified?.sub ||
+        existing?.googleSub ||
+        `google_${Buffer.from(normalizedEmail).toString("hex").slice(0, 12)}`,
       name: (cleanName || existing?.name || normalizedEmail.split("@")[0]).trim(),
       phoneNumber: normalizedPhone ?? existing?.phoneNumber ?? null,
       phoneVerified: Boolean(normalizedPhone || existing?.phoneVerified),

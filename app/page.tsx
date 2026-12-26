@@ -427,11 +427,13 @@ export default function ScrimSyncApp() {
           if (!cred?.user) return;
           const gEmail = cred.user.email || "";
           const gName = cred.user.displayName || gEmail.split("@")[0];
+          const firebaseIdToken = await cred.user.getIdToken().catch(() => "");
           const res = await fetch("/api/auth/verify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               loginMethod: "google",
+              firebaseIdToken,
               email: gEmail,
               name: gName,
               role: "ORGANIZER",
@@ -600,6 +602,7 @@ export default function ScrimSyncApp() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 loginMethod: "google",
+                idToken: resp.credential,
                 email: gEmail,
                 name: gName,
                 role: "ORGANIZER",
@@ -662,11 +665,13 @@ export default function ScrimSyncApp() {
       localStorage.setItem("scrimsync_user", JSON.stringify(instantUser));
 
       // Sync to MongoDB in background without making the user wait
+      const firebaseIdToken = await cred.user.getIdToken().catch(() => "");
       fetch("/api/auth/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           loginMethod: "google",
+          firebaseIdToken,
           email: gEmail,
           name: gName,
           role: "ORGANIZER",
@@ -737,6 +742,7 @@ export default function ScrimSyncApp() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             loginMethod: "google",
+            idToken,
             email: gEmail,
             name: instantUser.name,
             role: "ORGANIZER",
@@ -875,9 +881,11 @@ export default function ScrimSyncApp() {
     setAuthError("");
     setAuthStatus("Signing in...");
 
+    let firebaseIdToken = "";
     if (loginMode === "phone" && smsConfirmation) {
       try {
-        await smsConfirmation.confirm(otp.trim());
+        const phoneCred = await smsConfirmation.confirm(otp.trim());
+        firebaseIdToken = await phoneCred.user.getIdToken().catch(() => "");
       } catch {
         setAuthStatus("");
         setAuthError("Wrong OTP. Please check the SMS code.");
@@ -890,10 +898,10 @@ export default function ScrimSyncApp() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         loginMethod: loginMode,
+        firebaseIdToken,
         email,
         name,
         phone,
-        otp: smsConfirmation ? "123456" : otp,
         role: "ORGANIZER",
       }),
     });

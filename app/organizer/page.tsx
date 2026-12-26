@@ -223,6 +223,8 @@ export default function OrganizerDashboard() {
     try {
       let gEmail = "";
       let gName = "";
+      let orgIdToken = "";
+      let orgFirebaseToken = "";
       if (Capacitor.isNativePlatform()) {
         const res = await SocialLogin.login({
           provider: "google",
@@ -234,6 +236,7 @@ export default function OrganizerDashboard() {
         };
         const idToken = result?.idToken;
         if (!idToken) throw new Error("No Google ID token returned.");
+        orgIdToken = idToken;
         gEmail = result?.profile?.email || "";
         gName = result?.profile?.name || "";
         if (auth) {
@@ -246,6 +249,7 @@ export default function OrganizerDashboard() {
         }
       } else if (auth && isFirebaseConfigured) {
         const cred = await signInWithPopup(auth, googleProvider);
+        orgFirebaseToken = await cred.user.getIdToken().catch(() => "");
         gEmail = cred.user.email || "";
         gName = cred.user.displayName || gEmail.split("@")[0];
       } else {
@@ -264,6 +268,8 @@ export default function OrganizerDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           loginMethod: "google",
+          idToken: orgIdToken,
+          firebaseIdToken: orgFirebaseToken,
           email: orgProfile.email,
           name: orgProfile.name,
           role: "ORGANIZER",
