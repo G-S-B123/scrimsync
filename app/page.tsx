@@ -209,6 +209,7 @@ export default function ScrimSyncApp() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
   const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "3v3 Trio" | "4v4 Squad">("ALL");
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [introStep, setIntroStep] = useState<"welcome" | "login">("welcome");
   const [settingsTab, setSettingsTab] = useState<"none" | "care" | "help">("none");
   const [dailySeriesTitle, setDailySeriesTitle] = useState("ScrimSync Night Series #14");
   const [customEvents, setCustomEvents] = useState<typeof FEATURED_EVENTS>([]);
@@ -1279,11 +1280,113 @@ export default function ScrimSyncApp() {
     );
   }
 
-  // Initial App Launch: Google Sign-In Only (Fast 1-Tap Account Chooser)
+  // Initial App Launch: 1) Pro-Esports "Free Fire Tournaments" Welcome Page -> 2) Google Sign-In
+  if (!user && introStep === "welcome") {
+    return (
+      <div className="min-h-screen esports-grid-bg text-white flex flex-col justify-between p-5 relative overflow-hidden">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#ff4655]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 bottom-12 h-64 w-64 rounded-full bg-[#00f0ff]/15 blur-3xl" />
+
+        {/* Top Brand Header */}
+        <div className="relative mx-auto w-full max-w-md flex items-center justify-between pt-2">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="h-10 w-10 drop-shadow-[0_0_12px_rgba(0,240,255,0.5)]"
+            />
+            <div>
+              <span className="font-black text-base tracking-tight text-white block leading-none">
+                ScrimSync
+              </span>
+              <span className="text-[10px] font-bold tracking-widest text-[#00f0ff] uppercase">
+                UK Gaming Esports
+              </span>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4655]/15 border border-[#ff4655]/40 px-3 py-1 text-[10px] font-black text-[#ff4655] uppercase">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff4655] animate-ping" />
+            Live Arena
+          </span>
+        </div>
+
+        {/* Center Hero Showcase */}
+        <div className="relative mx-auto w-full max-w-md my-auto py-6 space-y-5">
+          <div className="relative overflow-hidden rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-[#1b1424] via-[#131924] to-[#0b0e14] p-6 shadow-2xl">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#ff4655] via-purple-500 to-[#00f0ff]" />
+            <div className="space-y-4 text-center">
+              <span className="inline-block clip-esports-btn bg-[#00f0ff]/15 border border-[#00f0ff]/40 px-3.5 py-1 text-[10px] font-black tracking-widest text-[#00f0ff] uppercase">
+                Official Bermuda Custom Arena
+              </span>
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight uppercase text-white leading-tight drop-shadow-[0_2px_14px_rgba(255,70,85,0.45)]">
+                Free Fire <span className="text-[#00f0ff]">Tournaments</span>
+              </h1>
+              <p className="text-xs text-slate-300/85 leading-relaxed">
+                Daily 1v1, 2v2, 3v3 &amp; 4v4 Bermuda Scrims. Instant Slot Confirmation, Anti-Leak Room ID &amp; Direct UPI Prize Payouts.
+              </p>
+
+              {/* Mode & Prize Highlights */}
+              <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+                <div className="rounded-xl bg-[#0b0e14]/90 border border-white/10 p-2.5">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Formats</span>
+                  <span className="text-xs font-black text-white">1v1 – 4v4</span>
+                </div>
+                <div className="rounded-xl bg-[#0b0e14]/90 border border-[#ff4655]/35 p-2.5">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Entry From</span>
+                  <span className="text-xs font-black text-[#ff4655]">₹10</span>
+                </div>
+                <div className="rounded-xl bg-[#0b0e14]/90 border border-[#00f0ff]/35 p-2.5">
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Map</span>
+                  <span className="text-xs font-black text-[#00f0ff]">Bermuda</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Trust Pills */}
+          <div className="grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-slate-300">
+            <div className="rounded-xl bg-[#161b22]/90 border border-white/10 py-2 px-1.5">
+              ✓ Verified Hosts
+            </div>
+            <div className="rounded-xl bg-[#161b22]/90 border border-white/10 py-2 px-1.5">
+              🔒 Anti-Leak ID
+            </div>
+            <div className="rounded-xl bg-[#161b22]/90 border border-white/10 py-2 px-1.5">
+              ⚡ UPI Payouts
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom NEXT CTA Button */}
+        <div className="relative mx-auto w-full max-w-md pb-3 space-y-2">
+          <button
+            type="button"
+            onClick={() => setIntroStep("login")}
+            className="w-full clip-esports-btn bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] py-4 text-sm font-black uppercase tracking-widest text-white shadow-[0_10px_30px_rgba(255,70,85,0.4)] flex items-center justify-center gap-2 transition"
+          >
+            <span>Next</span>
+            <span className="text-lg leading-none">→</span>
+          </button>
+          <p className="text-[10px] text-center text-slate-400">
+            Powered by UK Gaming • 100% Secure Google Sign-In
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Step 2: Google Sign-In Only (Fast 1-Tap Account Chooser)
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-6 shadow-2xl shadow-cyan-950/40">
+      <div className="min-h-screen esports-grid-bg text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-6 shadow-2xl shadow-cyan-950/40 relative">
+          <button
+            type="button"
+            onClick={() => setIntroStep("welcome")}
+            className="absolute left-5 top-5 rounded-xl bg-[#0b0e14] border border-white/10 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
+          >
+            ← Back
+          </button>
           <div className="text-center space-y-2">
             <img
               src="/uk-icon.svg"
