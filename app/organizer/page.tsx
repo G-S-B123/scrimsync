@@ -226,6 +226,12 @@ export default function OrganizerDashboard() {
       let orgIdToken = "";
       let orgFirebaseToken = "";
       if (Capacitor.isNativePlatform()) {
+        const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+        if (googleClientId) {
+          await SocialLogin.initialize({
+            google: { webClientId: googleClientId },
+          }).catch(() => {});
+        }
         const res = await SocialLogin.login({
           provider: "google",
           options: {},
@@ -569,12 +575,12 @@ export default function OrganizerDashboard() {
               Continue with Google
             </button>
 
-            <Link
+            <a
               href="/"
               className="w-full rounded-2xl border border-cyan-400/25 bg-[#0b0e14] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-slate-300 flex items-center justify-center transition"
             >
               ← Back to App
-            </Link>
+            </a>
           </div>
         </div>
       </div>

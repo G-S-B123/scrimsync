@@ -1856,14 +1856,14 @@ export default function ScrimSyncApp() {
             </div>
 
             {/* Organizer Gaming Circle Icon */}
-            <Link
+            <a
               href="/organizer"
               title="Organizer Panel"
               aria-label="Organizer Panel"
               className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#161b22] border border-[#ff4655]/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
             >
               <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
-            </Link>
+            </a>
 
             {/* Personal Avatar Circle (Short Name) */}
             <button
@@ -2693,17 +2693,18 @@ export default function ScrimSyncApp() {
 
                 {!joiningEvent.entry.toLowerCase().includes("free") &&
                   joiningEvent.entry !== "₹0" && (
-                    <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 p-3.5 space-y-2">
+                    <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 p-3.5 space-y-2.5">
                       <p className="text-xs font-extrabold text-[#00f0ff]">
                         Entry Fee Payment ({joiningEvent.entry})
                       </p>
-                      {(joiningEvent.hostQr || defaultEntry.hostQr) && (
-                        <img
-                          src={joiningEvent.hostQr || defaultEntry.hostQr}
-                          alt="Scan QR to Pay Entry Fee"
-                          className="mx-auto h-36 w-36 object-contain rounded-xl bg-white p-1"
-                        />
-                      )}
+                      <p className="text-[11px] text-slate-300/80">
+                        Is QR ko scan karke entry fee pay karein, phir neeche UTR number daalein:
+                      </p>
+                      <img
+                        src={joiningEvent.hostQr || defaultEntry.hostQr || "/host-entry-qr.png"}
+                        alt="Scan QR to Pay Entry Fee"
+                        className="mx-auto h-44 w-44 object-contain rounded-xl bg-white p-1.5 shadow-lg"
+                      />
                       {(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
                         <p className="text-[11px] font-mono-tabular text-slate-100 bg-[#161b22] rounded-xl px-3 py-2">
                           Pay to UPI: <strong>{joiningEvent.hostUpi || defaultEntry.hostUpi}</strong>
@@ -2713,7 +2714,7 @@ export default function ScrimSyncApp() {
                         required
                         value={entryUtr}
                         onChange={(e) => setEntryUtr(e.target.value)}
-                        placeholder="Enter UPI Transaction ID / UTR"
+                        placeholder="Enter UPI Transaction ID / UTR Number"
                         className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                       />
                     </div>
