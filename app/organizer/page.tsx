@@ -1269,11 +1269,24 @@ export default function OrganizerDashboard() {
             </form>
 
             {/* All Registered Squads from Home (Phone, UTR & QR + 1-tap Winner Select) */}
-            {squads.length > 0 && (
-              <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-white">
                   Registered Squads — Phone, UTR &amp; QR ({squads.length})
                 </h3>
+                <button
+                  type="button"
+                  onClick={loadOrganizerData}
+                  className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1 text-[11px] font-bold text-purple-200 hover:text-white"
+                >
+                  Refresh
+                </button>
+              </div>
+              {squads.length === 0 ? (
+                <p className="text-xs text-purple-200/60">
+                  Abhi koi Squad Home Page se join nahi hui hai. Jaise hi koi Squad join karegi, uska Phone, UTR aur QR Code yahan automatically dikh jayega.
+                </p>
+              ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {squads.map((sq) => (
                     <div
@@ -1331,8 +1344,8 @@ export default function OrganizerDashboard() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Clean Read-Only Winner UPI & QR Inbox (Submitted from Home Page) */}
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">

@@ -11,9 +11,9 @@ export async function GET() {
     }).squadContacts || {};
   const enrichedSquads = squads.map((s) => ({
     ...s,
-    captainPhone: contacts[s.id]?.phone || "",
-    captainQr: contacts[s.id]?.qr || "",
-    entryUtr: contacts[s.id]?.utr || "",
+    captainPhone: s.captainPhone || contacts[s.id]?.phone || "",
+    captainQr: s.captainQr || contacts[s.id]?.qr || "",
+    entryUtr: s.entryUtr || contacts[s.id]?.utr || "",
   }));
   const standings = calculateStandings(scrimStore.results);
   const instaSlotText = formatInstaSlotList(
@@ -64,7 +64,11 @@ export async function POST(req: NextRequest) {
       if (!squadName || !captainUid) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
-      const newSquad = await dbRegisterSquad(squadName, captainUid);
+      const newSquad = await dbRegisterSquad(squadName, captainUid, {
+        captainPhone,
+        captainQr,
+        entryUtr,
+      });
       const storeRef = scrimStore as unknown as {
         squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
       };

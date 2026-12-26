@@ -103,7 +103,9 @@ export async function dbGetUser(userId: string): Promise<ScrimUser | null> {
   };
 }
 
-export async function dbListSquads(): Promise<SquadRecord[]> {
+export async function dbListSquads(): Promise<
+  Array<SquadRecord & { captainPhone?: string; captainQr?: string; entryUtr?: string }>
+> {
   const isMongo = await connectMongoDB();
   if (!isMongo) {
     return scrimStore.squads;
@@ -114,12 +116,19 @@ export async function dbListSquads(): Promise<SquadRecord[]> {
     slotNumber: d.slotNumber,
     name: d.name,
     captainUid: d.captainUid,
+    captainPhone: d.captainPhone || "",
+    captainQr: d.captainQr || "",
+    entryUtr: d.entryUtr || "",
     checkedIn: d.checkedIn,
     trustScore: d.trustScore,
   }));
 }
 
-export async function dbRegisterSquad(squadName: string, captainUid: string): Promise<SquadRecord> {
+export async function dbRegisterSquad(
+  squadName: string,
+  captainUid: string,
+  extra?: { captainPhone?: string; captainQr?: string; entryUtr?: string }
+): Promise<SquadRecord & { captainPhone?: string; captainQr?: string; entryUtr?: string }> {
   const isMongo = await connectMongoDB();
   if (!isMongo) {
     const nextSlot = scrimStore.squads.length + 1;
@@ -143,11 +152,14 @@ export async function dbRegisterSquad(squadName: string, captainUid: string): Pr
   }
 
   const count = await SquadModel.countDocuments();
-  const newSquad: SquadRecord = {
+  const newSquad = {
     id: `sq-${Date.now()}`,
     slotNumber: count + 1,
     name: squadName.trim().toUpperCase(),
     captainUid: captainUid.trim(),
+    captainPhone: extra?.captainPhone?.trim() || "",
+    captainQr: extra?.captainQr || "",
+    entryUtr: extra?.entryUtr?.trim() || "",
     checkedIn: true,
     trustScore: 90,
   };
@@ -156,6 +168,9 @@ export async function dbRegisterSquad(squadName: string, captainUid: string): Pr
     slotNumber: newSquad.slotNumber,
     name: newSquad.name,
     captainUid: newSquad.captainUid,
+    captainPhone: newSquad.captainPhone,
+    captainQr: newSquad.captainQr,
+    entryUtr: newSquad.entryUtr,
     checkedIn: newSquad.checkedIn,
     trustScore: newSquad.trustScore,
   });
