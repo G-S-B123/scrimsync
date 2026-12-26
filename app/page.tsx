@@ -93,21 +93,15 @@ const SOCIAL_LINKS = [
   },
   {
     name: "Instagram",
-    href: "https://instagram.com",
+    href: "https://www.instagram.com/uk_02__bloody_/",
     svg: (
-      <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-        <defs>
-          <linearGradient id="igGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#FD5949" />
-            <stop offset="50%" stopColor="#D6249F" />
-            <stop offset="100%" stopColor="#285AEB" />
-          </linearGradient>
-        </defs>
-        <rect width="24" height="24" rx="6" fill="url(#igGrad)" />
-        <rect x="5.5" y="5.5" width="13" height="13" rx="3.8" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-        <circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
-        <circle cx="16.2" cy="7.8" r="1" fill="#FFFFFF" />
-      </svg>
+      <span className="h-7 w-7 rounded-lg bg-gradient-to-tr from-[#feda75] via-[#d62976] to-[#4f5bd5] flex items-center justify-center shadow-sm">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="4.5" fill="none" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="12" cy="12" r="3.6" fill="none" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="17" cy="7" r="1.2" fill="#FFFFFF" />
+        </svg>
+      </span>
     ),
   },
   {
