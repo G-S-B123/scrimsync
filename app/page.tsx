@@ -226,6 +226,7 @@ export default function ScrimSyncApp() {
   const [isJoiningSubmitting, setIsJoiningSubmitting] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [showLegalModal, setShowLegalModal] = useState(false);
+  const [countdownTick, setCountdownTick] = useState("");
 
   // Auth State (Clean empty inputs, persisted in localStorage)
   const [authChecked, setAuthChecked] = useState(false);
@@ -351,6 +352,27 @@ export default function ScrimSyncApp() {
     return () => {
       void handle.then((l) => l.remove());
     };
+  }, []);
+
+  useEffect(() => {
+    const updateClock = () => {
+      const istNow = new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+      );
+      const target = new Date(istNow);
+      target.setHours(21, 0, 0, 0);
+      if (istNow.getTime() >= target.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      const diff = Math.max(0, Math.floor((target.getTime() - istNow.getTime()) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+      const s = String(diff % 60).padStart(2, "0");
+      setCountdownTick(`${h}h ${m}m ${s}s`);
+    };
+    updateClock();
+    const t = setInterval(updateClock, 1000);
+    return () => clearInterval(t);
   }, []);
 
   async function loadData() {
@@ -969,6 +991,72 @@ export default function ScrimSyncApp() {
     reader.readAsDataURL(file);
   }
 
+  function downloadWinnerPoster() {
+    if (!winnerAnnouncement) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    grad.addColorStop(0, "#0b0e14");
+    grad.addColorStop(0.5, "#161b2e");
+    grad.addColorStop(1, "#1e0f24");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1080);
+
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(28, 28, 1024, 1024);
+
+    ctx.fillStyle = "#ff4655";
+    ctx.font = "900 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("SCRIMSYNC • OFFICIAL RESULT", 540, 120);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText(winnerAnnouncement.tournamentTitle.toUpperCase(), 540, 195);
+
+    const rows = [
+      { label: "🥇 1ST WINNER", slot: winnerAnnouncement.first, color: "#facc15", y: 340 },
+      { label: "🥈 2ND RUNNER-UP", slot: winnerAnnouncement.second, color: "#00f0ff", y: 540 },
+      { label: "🥉 3RD PLACE", slot: winnerAnnouncement.third, color: "#f472b6", y: 740 },
+    ];
+    rows.forEach((row) => {
+      ctx.fillStyle = "#111722";
+      ctx.fillRect(110, row.y - 60, 860, 150);
+      ctx.strokeStyle = row.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(110, row.y - 60, 860, 150);
+
+      ctx.fillStyle = row.color;
+      ctx.font = "900 28px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(row.label, 150, row.y - 12);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 44px sans-serif";
+      ctx.fillText(row.slot.squadName || "TBD", 150, row.y + 48);
+
+      ctx.fillStyle = "#34d399";
+      ctx.font = "900 42px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(row.slot.prize || "₹0", 930, row.y + 30);
+    });
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "700 26px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Powered by UK Gaming • ScrimSync Esports", 540, 980);
+
+    const link = document.createElement("a");
+    link.download = "scrimsync-winner-poster.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  }
+
   function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
     setJoinSuccessSlot(null);
     setJoinError("");
@@ -1562,6 +1650,14 @@ export default function ScrimSyncApp() {
                 Apni jeeti hui rank par tap karke Secret Key daalein aur prize claim karein
               </p>
             </div>
+            <button
+              type="button"
+              onClick={downloadWinnerPoster}
+              className="shrink-0 rounded-xl bg-[#00f0ff]/15 hover:bg-[#00f0ff]/25 border border-[#00f0ff]/40 px-3 py-1.5 text-[10px] font-black text-[#00f0ff] flex items-center gap-1 transition"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Poster
+            </button>
           </div>
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
@@ -1920,6 +2016,64 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
+            {/* My Live Match Status Tracker (Shows when user's UID is in a slot) */}
+            {(() => {
+              const activeUid = (user?.freeFireUid || newSquadUid || "").trim();
+              const mySquad = activeUid
+                ? squads.find((s) => s.captainUid.trim() === activeUid)
+                : squads[0];
+              if (!mySquad) return null;
+              const roomReady = authorizedSquadIds.includes(mySquad.id);
+              return (
+                <div className="rounded-2xl border border-[#00f0ff]/30 bg-gradient-to-r from-[#0f172a] via-[#161b22] to-[#1a1325] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-black text-white">
+                      🎯 My Match Tracker • <span className="text-[#00f0ff]">Slot #{String(mySquad.slotNumber).padStart(2, "0")} ({mySquad.name})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveNav("vault")}
+                      className="rounded-lg bg-[#ff4655] hover:bg-rose-500 px-2.5 py-1 text-[10px] font-black text-white transition"
+                    >
+                      Room ID →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
+                    <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 py-1.5 px-1 text-emerald-300">
+                      ✓ Joined
+                    </div>
+                    <div
+                      className={`rounded-xl border py-1.5 px-1 ${
+                        mySquad.checkedIn
+                          ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+                          : "bg-amber-500/15 border-amber-500/35 text-amber-300"
+                      }`}
+                    >
+                      {mySquad.checkedIn ? "✓ Approved" : "⏳ Pending"}
+                    </div>
+                    <div
+                      className={`rounded-xl border py-1.5 px-1 ${
+                        roomReady
+                          ? "bg-[#00f0ff]/15 border-[#00f0ff]/40 text-[#00f0ff]"
+                          : "bg-white/5 border-white/10 text-slate-400"
+                      }`}
+                    >
+                      {roomReady ? "🔑 Room Ready" : "🔒 Locked"}
+                    </div>
+                    <div
+                      className={`rounded-xl border py-1.5 px-1 ${
+                        winnerAnnouncement
+                          ? "bg-amber-400/20 border-amber-400/40 text-amber-300"
+                          : "bg-white/5 border-white/10 text-slate-400"
+                      }`}
+                    >
+                      {winnerAnnouncement ? "🏆 Result Live" : "⚔️ Match"}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Pro Esports Match Cards */}
             <div className="grid gap-4 sm:grid-cols-2">
               {filteredEvents.map((ev) => {
@@ -1932,13 +2086,24 @@ export default function ScrimSyncApp() {
                   >
                     <div className="h-1 w-full bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655]" />
                     {/* Visual Card Header */}
-                    <div className="relative h-16 bg-gradient-to-r from-purple-900/40 via-[#151026] to-[#0f0c1b] border-b border-white/10 px-4 flex items-center justify-between">
+                    <div className="relative h-16 bg-gradient-to-r from-purple-900/40 via-[#151026] to-[#0f0c1b] border-b border-white/10 px-4 flex items-center justify-between gap-2">
                       <span className="clip-esports-btn bg-black/65 border border-[#ff4655]/35 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#00f0ff]">
                         {ev.map} • {ev.mode}
                       </span>
-                      <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-100">
-                        {ev.startsIn}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {filled >= ev.maxSlots ? (
+                          <span className="rounded-lg bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[9px] font-black text-rose-300">
+                            FULL 🔒
+                          </span>
+                        ) : pct >= 75 ? (
+                          <span className="rounded-lg bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[9px] font-black text-amber-300 animate-pulse">
+                            🔥 Filling Fast
+                          </span>
+                        ) : null}
+                        <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-100 font-mono-tabular">
+                          {countdownTick ? `⏱ ${countdownTick}` : ev.startsIn}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="p-4 space-y-3.5">
@@ -2022,34 +2187,64 @@ export default function ScrimSyncApp() {
                 </span>
               </div>
 
-              <div className="space-y-2.5">
-                {squads.map((sq) => (
-                  <div
-                    key={sq.id}
-                    className="flex items-center justify-between rounded-2xl bg-[#0f141d] border border-white/10 px-4 py-3 text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono-tabular font-bold text-amber-400">
-                        #{String(sq.slotNumber).padStart(2, "0")}
-                      </span>
-                      <div>
-                        <span className="font-bold text-white block">{sq.name}</span>
-                        <span className="font-mono-tabular text-[11px] text-slate-300/60">
+              {/* 12-Slot Visual Esports Lobby Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {Array.from({ length: 12 }, (_, idx) => {
+                  const slotNo = idx + 1;
+                  const sq = squads.find((s) => s.slotNumber === slotNo) || squads[idx];
+                  if (sq) {
+                    return (
+                      <div
+                        key={sq.id}
+                        className={`rounded-2xl border p-3 text-xs space-y-1.5 ${
+                          sq.checkedIn
+                            ? "bg-emerald-500/10 border-emerald-500/35"
+                            : "bg-[#0f141d] border-cyan-400/25"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono-tabular font-black text-[#00f0ff]">
+                            #{String(slotNo).padStart(2, "0")}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-black ${
+                              sq.checkedIn
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-amber-500/20 text-amber-300"
+                            }`}
+                          >
+                            {sq.checkedIn ? "Approved ✓" : "Pending"}
+                          </span>
+                        </div>
+                        <p className="font-extrabold text-white truncate">{sq.name}</p>
+                        <p className="font-mono-tabular text-[10px] text-slate-300/70 truncate">
                           UID: {sq.captainUid}
+                        </p>
+                      </div>
+                    );
+                  }
+                  return (
+                    <button
+                      key={`empty-${slotNo}`}
+                      type="button"
+                      onClick={() => openJoinModal(FEATURED_EVENTS[0])}
+                      className="rounded-2xl border border-dashed border-white/15 hover:border-[#00f0ff]/50 bg-[#0b0e14]/70 p-3 text-left space-y-1 transition group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono-tabular font-black text-slate-500 group-hover:text-[#00f0ff]">
+                          #{String(slotNo).padStart(2, "0")}
+                        </span>
+                        <span className="text-[9px] font-bold text-slate-500 group-hover:text-[#00f0ff]">
+                          + Book
                         </span>
                       </div>
-                    </div>
-                    <span
-                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                        sq.checkedIn
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-[#00f0ff]/15 text-[#00f0ff]"
-                      }`}
-                    >
-                      {sq.checkedIn ? "Ready" : "Pending"}
-                    </span>
-                  </div>
-                ))}
+                      <p className="text-xs font-bold text-slate-400 group-hover:text-white">
+                        Open Slot
+                      </p>
+                      <p className="text-[10px] text-slate-500">Tap to join</p>
+                    </button>
+                  );
+                })}
               </div>
 
               <form
