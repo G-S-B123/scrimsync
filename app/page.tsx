@@ -564,7 +564,7 @@ export default function ScrimSyncApp() {
       }
       return;
     }
-    if (!authChecked || user || !googleClientId) return;
+    if (!authChecked || user || !googleClientId || introStep !== "login") return;
 
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -677,7 +677,7 @@ export default function ScrimSyncApp() {
     return () => {
       script.remove();
     };
-  }, [authChecked, user]);
+  }, [authChecked, user, introStep]);
 
   async function handleInstallApp() {
     if (installPrompt) {
@@ -1539,7 +1539,7 @@ export default function ScrimSyncApp() {
         </div>
 
         {showLegalModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
             <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border border-cyan-400/30 bg-[#161b22] p-5 space-y-3 text-xs text-slate-200">
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <h3 className="text-sm font-black text-white">⚖️ Terms, Privacy &amp; Fair Play Rules</h3>
