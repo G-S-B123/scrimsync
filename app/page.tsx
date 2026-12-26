@@ -1544,9 +1544,9 @@ export default function ScrimSyncApp() {
   );
 
   return (
-    <div className="min-h-screen bg-[#09080f] text-white pb-28 overflow-x-hidden">
-      {/* Mobile-First App Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#09080f]/95 backdrop-blur-md border-b border-purple-500/20">
+    <div className="min-h-screen esports-grid-bg text-white pb-28 overflow-x-hidden">
+      {/* Pro Esports HUD Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#08070f]/90 backdrop-blur-xl border-b border-purple-500/30 shadow-[0_4px_24px_rgba(124,58,237,0.18)]">
         <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
           <button
             onClick={() => setActiveNav("home")}
@@ -1641,44 +1641,56 @@ export default function ScrimSyncApp() {
         {/* HOME: Mobile App Big Visual Cards */}
         {activeNav === "home" && (
           <div className="space-y-5">
-            {/* Big Visual Featured Card */}
-            <section className="relative overflow-hidden rounded-3xl border border-purple-400/35 ring-1 ring-white/10 bg-gradient-to-br from-[#281752] via-[#151026] to-[#0b0912] p-6 shadow-2xl shadow-purple-950/50">
+            {/* Pro Esports Hero Arena Card */}
+            <section className="relative overflow-hidden rounded-2xl border border-purple-400/40 ring-1 ring-white/10 bg-gradient-to-br from-[#271554] via-[#130f24] to-[#090712] p-5 shadow-[0_14px_40px_rgba(88,28,135,0.45)]">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-purple-500 to-cyan-400" />
               <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-purple-500/30 blur-3xl" />
               <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
 
               <div className="relative space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 border border-amber-400/35 backdrop-blur-md px-3 py-1 text-[11px] font-extrabold tracking-wide text-amber-300 shadow-sm">
+                  <span className="inline-flex items-center gap-2 clip-esports-btn bg-amber-400/20 border border-amber-400/45 backdrop-blur-md px-3.5 py-1 text-[10px] font-black tracking-widest text-amber-300 uppercase">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
                     </span>
-                    LIVE • BERMUDA
+                    LIVE ARENA • BERMUDA
                   </span>
-                  <span className="rounded-full bg-white/5 border border-white/10 px-3 py-1 font-mono-tabular text-[11px] font-bold text-purple-200">
-                    {squads.length}/12 Squads
+                  <span className="rounded-lg bg-black/50 border border-white/15 px-2.5 py-1 font-mono-tabular text-[11px] font-black text-amber-300">
+                    {squads.length}/12
                   </span>
                 </div>
 
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white drop-shadow-sm">
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white drop-shadow-[0_2px_10px_rgba(124,58,237,0.5)]">
                     ScrimSync Night Series #14
                   </h1>
-                  <p className="text-xs text-purple-200/80 mt-1.5 font-medium">
-                    4v4 Squad • Entry ₹40 • Prize ₹0
-                  </p>
+                  <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
+                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Mode</span>
+                      <span className="text-[11px] font-black text-white">4v4 Squad</span>
+                    </div>
+                    <div className="rounded-xl bg-black/40 border border-amber-400/25 py-1.5 px-2">
+                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Entry</span>
+                      <span className="text-[11px] font-black text-amber-300">₹40</span>
+                    </div>
+                    <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
+                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Map</span>
+                      <span className="text-[11px] font-black text-emerald-300">Bermuda</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-3 pt-1">
+                <div className="flex items-center gap-2.5 pt-1">
                   <button
                     onClick={() => openJoinModal(FEATURED_EVENTS[0])}
-                    className="flex-1 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.28)] transition"
+                    className="flex-1 clip-esports-btn bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)] transition"
                   >
-                    Join Custom
+                    Join Custom →
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
-                    className="rounded-2xl border border-purple-400/35 bg-white/5 hover:bg-purple-500/20 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-bold text-purple-100 transition flex items-center gap-1.5"
+                    className="clip-esports-btn border border-purple-400/40 bg-white/10 hover:bg-purple-500/25 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-purple-100 transition flex items-center gap-1.5"
                   >
                     <Lock className="h-3.5 w-3.5 text-amber-300" />
                     Room ID
@@ -1706,16 +1718,16 @@ export default function ScrimSyncApp() {
             {/* Show Winners Announcement & Prize Claim Gate right on Home Page when announced */}
             {winnerAnnouncement && winnerClaimPanel}
 
-            {/* Clean Mode Filter Chips */}
+            {/* Sharp Gaming Filter Chips */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {(["ALL", "1v1 Solo", "2v2 Duo", "3v3 Trio", "4v4 Squad"] as const).map((pill) => (
                 <button
                   key={pill}
                   onClick={() => setFilterMode(pill)}
-                  className={`px-4 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition ${
+                  className={`px-4 py-2 clip-esports-btn text-[11px] font-black uppercase tracking-wide whitespace-nowrap transition ${
                     filterMode === pill
-                      ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
-                      : "bg-[#141122] border border-purple-500/20 text-purple-200/70 hover:text-white"
+                      ? "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
+                      : "bg-[#120f20] border border-white/10 text-purple-200/70 hover:text-white"
                   }`}
                 >
                   {pill === "ALL" ? "All Matches" : pill}
@@ -1723,7 +1735,7 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
-            {/* Big Visual Match Cards */}
+            {/* Pro Esports Match Cards */}
             <div className="grid gap-4 sm:grid-cols-2">
               {filteredEvents.map((ev) => {
                 const filled = ev.id === "ff-bermuda-night-01" ? squads.length : ev.slotsFilled;
@@ -1731,34 +1743,47 @@ export default function ScrimSyncApp() {
                 return (
                   <div
                     key={ev.id}
-                    className="rounded-3xl border border-purple-500/30 ring-1 ring-white/5 bg-gradient-to-b from-[#171329] to-[#100d1b] overflow-hidden flex flex-col justify-between shadow-xl shadow-black/60 transition hover:border-purple-400/50"
+                    className="relative rounded-2xl border border-white/10 ring-1 ring-purple-500/25 bg-gradient-to-b from-[#17122b] to-[#0c0a15] overflow-hidden flex flex-col justify-between shadow-2xl shadow-black/70 transition hover:border-amber-400/50"
                   >
+                    <div className="h-1 w-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400" />
                     {/* Visual Card Header */}
-                    <div className="relative h-20 bg-gradient-to-r from-purple-700/45 via-violet-800/30 to-[#141122] border-b border-purple-500/20 px-5 flex items-center justify-between">
-                      <span className="rounded-full bg-black/55 backdrop-blur-md border border-purple-400/35 px-3 py-1 text-[11px] font-extrabold text-amber-300 shadow-sm">
+                    <div className="relative h-16 bg-gradient-to-r from-purple-900/40 via-[#151026] to-[#0f0c1b] border-b border-white/10 px-4 flex items-center justify-between">
+                      <span className="clip-esports-btn bg-black/65 border border-amber-400/35 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
                         {ev.map} • {ev.mode}
                       </span>
-                      <span className="rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-purple-100">
+                      <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-purple-100">
                         {ev.startsIn}
                       </span>
                     </div>
 
-                    <div className="p-5 space-y-4">
+                    <div className="p-4 space-y-3.5">
                       <div>
-                        <h3 className="text-base font-extrabold text-white">{ev.title}</h3>
-                        <p className="text-xs text-purple-200/70 mt-1">
-                          {ev.entry} • {ev.totalMatches || 1}{" "}
-                          {(ev.totalMatches || 1) === 1 ? "Match" : "Matches"} • Prize {ev.prize}
-                        </p>
+                        <h3 className="text-base font-black tracking-tight text-white uppercase">
+                          {ev.title}
+                        </h3>
+                        <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
+                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Entry</span>
+                            <span className="text-[11px] font-black text-amber-300">{ev.entry}</span>
+                          </div>
+                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Matches</span>
+                            <span className="text-[11px] font-black text-white">{ev.totalMatches || 1}</span>
+                          </div>
+                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Prize</span>
+                            <span className="text-[11px] font-black text-emerald-300">{ev.prize}</span>
+                          </div>
+                        </div>
                         {(ev.firstPrize || ev.secondPrize || ev.thirdPrize) && (
                           <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold">
-                            <span className="rounded-xl bg-amber-400/15 border border-amber-400/30 px-2 py-1 text-amber-300 text-center">
+                            <span className="rounded-lg bg-amber-400/15 border border-amber-400/35 px-2 py-1 text-amber-300 text-center">
                               1st: {ev.firstPrize || "₹0"}
                             </span>
-                            <span className="rounded-xl bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-purple-200 text-center">
+                            <span className="rounded-lg bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-purple-200 text-center">
                               2nd: {ev.secondPrize || "₹0"}
                             </span>
-                            <span className="rounded-xl bg-white/5 border border-white/10 px-2 py-1 text-purple-200/80 text-center">
+                            <span className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-purple-200/80 text-center">
                               3rd: {ev.thirdPrize || "₹0"}
                             </span>
                           </div>
@@ -1767,14 +1792,14 @@ export default function ScrimSyncApp() {
 
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-[11px] font-mono-tabular text-purple-200">
-                          <span>Slots</span>
-                          <span className="text-amber-300 font-bold">
+                          <span className="uppercase text-[10px] font-bold text-purple-200/70">Slots Filled</span>
+                          <span className="text-amber-300 font-black">
                             {filled}/{ev.maxSlots}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-purple-950/90 overflow-hidden ring-1 ring-white/5">
+                        <div className="h-2 w-full rounded-full bg-[#090712] overflow-hidden border border-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-purple-500 via-violet-400 to-amber-400 shadow-[0_0_10px_rgba(250,204,21,0.45)]"
+                            className="h-full rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.5)]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1782,9 +1807,9 @@ export default function ScrimSyncApp() {
 
                       <button
                         onClick={() => openJoinModal(ev)}
-                        className="w-full rounded-2xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 active:scale-[0.98] py-3 text-xs font-extrabold text-white shadow-lg shadow-purple-700/30 transition"
+                        className="w-full clip-esports-btn bg-gradient-to-r from-purple-600 to-violet-500 hover:brightness-110 active:scale-[0.98] py-3 text-xs font-black uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)] transition"
                       >
-                        Join Match
+                        Join Match →
                       </button>
                     </div>
                   </div>
