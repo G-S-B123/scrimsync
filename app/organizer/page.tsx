@@ -109,7 +109,7 @@ export default function OrganizerDashboard() {
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
   const [newMaxSlots, setNewMaxSlots] = useState(12);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
-  const [newEntryFee, setNewEntryFee] = useState("Free Entry");
+  const [newEntryFee, setNewEntryFee] = useState("₹40");
   const [newHostUpi, setNewHostUpi] = useState("");
   const [newPrize, setNewPrize] = useState("₹0");
   const [newFirstPrize, setNewFirstPrize] = useState("₹0");
@@ -755,9 +755,19 @@ export default function OrganizerDashboard() {
                 <label className="text-xs text-purple-200/70 block mb-1">Mode</label>
                 <select
                   value={newMode}
-                  onChange={(e) =>
-                    setNewMode(e.target.value as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo")
-                  }
+                  onChange={(e) => {
+                    const m = e.target.value as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo";
+                    setNewMode(m);
+                    setNewEntryFee(
+                      m === "1v1 Solo"
+                        ? "₹10"
+                        : m === "2v2 Duo"
+                          ? "₹20"
+                          : m === "3v3 Trio"
+                            ? "₹30"
+                            : "₹40"
+                    );
+                  }}
                   className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
                 >
                   <option value="4v4 Squad">4v4 Squad</option>

@@ -162,8 +162,8 @@ const FEATURED_EVENTS: Array<{
     map: "Bermuda",
     mode: "4v4 Squad",
     prize: "₹0",
-    prizeBreakdown: "Practice Scrim • No Cash Prize",
-    entry: "Free Entry",
+    prizeBreakdown: "Squad Entry ₹40",
+    entry: "₹40",
     startsIn: "Starts in 18m",
     status: "LIVE",
     slotsFilled: 0,
@@ -175,8 +175,8 @@ const FEATURED_EVENTS: Array<{
     map: "Bermuda",
     mode: "2v2 Duo",
     prize: "₹0",
-    prizeBreakdown: "Practice Scrim • No Cash Prize",
-    entry: "Free Entry",
+    prizeBreakdown: "Duo Entry ₹20",
+    entry: "₹20",
     startsIn: "Today • 10:30 PM",
     status: "OPEN",
     slotsFilled: 0,
@@ -188,8 +188,8 @@ const FEATURED_EVENTS: Array<{
     map: "Bermuda",
     mode: "1v1 Solo",
     prize: "₹0",
-    prizeBreakdown: "Practice Scrim • No Cash Prize",
-    entry: "Free Entry",
+    prizeBreakdown: "Solo Entry ₹10",
+    entry: "₹10",
     startsIn: "Tomorrow • 7:00 PM",
     status: "OPEN",
     slotsFilled: 0,
@@ -201,8 +201,8 @@ const FEATURED_EVENTS: Array<{
     map: "Bermuda",
     mode: "3v3 Trio",
     prize: "₹0",
-    prizeBreakdown: "Practice Scrim • No Cash Prize",
-    entry: "Free Entry",
+    prizeBreakdown: "Trio Entry ₹30",
+    entry: "₹30",
     startsIn: "Tomorrow • 8:30 PM",
     status: "OPEN",
     slotsFilled: 0,
@@ -1642,7 +1642,7 @@ export default function ScrimSyncApp() {
                     ScrimSync Night Series #14
                   </h1>
                   <p className="text-xs text-purple-200/80 mt-1.5 font-medium">
-                    4v4 Squad • Free Entry • ₹0 Prize
+                    4v4 Squad • Entry ₹40 • Prize ₹0
                   </p>
                 </div>
 
