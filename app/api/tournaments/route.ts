@@ -3,7 +3,18 @@ import { dbAddAuditLog, dbListSquads, dbRegisterSquad } from "@/lib/db-repo";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
 
+function getDailySeriesNumber(): number {
+  const istNow = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+  );
+  const start = new Date(2026, 11, 26);
+  const today = new Date(istNow.getFullYear(), istNow.getMonth(), istNow.getDate());
+  const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000);
+  return 14 + Math.max(0, diffDays);
+}
+
 export async function GET() {
+  const seriesTitle = `SCRIMSYNC NIGHT SERIES #${getDailySeriesNumber()}`;
   const squads = await dbListSquads();
   const contacts =
     (scrimStore as unknown as {
@@ -17,7 +28,7 @@ export async function GET() {
   }));
   const standings = calculateStandings(scrimStore.results);
   const instaSlotText = formatInstaSlotList(
-    "SCRIMSYNC NIGHT SERIES #14",
+    seriesTitle,
     "Bermuda",
     "9:00 PM IST",
     squads.map((s) => ({
@@ -34,7 +45,7 @@ export async function GET() {
   return NextResponse.json({
     tournament: {
       id: "ff-bermuda-night-01",
-      title: "SCRIMSYNC NIGHT SERIES #14",
+      title: seriesTitle,
       map: "Bermuda",
       mode: "Squad (4v4)",
       timeLabel: "9:00 PM IST",

@@ -210,6 +210,7 @@ export default function ScrimSyncApp() {
   const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "3v3 Trio" | "4v4 Squad">("ALL");
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"none" | "care" | "help">("none");
+  const [dailySeriesTitle, setDailySeriesTitle] = useState("ScrimSync Night Series #14");
   const [customEvents, setCustomEvents] = useState<typeof FEATURED_EVENTS>([]);
   const [loginMode, setLoginMode] = useState<"google" | "phone">("google");
   const [otpSent, setOtpSent] = useState(false);
@@ -384,6 +385,11 @@ export default function ScrimSyncApp() {
   }
 
   useEffect(() => {
+    const istNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const start = new Date(2026, 11, 26);
+    const today = new Date(istNow.getFullYear(), istNow.getMonth(), istNow.getDate());
+    const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000);
+    setDailySeriesTitle(`ScrimSync Night Series #${14 + Math.max(0, diffDays)}`);
     loadData();
     try {
       const saved = localStorage.getItem("scrimsync_user");
@@ -1241,7 +1247,12 @@ export default function ScrimSyncApp() {
     link.click();
   }
 
-  const allEvents = [...customEvents, ...FEATURED_EVENTS];
+  const allEvents = [
+    ...customEvents,
+    ...FEATURED_EVENTS.map((ev) =>
+      ev.id === "ff-bermuda-night-01" ? { ...ev, title: dailySeriesTitle } : ev
+    ),
+  ];
   const filteredEvents = allEvents.filter((ev) => {
     if (filterMode === "ALL") return true;
     return ev.mode === filterMode;
@@ -1657,7 +1668,7 @@ export default function ScrimSyncApp() {
 
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white drop-shadow-[0_2px_10px_rgba(124,58,237,0.5)]">
-                    ScrimSync Night Series #14
+                    {dailySeriesTitle}
                   </h1>
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">

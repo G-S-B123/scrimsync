@@ -61,7 +61,7 @@ export default function OrganizerDashboard() {
   const [orgUser, setOrgUser] = useState<{ email: string; name: string } | null>(null);
   const [orgLoginError, setOrgLoginError] = useState("");
   const [orgName, setOrgName] = useState("UK02 Official");
-  const [tournamentTitle] = useState("ScrimSync Night Series #14");
+  const [tournamentTitle, setTournamentTitle] = useState("ScrimSync Night Series #14");
   const [squads, setSquads] = useState<Squad[]>([]);
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
   const [roomIdInput, setRoomIdInput] = useState("88492014");
@@ -167,6 +167,11 @@ export default function OrganizerDashboard() {
   }
 
   useEffect(() => {
+    const istNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const start = new Date(2026, 11, 26);
+    const today = new Date(istNow.getFullYear(), istNow.getMonth(), istNow.getDate());
+    const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000);
+    setTournamentTitle(`ScrimSync Night Series #${14 + Math.max(0, diffDays)}`);
     loadOrganizerData();
     try {
       const saved = localStorage.getItem("scrimsync_organizer");
