@@ -299,6 +299,9 @@ export default function ScrimSyncApp() {
   } | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [cipherPreview, setCipherPreview] = useState("");
+  const [liveAlert, setLiveAlert] = useState<string>("");
+  const knownTournamentIdsRef = useRef<Set<string>>(new Set());
+  const firstLoadDoneRef = useRef(false);
 
   async function loadData() {
     const [tRes, vRes, wRes] = await Promise.all([
@@ -317,7 +320,23 @@ export default function ScrimSyncApp() {
       setStandings(tData.standings || []);
       setInstaSlotText(tData.instaSlotText || "");
       if (Array.isArray(tData.customTournaments)) {
-        setCustomEvents(tData.customTournaments);
+        const list = tData.customTournaments as typeof FEATURED_EVENTS;
+        if (firstLoadDoneRef.current) {
+          const newest = list.find((t) => !knownTournamentIdsRef.current.has(t.id));
+          if (newest) {
+            const msg = `🔥 New Match Live: ${newest.title} (${newest.mode} • ${newest.entry})`;
+            setLiveAlert(msg);
+            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+              new Notification("ScrimSync — New Match Live!", {
+                body: `${newest.title} • ${newest.mode} • ${newest.startsIn}`,
+                icon: "/uk-icon.svg",
+              });
+            }
+          }
+        }
+        list.forEach((t) => knownTournamentIdsRef.current.add(t.id));
+        firstLoadDoneRef.current = true;
+        setCustomEvents(list);
       }
     }
     if (vRes.ok) {
@@ -389,7 +408,14 @@ export default function ScrimSyncApp() {
     };
     window.addEventListener("beforeinstallprompt", handler);
     window.addEventListener("appinstalled", installedHandler);
+    const pollTimer = setInterval(() => {
+      void loadData();
+    }, 15000);
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
     return () => {
+      clearInterval(pollTimer);
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installedHandler);
     };
@@ -1510,6 +1536,21 @@ export default function ScrimSyncApp() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-5 space-y-5">
+        {liveAlert && (
+          <div className="rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-400/20 to-purple-600/25 px-4 py-3 flex items-center justify-between gap-2 text-xs shadow-lg">
+            <span className="font-bold text-amber-200">{liveAlert}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveAlert("");
+                setActiveNav("home");
+              }}
+              className="shrink-0 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950"
+            >
+              View
+            </button>
+          </div>
+        )}
         {/* HOME: Mobile App Big Visual Cards */}
         {activeNav === "home" && (
           <div className="space-y-5">
