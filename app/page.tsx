@@ -1824,7 +1824,7 @@ export default function ScrimSyncApp() {
     <div className="min-h-screen esports-grid-bg text-white pb-28 overflow-x-hidden">
       {/* Pro Esports HUD Top Bar */}
       <header className="sticky top-0 z-30 bg-[#0b0e14]/95 border-b border-cyan-400/25 shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
-        <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
+        <div className={`mx-auto ${!isInstalledApp ? "max-w-5xl" : "max-w-3xl"} px-3 py-2 flex items-center justify-between gap-2`}>
           <button
             onClick={() => setActiveNav("home")}
             className="flex items-center gap-2 text-left shrink-0"
@@ -1838,6 +1838,40 @@ export default function ScrimSyncApp() {
               ScrimSync
             </span>
           </button>
+
+          {!isInstalledApp && (
+            <div className="hidden md:flex items-center gap-1.5 bg-[#161b22] border border-white/10 rounded-xl p-1">
+              {(
+                [
+                  { key: "home", label: "Home" },
+                  { key: "squads", label: "Custom" },
+                  { key: "vault", label: "Room ID" },
+                  { key: "standings", label: "Points" },
+                ] as { key: NavKey; label: string }[]
+              ).map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveNav(item.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    activeNav === item.key
+                      ? "bg-[#ff4655] text-white"
+                      : "text-slate-300 hover:text-white"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <a
+                href="/ScrimSync.apk"
+                download
+                className="px-3 py-1.5 rounded-lg bg-[#00f0ff]/15 border border-[#00f0ff]/35 text-xs font-black text-[#00f0ff] hover:bg-[#00f0ff]/25 flex items-center gap-1 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Get App
+              </a>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 shrink-0">
             <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-white/10">
@@ -1899,7 +1933,30 @@ export default function ScrimSyncApp() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-5 space-y-5">
+      <main className={`mx-auto ${!isInstalledApp ? "max-w-5xl" : "max-w-3xl"} px-4 py-5 space-y-5`}>
+        {!isInstalledApp && activeNav === "home" && (
+          <div className="hud-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-l-4 border-[#00f0ff]">
+            <div className="space-y-1">
+              <span className="inline-block text-[10px] font-black uppercase tracking-widest text-[#00f0ff]">
+                📱 Official Android App
+              </span>
+              <h2 className="text-sm sm:text-base font-black text-white">
+                Fast 1-Tap Google Login &amp; Live Room Alerts ke liye ScrimSync App Download Karein
+              </h2>
+              <p className="text-[11px] text-slate-300/75">
+                Website par aap tournaments &amp; organizer panel manage kar sakte hain — mobile par best gaming experience ke liye APK install karein.
+              </p>
+            </div>
+            <a
+              href="/ScrimSync.apk"
+              download
+              className="shrink-0 clip-esports-btn bg-gradient-to-r from-[#00f0ff] to-cyan-300 hover:brightness-105 px-4 py-2.5 text-xs font-black uppercase text-slate-950 flex items-center justify-center gap-1.5 shadow-lg transition"
+            >
+              <Download className="h-4 w-4" />
+              Download APK
+            </a>
+          </div>
+        )}
         {liveAlert && (
           <div className="rounded-2xl border border-[#ff4655]/50 bg-gradient-to-r from-amber-400/20 to-purple-600/25 px-4 py-3 flex items-center justify-between gap-2 text-xs shadow-lg">
             <span className="font-bold text-amber-200">{liveAlert}</span>
@@ -2426,8 +2483,31 @@ export default function ScrimSyncApp() {
         )}
       </main>
 
-      {/* Always-Visible Tactical HUD Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-[#00f0ff]/30 bg-[#0b0e14] shadow-[0_-10px_30px_rgba(0,0,0,0.75)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {!isInstalledApp && (
+        <footer className="mx-auto max-w-5xl px-4 pt-6 pb-20 md:pb-8 border-t border-white/10 text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="font-bold text-slate-300">
+            ScrimSync Esports • Powered by UK Gaming
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href="/organizer" className="hover:text-[#00f0ff] transition">
+              Organizer Portal
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowLegalModal(true)}
+              className="hover:text-[#00f0ff] transition"
+            >
+              Terms, Privacy &amp; Rules
+            </button>
+            <a href="/ScrimSync.apk" download className="text-[#00f0ff] font-bold hover:underline">
+              Download Android App
+            </a>
+          </div>
+        </footer>
+      )}
+
+      {/* Always-Visible Tactical HUD Bottom Navigation Bar (Hidden on Desktop Web) */}
+      <nav className={`fixed bottom-0 left-0 right-0 z-50 w-full border-t border-[#00f0ff]/30 bg-[#0b0e14] shadow-[0_-10px_30px_rgba(0,0,0,0.75)] pb-[max(0.75rem,env(safe-area-inset-bottom))] ${!isInstalledApp ? "md:hidden" : ""}`}>
         <div className="mx-auto max-w-md px-3 py-1.5 grid grid-cols-4 gap-1.5">
           {(
             [
