@@ -6,6 +6,7 @@ import {
   SquadModel,
   SubscriptionModel,
   UserModel,
+  VaultModel,
   WinnerStateModel,
 } from "@/lib/models";
 import { checkRateLimit, safeEqual } from "@/lib/security-shield";
@@ -100,6 +101,9 @@ export async function POST(req: NextRequest) {
       action?: string;
       userId?: string;
       role?: "PLAYER" | "ORGANIZER";
+      squadId?: string;
+      checkedIn?: boolean;
+      rank?: "1st" | "2nd" | "3rd";
     };
     if (body.action === "set_user_role" && body.userId) {
       const nextRole = body.role === "ORGANIZER" ? "ORGANIZER" : "PLAYER";
@@ -123,6 +127,87 @@ export async function POST(req: NextRequest) {
         memUser.role = nextRole;
       }
       return NextResponse.json({ ok: true, userId: body.userId, role: nextRole });
+    }
+
+    if (body.action === "set_squad_status" && body.squadId) {
+      const isApproved = Boolean(body.checkedIn);
+      const db = await connectMongoDB();
+      if (db) {
+        await SquadModel.findOneAndUpdate(
+          { squadId: body.squadId },
+          { $set: { checkedIn: isApproved } }
+        );
+        if (!isApproved) {
+          await VaultModel.updateOne(
+            { matchId: "ff-bermuda-night-01" },
+            {
+              $pull: { authorizedSquadIds: body.squadId },
+              $addToSet: { revokedSquadIds: body.squadId },
+            }
+          );
+        }
+      }
+      const memSq = scrimStore.squads.find((s) => s.id === body.squadId);
+      if (memSq) memSq.checkedIn = isApproved;
+      return NextResponse.json({ ok: true, squadId: body.squadId, checkedIn: isApproved });
+    }
+
+    if (body.action === "mark_claim_paid" && body.rank) {
+      const db = await connectMongoDB();
+      const sRef = scrimStore as unknown as {
+        prizeClaims?: Array<{ rank: string; status: string; utr?: string }>;
+      };
+      if (db) {
+        const doc = await WinnerStateModel.findOne({ key: "current" }).lean();
+        const claims = Array.isArray(doc?.prizeClaims) ? doc.prizeClaims : [];
+        const updated = claims.map((c: { rank: string; status: string; utr?: string }) =>
+          c.rank === body.rank ? { ...c, status: "PAID", utr: c.utr || `PAID-${Date.now().toString().slice(-6)}` } : c
+        );
+        await WinnerStateModel.findOneAndUpdate(
+          { key: "current" },
+          { $set: { prizeClaims: updated } },
+          { upsert: true }
+        );
+      }
+      if (Array.isArray(sRef.prizeClaims)) {
+        sRef.prizeClaims = sRef.prizeClaims.map((c) =>
+          c.rank === body.rank ? { ...c, status: "PAID", utr: c.utr || `PAID-${Date.now().toString().slice(-6)}` } : c
+        );
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === "reset_lobby") {
+      const sRef = scrimStore as unknown as {
+        squadContacts?: Record<string, unknown>;
+        winnerAnnouncement?: unknown;
+        prizeClaims?: unknown[];
+        claimKeys?: unknown;
+      };
+      scrimStore.squads = [];
+      scrimStore.results = [];
+      sRef.squadContacts = {};
+      sRef.winnerAnnouncement = null;
+      sRef.prizeClaims = [];
+      sRef.claimKeys = null;
+      scrimStore.vault.authorizedSquadIds = [];
+      scrimStore.vault.revokedSquadIds = [];
+      const db = await connectMongoDB();
+      if (db) {
+        await Promise.all([
+          SquadModel.deleteMany({}),
+          VaultModel.updateOne(
+            { matchId: "ff-bermuda-night-01" },
+            { $set: { authorizedSquadIds: [], revokedSquadIds: [] } }
+          ),
+          WinnerStateModel.findOneAndUpdate(
+            { key: "current" },
+            { $set: { winnerAnnouncement: null, prizeClaims: [], claimKeys: null } },
+            { upsert: true }
+          ),
+        ]);
+      }
+      return NextResponse.json({ ok: true });
     }
     return NextResponse.json({ error: "Unsupported admin action." }, { status: 400 });
   } catch {

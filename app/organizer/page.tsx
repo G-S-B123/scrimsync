@@ -134,6 +134,9 @@ export default function OrganizerDashboard() {
   const [isLaunching, setIsLaunching] = useState(false);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
   const [updatingSquadId, setUpdatingSquadId] = useState<string | null>(null);
+  const [scoreInputs, setScoreInputs] = useState<Record<string, { placement: number; kills: number }>>({});
+  const [pointsMsg, setPointsMsg] = useState("");
+  const [isResettingLobby, setIsResettingLobby] = useState(false);
   const [liveTournaments, setLiveTournaments] = useState<
     Array<{ id: string; title: string; mode: string; startsIn: string; maxSlots: number }>
   >([]);
@@ -1592,6 +1595,124 @@ export default function OrganizerDashboard() {
                     </div>
                   ))}
                 </div>
+              )}
+            </div>
+
+            {/* Live Points Table Updater + Reset Lobby */}
+            <div className="rounded-3xl border border-cyan-400/25 bg-[#161b22] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#00f0ff]">
+                    📊 Update Live Points Table
+                  </h3>
+                  <p className="text-[11px] text-slate-300/70">
+                    Har squad ka Placement (#1–#12) aur Kills daalein — Points tab live update hoga.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isResettingLobby}
+                  onClick={async () => {
+                    if (isResettingLobby) return;
+                    setIsResettingLobby(true);
+                    try {
+                      const res = await fetch("/api/tournaments", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "reset_lobby" }),
+                      });
+                      if (res.ok) {
+                        setPointsMsg("✓ Lobby reset! Naye match ke liye 0/12 slots ready hain.");
+                        setClaimKeys(null);
+                        setWinnerMsg("");
+                        await loadOrganizerData();
+                      }
+                    } finally {
+                      setIsResettingLobby(false);
+                    }
+                  }}
+                  className="shrink-0 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 px-3 py-1.5 text-[10px] font-black text-rose-300 disabled:opacity-50"
+                >
+                  {isResettingLobby ? "Resetting..." : "Start Fresh Lobby 🔄"}
+                </button>
+              </div>
+
+              {squads.length > 0 && (
+                <div className="space-y-2">
+                  {squads.map((sq) => {
+                    const cur = scoreInputs[sq.id] || { placement: sq.slotNumber, kills: 0 };
+                    return (
+                      <div
+                        key={`pts-${sq.id}`}
+                        className="rounded-xl bg-[#0f141d] border border-white/10 p-2.5 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-bold text-white truncate flex-1">
+                          #{sq.slotNumber} • {sq.name}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <label className="text-[10px] text-slate-400">Rank</label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={48}
+                            value={cur.placement}
+                            onChange={(e) =>
+                              setScoreInputs((prev) => ({
+                                ...prev,
+                                [sq.id]: { ...cur, placement: Number(e.target.value) || 1 },
+                              }))
+                            }
+                            className="w-12 rounded-lg bg-[#161b22] border border-white/15 px-2 py-1 text-center text-white font-mono-tabular"
+                          />
+                          <label className="text-[10px] text-slate-400">Kills</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={99}
+                            value={cur.kills}
+                            onChange={(e) =>
+                              setScoreInputs((prev) => ({
+                                ...prev,
+                                [sq.id]: { ...cur, kills: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            className="w-12 rounded-lg bg-[#161b22] border border-white/15 px-2 py-1 text-center text-[#00f0ff] font-mono-tabular"
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const results = squads.map((sq) => {
+                        const cur = scoreInputs[sq.id] || { placement: sq.slotNumber, kills: 0 };
+                        return {
+                          squadId: sq.id,
+                          squadName: sq.name,
+                          matchNumber: 1,
+                          placement: cur.placement,
+                          kills: cur.kills,
+                        };
+                      });
+                      const res = await fetch("/api/tournaments", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "update_results", results }),
+                      });
+                      if (res.ok) {
+                        setPointsMsg("✓ Live Points Table update ho gaya!");
+                      }
+                    }}
+                    className="w-full rounded-xl bg-[#00f0ff] hover:bg-cyan-300 py-2.5 text-xs font-black text-slate-950"
+                  >
+                    Save &amp; Update Points Table 📊
+                  </button>
+                </div>
+              )}
+
+              {pointsMsg && (
+                <p className="text-xs font-bold text-emerald-300">{pointsMsg}</p>
               )}
             </div>
           </div>

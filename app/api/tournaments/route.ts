@@ -366,6 +366,55 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, standings: calculateStandings(scrimStore.results) });
     }
 
+    if (action === "reset_lobby") {
+      const storeRef = scrimStore as unknown as {
+        squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
+        winnerAnnouncement?: unknown;
+        prizeClaims?: unknown[];
+        claimKeys?: unknown;
+      };
+      scrimStore.squads = [];
+      scrimStore.results = [];
+      storeRef.squadContacts = {};
+      storeRef.winnerAnnouncement = null;
+      storeRef.prizeClaims = [];
+      storeRef.claimKeys = null;
+      scrimStore.vault.authorizedSquadIds = [];
+      scrimStore.vault.revokedSquadIds = [];
+
+      const isMongo = await connectMongoDB();
+      if (isMongo) {
+        await Promise.all([
+          SquadModel.deleteMany({}),
+          VaultModel.updateOne(
+            { matchId: "ff-bermuda-night-01" },
+            { $set: { authorizedSquadIds: [], revokedSquadIds: [] } }
+          ),
+          WinnerStateModel.findOneAndUpdate(
+            { key: "current" },
+            {
+              $set: {
+                winnerAnnouncement: null,
+                prizeClaims: [],
+                claimKeys: null,
+              },
+            },
+            { upsert: true }
+          ),
+        ]);
+      }
+
+      await dbAddAuditLog({
+        id: `log_${Date.now()}`,
+        actorId: "organizer-ceo",
+        action: "VAULT_CREATED",
+        targetId: "ff-bermuda-night-01",
+        metadata: { event: "LOBBY_RESET" },
+        timestamp: new Date().toISOString(),
+      });
+      return NextResponse.json({ ok: true });
+    }
+
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
   } catch (err) {
     return NextResponse.json(

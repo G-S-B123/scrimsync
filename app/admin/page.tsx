@@ -67,6 +67,7 @@ export default function AdminDashboard() {
   const [authError, setAuthError] = useState("");
   const [loading, setLoading] = useState(false);
   const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
+  const [adminActionBusy, setAdminActionBusy] = useState(false);
   const [data, setData] = useState<AdminOverview | null>(null);
   const [tab, setTab] = useState<"users" | "payments" | "matches" | "squads" | "logs">("users");
 
@@ -112,6 +113,26 @@ export default function AdminDashboard() {
       }
     } finally {
       setRoleUpdatingId(null);
+    }
+  }
+
+  async function handleAdminAction(payload: Record<string, unknown>) {
+    if (!savedKey || adminActionBusy) return;
+    setAdminActionBusy(true);
+    try {
+      const res = await fetch("/api/admin/overview", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": savedKey,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await fetchOverview(savedKey);
+      }
+    } finally {
+      setAdminActionBusy(false);
     }
   }
 
@@ -458,6 +479,24 @@ export default function AdminDashboard() {
                           className="h-24 w-24 object-contain rounded-xl bg-white p-1"
                         />
                       )}
+                      <div className="flex items-center gap-2 pt-1.5 border-t border-white/10">
+                        <button
+                          type="button"
+                          disabled={adminActionBusy || sq.checkedIn}
+                          onClick={() => void handleAdminAction({ action: "set_squad_status", squadId: sq.id, checkedIn: true })}
+                          className="flex-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 border border-emerald-500/35 py-1.5 text-[10px] font-black text-emerald-300"
+                        >
+                          Approve ✓
+                        </button>
+                        <button
+                          type="button"
+                          disabled={adminActionBusy || !sq.checkedIn}
+                          onClick={() => void handleAdminAction({ action: "set_squad_status", squadId: sq.id, checkedIn: false })}
+                          className="flex-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 border border-rose-500/35 py-1.5 text-[10px] font-black text-rose-300"
+                        >
+                          Reject ✕
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -486,15 +525,27 @@ export default function AdminDashboard() {
                           UPI: {c.upiId || "QR Only"} {c.utr ? `• Payout UTR: ${c.utr}` : ""}
                         </p>
                       </div>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${
-                          c.status === "PAID"
-                            ? "bg-emerald-500/20 text-emerald-300"
-                            : "bg-amber-500/20 text-amber-300"
-                        }`}
-                      >
-                        {c.status}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-black ${
+                            c.status === "PAID"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "bg-amber-500/20 text-amber-300"
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                        {c.status !== "PAID" && (
+                          <button
+                            type="button"
+                            disabled={adminActionBusy}
+                            onClick={() => void handleAdminAction({ action: "mark_claim_paid", rank: c.rank })}
+                            className="rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-2.5 py-1 text-[10px] font-black text-slate-950"
+                          >
+                            Mark Paid ✓
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -507,9 +558,19 @@ export default function AdminDashboard() {
         {tab === "matches" && (
           <div className="space-y-4">
             <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
-              <h2 className="text-sm font-extrabold text-white">
-                Custom Tournaments Created ({data.customTournaments.length})
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-white">
+                  Custom Tournaments Created ({data.customTournaments.length})
+                </h2>
+                <button
+                  type="button"
+                  disabled={adminActionBusy}
+                  onClick={() => void handleAdminAction({ action: "reset_lobby" })}
+                  className="rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 px-3 py-1.5 text-[10px] font-black text-rose-300 disabled:opacity-50"
+                >
+                  Reset Lobby for Next Match
+                </button>
+              </div>
               {data.customTournaments.length === 0 ? (
                 <p className="text-xs text-slate-300/60">
                   Abhi sirf default 4 Bermuda matches active hain.
