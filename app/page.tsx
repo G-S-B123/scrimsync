@@ -15,6 +15,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import {
   Check,
@@ -303,6 +304,39 @@ export default function ScrimSyncApp() {
   const knownTournamentIdsRef = useRef<Set<string>>(new Set());
   const firstLoadDoneRef = useRef(false);
   const isPoppingRef = useRef(false);
+  const backStateRef = useRef({
+    activeNav: "home" as NavKey,
+    joiningEvent: false,
+    showAuthModal: false,
+    showClaimBox: false,
+  });
+  backStateRef.current = {
+    activeNav,
+    joiningEvent: Boolean(joiningEvent),
+    showAuthModal,
+    showClaimBox,
+  };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapacitorApp.addListener("backButton", () => {
+      const s = backStateRef.current;
+      if (s.joiningEvent) {
+        setJoiningEvent(null);
+      } else if (s.showAuthModal) {
+        setShowAuthModal(false);
+      } else if (s.showClaimBox) {
+        setShowClaimBox(false);
+      } else if (s.activeNav !== "home") {
+        setActiveNav("home");
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    });
+    return () => {
+      void handle.then((l) => l.remove());
+    };
+  }, []);
 
   async function loadData() {
     const [tRes, vRes, wRes] = await Promise.all([

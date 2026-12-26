@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { Activity, Database, Lock, RefreshCw, Shield, Trophy, Users } from "lucide-react";
 
 interface AdminOverview {
@@ -52,6 +55,7 @@ interface AdminOverview {
 }
 
 export default function AdminDashboard() {
+  const router = useRouter();
   const [adminKey, setAdminKey] = useState("");
   const [savedKey, setSavedKey] = useState("");
   const [authError, setAuthError] = useState("");
@@ -83,6 +87,16 @@ export default function AdminDashboard() {
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapacitorApp.addListener("backButton", () => {
+      router.push("/");
+    });
+    return () => {
+      void handle.then((l) => l.remove());
+    };
+  }, [router]);
 
   useEffect(() => {
     try {

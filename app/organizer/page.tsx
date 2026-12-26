@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
@@ -59,8 +61,25 @@ export default function OrganizerDashboard() {
   const [currentSub, setCurrentSub] = useState<CurrentSub | null>(null);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
+  const router = useRouter();
   const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault" | "winners">("plans");
   const isOrgPoppingRef = useRef(false);
+  const orgStepRef = useRef(orgStep);
+  orgStepRef.current = orgStep;
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = CapacitorApp.addListener("backButton", () => {
+      const cur = orgStepRef.current;
+      if (cur === "winners") setOrgStep("vault");
+      else if (cur === "vault") setOrgStep("create");
+      else if (cur === "create") setOrgStep("plans");
+      else router.push("/");
+    });
+    return () => {
+      void handle.then((l) => l.remove());
+    };
+  }, [router]);
   const [winner1, setWinner1] = useState("");
   const [winner1Prize, setWinner1Prize] = useState("₹0");
   const [winner2, setWinner2] = useState("");
