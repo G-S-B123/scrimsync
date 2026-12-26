@@ -250,6 +250,7 @@ export default function ScrimSyncApp() {
   const [newSquadQr, setNewSquadQr] = useState("");
   const [entryUtr, setEntryUtr] = useState("");
   const [copyToast, setCopyToast] = useState("");
+  const [defaultEntry, setDefaultEntry] = useState<{ hostUpi?: string; hostQr?: string }>({});
   const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
     tournamentTitle: string;
     first: { squadName: string; prize: string };
@@ -357,6 +358,9 @@ export default function ScrimSyncApp() {
       setSquads(tData.squads || []);
       setStandings(tData.standings || []);
       setInstaSlotText(tData.instaSlotText || "");
+      if (tData.defaultEntry) {
+        setDefaultEntry(tData.defaultEntry);
+      }
       if (Array.isArray(tData.customTournaments)) {
         const list = tData.customTournaments as typeof FEATURED_EVENTS;
         if (firstLoadDoneRef.current) {
@@ -2245,16 +2249,16 @@ export default function ScrimSyncApp() {
                       <p className="text-xs font-extrabold text-amber-300">
                         Entry Fee Payment ({joiningEvent.entry})
                       </p>
-                      {joiningEvent.hostQr && (
+                      {(joiningEvent.hostQr || defaultEntry.hostQr) && (
                         <img
-                          src={joiningEvent.hostQr}
+                          src={joiningEvent.hostQr || defaultEntry.hostQr}
                           alt="Scan QR to Pay Entry Fee"
                           className="mx-auto h-36 w-36 object-contain rounded-xl bg-white p-1"
                         />
                       )}
-                      {joiningEvent.hostUpi && (
+                      {(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
                         <p className="text-[11px] font-mono-tabular text-purple-100 bg-[#141122] rounded-xl px-3 py-2">
-                          Pay to UPI: <strong>{joiningEvent.hostUpi}</strong>
+                          Pay to UPI: <strong>{joiningEvent.hostUpi || defaultEntry.hostUpi}</strong>
                         </p>
                       )}
                       <input

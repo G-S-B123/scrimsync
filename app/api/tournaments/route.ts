@@ -27,6 +27,10 @@ export async function GET() {
     }))
   );
 
+  const storeMeta = scrimStore as unknown as {
+    customTournaments?: unknown[];
+    defaultEntry?: { hostUpi?: string; hostQr?: string };
+  };
   return NextResponse.json({
     tournament: {
       id: "ff-bermuda-night-01",
@@ -36,8 +40,8 @@ export async function GET() {
       timeLabel: "9:00 PM IST",
       maxSlots: 12,
     },
-    customTournaments:
-      (scrimStore as unknown as { customTournaments?: unknown[] }).customTournaments || [],
+    customTournaments: storeMeta.customTournaments || [],
+    defaultEntry: storeMeta.defaultEntry || { hostUpi: "", hostQr: "" },
     squads: enrichedSquads,
     standings,
     instaSlotText,
@@ -126,8 +130,15 @@ export async function POST(req: NextRequest) {
           maxSlots: number;
           organizerName: string;
         }>;
+        defaultEntry?: { hostUpi?: string; hostQr?: string };
       };
       if (!storeRef.customTournaments) storeRef.customTournaments = [];
+      if (hostUpi?.trim() || hostQr) {
+        storeRef.defaultEntry = {
+          hostUpi: hostUpi?.trim() || storeRef.defaultEntry?.hostUpi || "",
+          hostQr: hostQr || storeRef.defaultEntry?.hostQr || "",
+        };
+      }
       const created = {
         id: `org_${Date.now()}`,
         title: title.trim(),

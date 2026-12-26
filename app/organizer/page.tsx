@@ -14,6 +14,9 @@ interface Squad {
   slotNumber: number;
   name: string;
   captainUid: string;
+  captainPhone?: string;
+  captainQr?: string;
+  entryUtr?: string;
   checkedIn: boolean;
   trustScore: number;
 }
@@ -954,6 +957,56 @@ export default function OrganizerDashboard() {
               >
                 Next: Send Room ID &amp; Password →
               </button>
+            </div>
+          )}
+          {squads.length > 0 && (
+            <div className="pt-3 border-t border-purple-500/20 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-extrabold text-amber-300">
+                  Joined Leaders — UTR, Phone &amp; QR ({squads.length})
+                </p>
+                <button
+                  type="button"
+                  onClick={loadOrganizerData}
+                  className="rounded-lg bg-[#0d0b16] border border-purple-500/25 px-2.5 py-1 text-[10px] font-bold text-purple-200"
+                >
+                  Refresh
+                </button>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {squads.map((sq) => (
+                  <div
+                    key={sq.id}
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-3 space-y-2 text-xs"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-white">
+                        #{sq.slotNumber} • {sq.name}
+                      </span>
+                      <span className="font-mono-tabular text-[10px] text-purple-200/70">
+                        UID: {sq.captainUid}
+                      </span>
+                    </div>
+                    {sq.captainPhone && (
+                      <p className="text-[11px] text-purple-200/80 font-mono-tabular">
+                        Phone: {sq.captainPhone}
+                      </p>
+                    )}
+                    {sq.entryUtr && (
+                      <p className="text-[11px] font-bold text-emerald-300 bg-emerald-500/10 rounded-lg px-2.5 py-1 font-mono-tabular">
+                        UTR: {sq.entryUtr}
+                      </p>
+                    )}
+                    {sq.captainQr && (
+                      <img
+                        src={sq.captainQr}
+                        alt={`${sq.name} QR`}
+                        className="h-28 w-28 object-contain rounded-xl bg-white p-1"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </section>
