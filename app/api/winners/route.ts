@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { WinnerStateModel } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
+import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
 import { scrimStore } from "@/lib/store";
 
 export interface WinnerSlot {
@@ -92,6 +93,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "winners_post", 12, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { action } = body as { action?: string };
@@ -111,15 +115,15 @@ export async function POST(req: NextRequest) {
         );
       }
       state.winnerAnnouncement = {
-        tournamentTitle: tournamentTitle?.trim() || "ScrimSync Night Series #14",
-        first: { squadName: first.squadName.trim(), prize: first.prize || "₹0" },
+        tournamentTitle: sanitizeText(tournamentTitle, 80) || "ScrimSync Night Series #14",
+        first: { squadName: sanitizeText(first.squadName, 50), prize: sanitizeText(first.prize, 20) || "₹0" },
         second: {
-          squadName: second?.squadName?.trim() || "TBD",
-          prize: second?.prize || "₹0",
+          squadName: sanitizeText(second?.squadName, 50) || "TBD",
+          prize: sanitizeText(second?.prize, 20) || "₹0",
         },
         third: {
-          squadName: third?.squadName?.trim() || "TBD",
-          prize: third?.prize || "₹0",
+          squadName: sanitizeText(third?.squadName, 50) || "TBD",
+          prize: sanitizeText(third?.prize, 20) || "₹0",
         },
         announcedAt: new Date().toISOString(),
       };

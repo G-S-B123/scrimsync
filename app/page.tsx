@@ -225,6 +225,7 @@ export default function ScrimSyncApp() {
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
   const [isJoiningSubmitting, setIsJoiningSubmitting] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [showLegalModal, setShowLegalModal] = useState(false);
 
   // Auth State (Clean empty inputs, persisted in localStorage)
   const [authChecked, setAuthChecked] = useState(false);
@@ -1400,9 +1401,40 @@ export default function ScrimSyncApp() {
             <span className="text-lg leading-none">→</span>
           </button>
           <p className="text-[10px] text-center text-slate-400">
-            Powered by UK Gaming • 100% Secure Google Sign-In
+            Powered by UK Gaming • 100% Skill-Based Esports •{" "}
+            <button
+              type="button"
+              onClick={() => setShowLegalModal(true)}
+              className="underline text-cyan-300 hover:text-white"
+            >
+              Terms, Privacy &amp; Rules
+            </button>
           </p>
         </div>
+
+        {showLegalModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border border-cyan-400/30 bg-[#161b22] p-5 space-y-3 text-xs text-slate-200">
+              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <h3 className="text-sm font-black text-white">⚖️ Terms, Privacy &amp; Fair Play Rules</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowLegalModal(false)}
+                  className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="space-y-2.5 leading-relaxed">
+                <p><strong className="text-[#00f0ff]">1. 100% Skill-Based Esports (No Gambling):</strong> ScrimSync sirf Free Fire skill-based custom tournaments host karta hai. Yahan koi luck, satta ya gambling nahi hoti.</p>
+                <p><strong className="text-[#00f0ff]">2. 18+ Age &amp; Restricted States:</strong> Paid entry matches sirf 18+ players ke liye hain. Assam, Odisha, Telangana, Nagaland, Sikkim aur Andhra Pradesh ke users paid matches join na karein.</p>
+                <p><strong className="text-[#00f0ff]">3. Anti-Cheat &amp; Zero-Tolerance Ban:</strong> Hack, panel, config file, emulator bypass ya teaming pakde jaane par instant disqualification, entry fee forfeit aur UID permanent ban hogi.</p>
+                <p><strong className="text-[#00f0ff]">4. Fake UTR / Payment Fraud:</strong> Galat ya duplicate UTR / edited screenshot dene par slot reject hoga, Room ID revoke hoga aur account ban hoga. Refund sirf match cancel hone par milega.</p>
+                <p><strong className="text-[#00f0ff]">5. Data Security &amp; Privacy:</strong> Aapka data HTTPS/TLS aur Room Vault AES-256-GCM encryption se protected hai. Data kisi third party ko sell nahi kiya jata.</p>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -2464,6 +2496,17 @@ export default function ScrimSyncApp() {
                       ? "Confirm Free Entry Slot"
                       : `Confirm Entry (${joiningEvent.entry})`}
                 </button>
+                <p className="text-[10px] text-center text-slate-400">
+                  Join karke aap 18+ Skill-Gaming{" "}
+                  <button
+                    type="button"
+                    onClick={() => setShowLegalModal(true)}
+                    className="underline text-cyan-300"
+                  >
+                    Terms, Privacy &amp; Anti-Cheat Rules
+                  </button>{" "}
+                  se agree karte hain.
+                </p>
               </form>
             )}
           </div>
@@ -2578,6 +2621,15 @@ export default function ScrimSyncApp() {
               </div>
             )}
 
+            {/* Legal & Fair Play Button */}
+            <button
+              type="button"
+              onClick={() => setShowLegalModal(true)}
+              className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/20 hover:border-cyan-400/40 py-2.5 px-3 text-xs font-bold text-cyan-300 flex items-center justify-center gap-1.5 transition"
+            >
+              ⚖️ Terms, Privacy &amp; Fair Play Rules
+            </button>
+
             {/* Logout Button */}
             <div className="pt-2 border-t border-white/10">
               <button
@@ -2588,6 +2640,31 @@ export default function ScrimSyncApp() {
                 <LogOut className="h-4 w-4" />
                 Logout
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global Legal, Terms & Fair Play Modal */}
+      {showLegalModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border border-cyan-400/30 bg-[#161b22] p-5 space-y-3 text-xs text-slate-200">
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+              <h3 className="text-sm font-black text-white">⚖️ Terms, Privacy &amp; Fair Play Rules</h3>
+              <button
+                type="button"
+                onClick={() => setShowLegalModal(false)}
+                className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            <div className="space-y-2.5 leading-relaxed">
+              <p><strong className="text-[#00f0ff]">1. 100% Skill-Based Esports (No Gambling):</strong> ScrimSync sirf Free Fire skill-based custom tournaments host karta hai. Yahan koi luck, satta ya gambling nahi hoti.</p>
+              <p><strong className="text-[#00f0ff]">2. 18+ Age &amp; Restricted States:</strong> Paid entry matches sirf 18+ players ke liye hain. Assam, Odisha, Telangana, Nagaland, Sikkim aur Andhra Pradesh ke users paid matches join na karein.</p>
+              <p><strong className="text-[#00f0ff]">3. Anti-Cheat &amp; Zero-Tolerance Ban:</strong> Hack, panel, config file, emulator bypass ya teaming pakde jaane par instant disqualification, entry fee forfeit aur UID permanent ban hogi.</p>
+              <p><strong className="text-[#00f0ff]">4. Fake UTR / Payment Fraud:</strong> Galat ya duplicate UTR / edited screenshot dene par slot reject hoga, Room ID revoke hoga aur account ban hoga. Refund sirf match cancel hone par milega.</p>
+              <p><strong className="text-[#00f0ff]">5. Platform Safe-Harbor &amp; Privacy:</strong> ScrimSync ek tournament management platform hai. Aapka data HTTPS/TLS aur Room Vault AES-256-GCM encryption se protected hai aur kisi third party ko sell nahi kiya jata.</p>
             </div>
           </div>
         </div>

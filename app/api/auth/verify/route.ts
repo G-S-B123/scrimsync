@@ -5,9 +5,18 @@ import {
   validateFreeFireUid,
   validateIndianMobile,
 } from "@/lib/auth-security";
+import {
+  attachSessionCookie,
+  checkRateLimit,
+  sanitizeText,
+  signSessionToken,
+} from "@/lib/security-shield";
 import { dbAddAuditLog, dbGetUser, dbUpsertUser } from "@/lib/db-repo";
 
 export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "auth_verify", 15, 60_000);
+  if (limited) return limited;
+
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -76,16 +85,19 @@ export async function POST(req: NextRequest) {
 
     const deviceHash = hashDeviceFingerprint(req.headers.get("user-agent") || "unknown", clientToken);
 
+    const cleanName = sanitizeText(name, 48);
+    const cleanDiscord = sanitizeText(discordHandle, 40);
+
     const user: ScrimUser = {
       id: userId,
       email: normalizedEmail,
       googleSub: `google_${Buffer.from(normalizedEmail).toString("hex").slice(0, 12)}`,
-      name: (name || existing?.name || normalizedEmail.split("@")[0]).trim(),
+      name: (cleanName || existing?.name || normalizedEmail.split("@")[0]).trim(),
       phoneNumber: normalizedPhone ?? existing?.phoneNumber ?? null,
       phoneVerified: Boolean(normalizedPhone || existing?.phoneVerified),
       freeFireUid: verifiedUid ?? existing?.freeFireUid ?? null,
       uidVerified: Boolean(verifiedUid || existing?.uidVerified),
-      discordHandle: discordHandle?.trim() || existing?.discordHandle,
+      discordHandle: cleanDiscord || existing?.discordHandle,
       role: role === "ORGANIZER" ? "ORGANIZER" : "PLAYER",
       trustScore: 95,
       deviceHash,
@@ -107,7 +119,14 @@ export async function POST(req: NextRequest) {
       }).catch(() => {});
     }
 
-    return NextResponse.json({ user, message: "Login Successful!" });
+    const token = signSessionToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    });
+    const res = NextResponse.json({ user, message: "Login Successful!" });
+    attachSessionCookie(res, token);
+    return res;
   } catch (err) {
     console.error("Verify route error:", err);
     return NextResponse.json(

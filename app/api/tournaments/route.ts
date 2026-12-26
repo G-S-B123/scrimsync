@@ -7,6 +7,7 @@ import {
   WinnerStateModel,
 } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
+import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
 
@@ -103,12 +104,15 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "tournaments_post", 25, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { action } = body as { action?: string };
 
     if (action === "register_squad") {
-      const { squadName, captainUid, captainPhone, captainQr, entryUtr, maxSlots } = body as {
+      const { squadName: rawSquadName, captainUid: rawCaptainUid, captainPhone: rawPhone, captainQr, entryUtr: rawUtr, maxSlots } = body as {
         squadName?: string;
         captainUid?: string;
         captainPhone?: string;
@@ -116,6 +120,10 @@ export async function POST(req: NextRequest) {
         entryUtr?: string;
         maxSlots?: number;
       };
+      const squadName = sanitizeText(rawSquadName, 50);
+      const captainUid = sanitizeText(rawCaptainUid, 24);
+      const captainPhone = sanitizeText(rawPhone, 20);
+      const entryUtr = sanitizeText(rawUtr, 40);
       if (!squadName || !captainUid) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }

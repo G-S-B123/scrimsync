@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { canRevealVault } from "@/lib/auth-security";
 import { decryptRoomCredentials, encryptRoomCredentials } from "@/lib/crypto-vault";
 import {
+  checkRateLimit,
+  SESSION_COOKIE_NAME,
+  verifySessionToken,
+} from "@/lib/security-shield";
+import {
   dbAddAuditLog,
   dbGetUser,
   dbGetVault,
@@ -33,6 +38,8 @@ export async function GET() {
 
 // Organizer updates Room ID, Password & Squad Whitelist
 export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "vault_post", 20, 60_000);
+  if (limited) return limited;
   try {
     const body = await req.json();
     const { roomId, password, authorizedSquadIds, revokedSquadIds, releaseMinutesFromNow = 0 } = body as {
@@ -82,11 +89,17 @@ export async function POST(req: NextRequest) {
 
 // Player requests conditional decryption for their squad
 export async function PUT(req: NextRequest) {
+  const limited = checkRateLimit(req, "vault_reveal", 30, 60_000);
+  if (limited) return limited;
   try {
     const body = await req.json();
     const { userId, squadId } = body as { userId?: string; squadId?: string };
 
-    const user = userId ? await dbGetUser(userId) : null;
+    const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const session = verifySessionToken(sessionCookie);
+    const effectiveUserId = session?.userId || userId;
+
+    const user = effectiveUserId ? await dbGetUser(effectiveUserId) : null;
     if (!user) {
       return NextResponse.json(
         { allowed: false, error: "Please complete verification first." },

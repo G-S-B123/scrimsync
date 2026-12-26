@@ -2,17 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectMongoDB } from "@/lib/mongodb";
 import {
   AuditLogModel,
+  CustomTournamentModel,
   SquadModel,
   SubscriptionModel,
   UserModel,
+  WinnerStateModel,
 } from "@/lib/models";
+import { checkRateLimit, safeEqual } from "@/lib/security-shield";
 import { scrimStore } from "@/lib/store";
 
 const ADMIN_KEY = process.env.ADMIN_PORTAL_KEY || "UK02-ADMIN-2026";
 
 export async function GET(req: NextRequest) {
+  const limited = checkRateLimit(req, "admin_overview", 10, 60_000);
+  if (limited) return limited;
+
   const key = req.headers.get("x-admin-key") || "";
-  if (key !== ADMIN_KEY) {
+  if (!safeEqual(key, ADMIN_KEY)) {
     return NextResponse.json({ error: "Invalid Admin Key." }, { status: 401 });
   }
 
@@ -24,11 +30,13 @@ export async function GET(req: NextRequest) {
   };
 
   if (db) {
-    const [users, squads, auditLogs, subscription] = await Promise.all([
+    const [users, squads, auditLogs, subscription, customTournaments, winnerState] = await Promise.all([
       UserModel.find().sort({ createdAt: -1 }).limit(100).lean(),
       SquadModel.find().sort({ slotNumber: 1 }).limit(100).lean(),
       AuditLogModel.find().sort({ timestamp: -1 }).limit(50).lean(),
       SubscriptionModel.findOne({ orgKey: "organizer-ceo" }).lean(),
+      CustomTournamentModel.find().sort({ createdAt: -1 }).limit(50).lean(),
+      WinnerStateModel.findOne({ key: "current" }).lean(),
     ]);
 
     return NextResponse.json({
@@ -57,9 +65,9 @@ export async function GET(req: NextRequest) {
         timestamp: l.timestamp,
       })),
       subscription: subscription || null,
-      customTournaments: s.customTournaments || [],
-      winnerAnnouncement: s.winnerAnnouncement || null,
-      prizeClaims: s.prizeClaims || [],
+      customTournaments: customTournaments || [],
+      winnerAnnouncement: winnerState?.winnerAnnouncement || null,
+      prizeClaims: winnerState?.prizeClaims || [],
     });
   }
 
