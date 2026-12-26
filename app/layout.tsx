@@ -26,8 +26,12 @@ export const metadata: Metadata = {
     "Free Fire custom lobby & scrims manager with Leader UID verification and encrypted Room Vault.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/uk-icon.svg",
-    apple: "/uk-icon.svg",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "192x192" },
+      { url: "/uk-icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icon.png",
   },
 };
 
