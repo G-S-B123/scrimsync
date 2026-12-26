@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { WinnerStateModel } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
+import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
 import { scrimStore } from "@/lib/store";
 
@@ -202,12 +203,17 @@ export async function POST(req: NextRequest) {
           { status: 409 }
         );
       }
+      const storedWinnerQr = await uploadQrToR2IfConfigured(
+        qrImage,
+        "winners",
+        `${rank}-${squadName || "winner"}`
+      );
       const claim: PrizeClaim = {
         rank,
         squadName: squadName?.trim() || `${rank} Winner`,
         leaderEmail: leaderEmail || "",
         upiId: upiId?.trim() || "",
-        qrImage: qrImage || "",
+        qrImage: storedWinnerQr || "",
         status: "PENDING",
         submittedAt: new Date().toISOString(),
       };

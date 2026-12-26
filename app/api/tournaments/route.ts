@@ -7,6 +7,7 @@ import {
   WinnerStateModel,
 } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
+import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
@@ -178,9 +179,15 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const storedCaptainQr = await uploadQrToR2IfConfigured(
+        captainQr,
+        "squads",
+        captainUid
+      );
+
       const newSquad = await dbRegisterSquad(squadName, captainUid, {
         captainPhone,
-        captainQr,
+        captainQr: storedCaptainQr,
         entryUtr: cleanUtr,
       });
       const storeRef = scrimStore as unknown as {
@@ -189,7 +196,7 @@ export async function POST(req: NextRequest) {
       if (!storeRef.squadContacts) storeRef.squadContacts = {};
       storeRef.squadContacts[newSquad.id] = {
         phone: captainPhone?.trim() || "",
-        qr: captainQr || "",
+        qr: storedCaptainQr || "",
         utr: cleanUtr,
       };
       return NextResponse.json({ ok: true, squad: newSquad });
@@ -278,6 +285,11 @@ export async function POST(req: NextRequest) {
         defaultEntry?: { hostUpi?: string; hostQr?: string };
       };
       if (!storeRef.customTournaments) storeRef.customTournaments = [];
+      const storedHostQr = await uploadQrToR2IfConfigured(
+        hostQr,
+        "hosts",
+        title.trim()
+      );
       const created = {
         id: `org_${Date.now()}`,
         title: title.trim(),
@@ -285,7 +297,7 @@ export async function POST(req: NextRequest) {
         map: "Bermuda",
         entry: entryFee?.trim() || "₹40",
         hostUpi: hostUpi?.trim() || "",
-        hostQr: hostQr || "",
+        hostQr: storedHostQr || "",
         prize: prize?.trim() || "₹80",
         totalMatches: Number(totalMatches) || 1,
         firstPrize: firstPrize?.trim() || "₹0",
