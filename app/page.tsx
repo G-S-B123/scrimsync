@@ -209,7 +209,6 @@ export default function ScrimSyncApp() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
   const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "3v3 Trio" | "4v4 Squad">("ALL");
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"none" | "care" | "help">("none");
   const [dailySeriesTitle, setDailySeriesTitle] = useState("ScrimSync Night Series #14");
   const [customEvents, setCustomEvents] = useState<typeof FEATURED_EVENTS>([]);
@@ -339,13 +338,10 @@ export default function ScrimSyncApp() {
   }, []);
 
   async function loadData() {
-    const hasUser = Boolean(
-      typeof window !== "undefined" && localStorage.getItem("scrimsync_user")
-    );
-    const [tRes, wRes, vRes] = await Promise.all([
+    const [tRes, vRes, wRes] = await Promise.all([
       fetch("/api/tournaments"),
+      fetch("/api/vault"),
       fetch("/api/winners"),
-      hasUser ? fetch("/api/vault") : Promise.resolve(null),
     ]);
     if (wRes.ok) {
       const wData = await wRes.json();
@@ -380,7 +376,7 @@ export default function ScrimSyncApp() {
         setCustomEvents(list);
       }
     }
-    if (vRes && vRes.ok) {
+    if (vRes.ok) {
       const vData = await vRes.json();
       setAuthorizedSquadIds(vData.authorizedSquadIds || []);
       setAuditLogs(vData.auditLogs || []);
@@ -597,11 +593,11 @@ export default function ScrimSyncApp() {
       if (googleBtnRef.current) {
         googleBtnRef.current.innerHTML = "";
         gsi.accounts.id.renderButton(googleBtnRef.current, {
-          theme: "filled_black",
+          theme: "outline",
           size: "large",
-          shape: "rectangular",
+          shape: "pill",
           text: "continue_with",
-          width: 280,
+          width: 320,
           logo_alignment: "center",
         });
         setGsiButtonReady(true);
@@ -933,10 +929,6 @@ export default function ScrimSyncApp() {
   }
 
   function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
-    if (!user) {
-      setShowLoginModal(true);
-      return;
-    }
     setJoinSuccessSlot(null);
     if (user?.freeFireUid && !newSquadUid) {
       setNewSquadUid(user.freeFireUid);
@@ -1287,6 +1279,98 @@ export default function ScrimSyncApp() {
     );
   }
 
+  // Initial App Launch: Google Sign-In Only (Fast 1-Tap Account Chooser)
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-6 shadow-2xl shadow-cyan-950/40">
+          <div className="text-center space-y-2">
+            <img
+              src="/uk-icon.svg"
+              alt="UK Gaming Logo"
+              className="mx-auto h-16 w-16 drop-shadow-[0_0_14px_rgba(0,180,255,0.45)]"
+            />
+            <h1 className="text-2xl font-black tracking-tight text-white">
+              Welcome to ScrimSync
+            </h1>
+            <p className="text-xs text-slate-300/75">
+              Apna Google account choose karke 1-tap mein login karein
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {!isFirebaseConfigured && (
+              <div>
+                <label className="text-xs text-slate-300/70 block mb-1">Google Email</label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@gmail.com"
+                  className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/25 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+            )}
+
+            {authError && (
+              <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
+                {authError}
+              </div>
+            )}
+            {authStatus && (
+              <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-3 py-2 text-xs text-emerald-300">
+                {authStatus}
+              </div>
+            )}
+
+            <div ref={googleBtnRef} className={gsiButtonReady ? "flex justify-center w-full" : "hidden"} />
+
+            {!gsiButtonReady && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isFirebaseConfigured) {
+                    void handleGooglePopupLogin();
+                  } else {
+                    void handleVerify({ preventDefault: () => {} } as React.FormEvent);
+                  }
+                }}
+                className="w-full rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-extrabold py-3.5 text-xs flex items-center justify-center gap-2.5 shadow-lg transition"
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z" />
+                  <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z" />
+                  <path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1Z" />
+                  <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5Z" />
+                </svg>
+                Continue with Google
+              </button>
+            )}
+          </div>
+
+          {!isInstalledApp && (
+            <div className="pt-2 border-t border-white/10 space-y-2 text-center">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="w-full rounded-2xl border border-cyan-400/25 bg-[#0b0e14] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-slate-300 flex items-center justify-center gap-2 transition"
+              >
+                <Download className="h-3.5 w-3.5 text-[#00f0ff]" />
+                Install App on Phone
+              </button>
+              {showInstallTip && (
+                <p className="text-[11px] text-slate-300/70 leading-relaxed">
+                  Chrome/Safari menu (⋮ ya Share) kholkar <strong>&quot;Add to Home screen&quot;</strong> / <strong>&quot;Install App&quot;</strong> dabayein.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const winnerClaimPanel = (
     <div className="space-y-4">
       {winnerAnnouncement && (
@@ -1510,47 +1594,35 @@ export default function ScrimSyncApp() {
               <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
             </Link>
 
-            {user ? (
-              <>
-                {/* Personal Avatar Circle (Short Name) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthError("");
-                    setAuthStatus("");
-                    setShowAuthModal(true);
-                  }}
-                  title={`${user.name} — Profile`}
-                  aria-label="Profile"
-                  className="h-9 w-9 rounded-full bg-gradient-to-br from-[#ff4655] to-rose-600 flex items-center justify-center text-xs font-black text-white shadow-md border border-white/20 transition"
-                >
-                  {shortName}
-                </button>
+            {/* Personal Avatar Circle (Short Name) */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError("");
+                setAuthStatus("");
+                setShowAuthModal(true);
+              }}
+              title={`${user.name} — Profile`}
+              aria-label="Profile"
+              className="h-9 w-9 rounded-full bg-gradient-to-br from-[#ff4655] to-rose-600 hover:from-purple-500 hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition"
+            >
+              {shortName}
+            </button>
 
-                {/* Settings Icon Next to Profile Circle */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthError("");
-                    setAuthStatus("");
-                    setShowAuthModal(true);
-                  }}
-                  title="Settings"
-                  aria-label="Settings"
-                  className="h-9 w-9 rounded-full border border-cyan-400/25 bg-[#161b22] hover:bg-rose-500/20 flex items-center justify-center text-slate-300 transition"
-                >
-                  <Settings className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowLoginModal(true)}
-                className="clip-esports-btn bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-md transition"
-              >
-                Login
-              </button>
-            )}
+            {/* Settings Icon Next to Profile Circle */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError("");
+                setAuthStatus("");
+                setShowAuthModal(true);
+              }}
+              title="Settings"
+              aria-label="Settings"
+              className="h-9 w-9 rounded-full border border-cyan-400/25 bg-[#161b22] hover:bg-rose-500/20 flex items-center justify-center text-slate-300 transition"
+            >
+              <Settings className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -2245,7 +2317,7 @@ export default function ScrimSyncApp() {
       )}
 
       {/* Profile & Settings Modal (Simple Profile, Edit Name, Logout) */}
-      {showAuthModal && user && (
+      {showAuthModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-[#161b22] p-6 space-y-5 shadow-2xl shadow-cyan-950/40">
             <div className="flex items-center justify-between">
@@ -2363,59 +2435,6 @@ export default function ScrimSyncApp() {
                 Logout
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Sleek Google Login Modal (Triggered on Login / Join when signed out) */}
-      {showLoginModal && !user && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-cyan-400/30 bg-[#161b22] p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img src="/uk-icon.svg" alt="UK Gaming" className="h-9 w-9" />
-                <div>
-                  <h2 className="text-base font-black text-white">UK Gaming × ScrimSync</h2>
-                  <p className="text-[11px] text-slate-300/75">
-                    1-Tap Secure Google Sign-In
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowLoginModal(false)}
-                className="rounded-xl bg-[#0b0e14] border border-white/10 px-2.5 py-1 text-xs text-slate-300"
-              >
-                ✕
-              </button>
-            </div>
-
-            {authError && (
-              <div className="rounded-xl bg-rose-500/15 border border-rose-500/30 px-3 py-2 text-xs text-rose-300">
-                {authError}
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <div ref={googleBtnRef} className={gsiButtonReady ? "flex justify-center w-full" : "hidden"} />
-              <button
-                type="button"
-                onClick={() => {
-                  if (isFirebaseConfigured) {
-                    void handleGooglePopupLogin();
-                  } else {
-                    void handleVerify({ preventDefault: () => {} } as React.FormEvent);
-                  }
-                }}
-                className="w-full clip-esports-btn bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 text-white font-black py-3.5 text-xs flex items-center justify-center gap-2 shadow-lg transition"
-              >
-                Continue with Google →
-              </button>
-            </div>
-
-            <p className="text-[10px] text-center text-slate-400">
-              Verified Hosts • Anti-Leak Room ID • Instant UPI Payouts
-            </p>
           </div>
         </div>
       )}
