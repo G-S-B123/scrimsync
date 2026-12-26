@@ -82,3 +82,47 @@ export async function GET(req: NextRequest) {
     prizeClaims: s.prizeClaims || [],
   });
 }
+
+export async function POST(req: NextRequest) {
+  const limited = checkRateLimit(req, "admin_post", 20, 60_000);
+  if (limited) return limited;
+
+  const key = req.headers.get("x-admin-key") || "";
+  if (!safeEqual(key, ADMIN_KEY)) {
+    return NextResponse.json({ error: "Invalid Admin Key." }, { status: 401 });
+  }
+
+  try {
+    const body = (await req.json()) as {
+      action?: string;
+      userId?: string;
+      role?: "PLAYER" | "ORGANIZER";
+    };
+    if (body.action === "set_user_role" && body.userId) {
+      const nextRole = body.role === "ORGANIZER" ? "ORGANIZER" : "PLAYER";
+      const db = await connectMongoDB();
+      if (db) {
+        await UserModel.findOneAndUpdate(
+          { userId: body.userId },
+          { $set: { role: nextRole } }
+        );
+        await AuditLogModel.create({
+          logId: `log_${Date.now()}`,
+          actorId: "admin-ceo",
+          action: "VAULT_CREATED",
+          targetId: body.userId,
+          metadata: { role: nextRole },
+          timestamp: new Date().toISOString(),
+        }).catch(() => {});
+      }
+      const memUser = scrimStore.users.get(body.userId);
+      if (memUser) {
+        memUser.role = nextRole;
+      }
+      return NextResponse.json({ ok: true, userId: body.userId, role: nextRole });
+    }
+    return NextResponse.json({ error: "Unsupported admin action." }, { status: 400 });
+  } catch {
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  }
+}

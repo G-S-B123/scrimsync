@@ -15,6 +15,29 @@ import {
 } from "@/lib/security-shield";
 import { dbAddAuditLog, dbGetUser, dbUpsertUser } from "@/lib/db-repo";
 
+function isEnvOrganizer(email: string): boolean {
+  const raw = process.env.ORGANIZER_EMAILS || "";
+  if (!raw.trim()) return false;
+  return raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.toLowerCase());
+}
+
+export async function GET(req: NextRequest) {
+  const email = req.nextUrl.searchParams.get("email")?.toLowerCase().trim() || "";
+  if (!email) {
+    return NextResponse.json({ role: "PLAYER" });
+  }
+  const existing = await dbGetUser(`usr_${email}`).catch(() => null);
+  const role =
+    existing?.role === "ADMIN" || existing?.role === "ORGANIZER" || isEnvOrganizer(email)
+      ? existing?.role || "ORGANIZER"
+      : "PLAYER";
+  return NextResponse.json({ role });
+}
+
 interface VerifiedIdentity {
   email?: string;
   name?: string;
@@ -182,6 +205,11 @@ export async function POST(req: NextRequest) {
     const cleanName = sanitizeText(name || verified?.name, 48);
     const cleanDiscord = sanitizeText(discordHandle, 40);
 
+    const resolvedRole: ScrimUser["role"] =
+      existing?.role === "ADMIN" || existing?.role === "ORGANIZER" || isEnvOrganizer(normalizedEmail)
+        ? existing?.role || "ORGANIZER"
+        : "PLAYER";
+
     const user: ScrimUser = {
       id: userId,
       email: normalizedEmail,
@@ -195,7 +223,7 @@ export async function POST(req: NextRequest) {
       freeFireUid: verifiedUid ?? existing?.freeFireUid ?? null,
       uidVerified: Boolean(verifiedUid || existing?.uidVerified),
       discordHandle: cleanDiscord || existing?.discordHandle,
-      role: role === "ORGANIZER" ? "ORGANIZER" : "PLAYER",
+      role: resolvedRole,
       trustScore: 95,
       deviceHash,
     };

@@ -59,6 +59,7 @@ interface CurrentSub {
 export default function OrganizerDashboard() {
   const [orgAuthChecked, setOrgAuthChecked] = useState(false);
   const [orgUser, setOrgUser] = useState<{ email: string; name: string } | null>(null);
+  const [orgRole, setOrgRole] = useState<"PLAYER" | "ORGANIZER" | "ADMIN" | null>(null);
   const [orgLoginError, setOrgLoginError] = useState("");
   const [orgName, setOrgName] = useState("UK02 Official");
   const [tournamentTitle, setTournamentTitle] = useState("ScrimSync Night Series #14");
@@ -182,6 +183,14 @@ export default function OrganizerDashboard() {
         const parsed = JSON.parse(saved) as { email: string; name: string };
         setOrgUser(parsed);
         if (parsed.name) setOrgName(parsed.name);
+        if (parsed.email) {
+          fetch(`/api/auth/verify?email=${encodeURIComponent(parsed.email)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              setOrgRole(d?.role || "PLAYER");
+            })
+            .catch(() => setOrgRole("PLAYER"));
+        }
       }
     } catch {
       // ignore storage errors
@@ -278,9 +287,14 @@ export default function OrganizerDashboard() {
           firebaseIdToken: orgFirebaseToken,
           email: orgProfile.email,
           name: orgProfile.name,
-          role: "ORGANIZER",
+          role: "PLAYER",
         }),
-      }).catch(() => {});
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          setOrgRole(d?.user?.role || "PLAYER");
+        })
+        .catch(() => setOrgRole("PLAYER"));
     } catch (err) {
       setOrgLoginError(err instanceof Error ? err.message : "Organizer login failed.");
     }
@@ -581,6 +595,39 @@ export default function OrganizerDashboard() {
             >
               ← Back to App
             </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (orgRole === "PLAYER") {
+    return (
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-rose-500/40 bg-[#161b22] p-7 space-y-5 text-center shadow-2xl">
+          <ShieldCheck className="h-12 w-12 text-rose-400 mx-auto" />
+          <h1 className="text-xl font-black text-white">Organizer Access Restricted 🔒</h1>
+          <p className="text-xs text-slate-300/80 leading-relaxed">
+            Aapka account (<strong className="text-[#00f0ff]">{orgUser.email}</strong>) abhi <strong>PLAYER</strong> role par hai. Sirf <strong>Admin</strong> se approved Organizers hi tournaments host kar sakte hain.
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <a
+              href="/"
+              className="w-full rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 py-3 text-xs font-black text-slate-950 transition"
+            >
+              ← Back to Player App
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem("scrimsync_organizer");
+                setOrgUser(null);
+                setOrgRole(null);
+              }}
+              className="w-full rounded-2xl border border-white/15 bg-[#0b0e14] py-2.5 text-xs font-bold text-slate-300"
+            >
+              Switch Google Account
+            </button>
           </div>
         </div>
       </div>

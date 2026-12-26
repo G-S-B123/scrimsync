@@ -47,7 +47,7 @@ interface VerifiedUser {
   name: string;
   phoneNumber: string;
   freeFireUid: string;
-  role: "PLAYER" | "ORGANIZER";
+  role: "PLAYER" | "ORGANIZER" | "ADMIN";
   trustScore: number;
 }
 
@@ -438,6 +438,18 @@ export default function ScrimSyncApp() {
         const parsed = JSON.parse(saved) as VerifiedUser;
         setUser(parsed);
         setName(parsed.name || "");
+        if (parsed.email) {
+          fetch(`/api/auth/verify?email=${encodeURIComponent(parsed.email)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d?.role && d.role !== parsed.role) {
+                const updated = { ...parsed, role: d.role };
+                setUser(updated);
+                localStorage.setItem("scrimsync_user", JSON.stringify(updated));
+              }
+            })
+            .catch(() => {});
+        }
       }
     } catch {
       // ignore storage errors
@@ -617,7 +629,7 @@ export default function ScrimSyncApp() {
               name: gName,
               phoneNumber: "",
               freeFireUid: "",
-              role: "ORGANIZER",
+              role: "PLAYER",
               trustScore: 95,
             };
             setUser(instantUser);
@@ -631,9 +643,17 @@ export default function ScrimSyncApp() {
                 idToken: resp.credential,
                 email: gEmail,
                 name: gName,
-                role: "ORGANIZER",
+                role: "PLAYER",
               }),
-            }).catch(() => {});
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((d) => {
+                if (d?.user) {
+                  setUser(d.user);
+                  localStorage.setItem("scrimsync_user", JSON.stringify(d.user));
+                }
+              })
+              .catch(() => {});
           } catch {
             // fallback to popup button
           }
@@ -683,7 +703,7 @@ export default function ScrimSyncApp() {
         name: gName,
         phoneNumber: "",
         freeFireUid: "",
-        role: "ORGANIZER",
+        role: "PLAYER",
         trustScore: 95,
       };
       setUser(instantUser);
@@ -757,7 +777,7 @@ export default function ScrimSyncApp() {
           name: gName || gEmail.split("@")[0],
           phoneNumber: "",
           freeFireUid: "",
-          role: "ORGANIZER",
+          role: "PLAYER",
           trustScore: 95,
         };
         setUser(instantUser);
@@ -771,9 +791,17 @@ export default function ScrimSyncApp() {
             idToken,
             email: gEmail,
             name: instantUser.name,
-            role: "ORGANIZER",
+            role: "PLAYER",
           }),
-        }).catch(() => {});
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.user) {
+              setUser(d.user);
+              localStorage.setItem("scrimsync_user", JSON.stringify(d.user));
+            }
+          })
+          .catch(() => {});
       } catch (err) {
         setAuthStatus("");
         setAuthError(err instanceof Error ? err.message : "Google Sign-In cancelled.");
@@ -1890,15 +1918,17 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
-            {/* Organizer Gaming Circle Icon */}
-            <a
-              href="/organizer"
-              title="Organizer Panel"
-              aria-label="Organizer Panel"
-              className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#161b22] border border-[#ff4655]/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
-            >
-              <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
-            </a>
+            {/* Organizer Gaming Circle Icon (Only for Admin-approved Organizers) */}
+            {(user.role === "ORGANIZER" || user.role === "ADMIN") && (
+              <a
+                href="/organizer"
+                title="Organizer Panel"
+                aria-label="Organizer Panel"
+                className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#161b22] border border-[#ff4655]/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
+              >
+                <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
+              </a>
+            )}
 
             {/* Personal Avatar Circle (Short Name) */}
             <button

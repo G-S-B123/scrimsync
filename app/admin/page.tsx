@@ -60,6 +60,7 @@ export default function AdminDashboard() {
   const [savedKey, setSavedKey] = useState("");
   const [authError, setAuthError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
   const [data, setData] = useState<AdminOverview | null>(null);
   const [tab, setTab] = useState<"users" | "matches" | "squads" | "logs">("users");
 
@@ -85,6 +86,26 @@ export default function AdminDashboard() {
       setAuthError("Could not reach admin server.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleToggleUserRole(userId: string, nextRole: "PLAYER" | "ORGANIZER") {
+    if (!savedKey || roleUpdatingId) return;
+    setRoleUpdatingId(userId);
+    try {
+      const res = await fetch("/api/admin/overview", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": savedKey,
+        },
+        body: JSON.stringify({ action: "set_user_role", userId, role: nextRole }),
+      });
+      if (res.ok) {
+        await fetchOverview(savedKey);
+      }
+    } finally {
+      setRoleUpdatingId(null);
     }
   }
 
@@ -301,13 +322,42 @@ export default function AdminDashboard() {
                       <p className="font-bold text-white truncate">{u.name}</p>
                       <p className="text-[11px] text-slate-300/70 truncate">{u.email}</p>
                     </div>
-                    <div className="text-right shrink-0">
-                      <span className="rounded-full bg-[#ff4655]/25 px-2.5 py-0.5 text-[10px] font-bold text-[#00f0ff]">
-                        {u.role}
-                      </span>
-                      <p className="text-[10px] text-slate-300/50 mt-1">
-                        Trust {u.trustScore}%
-                      </p>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            u.role === "ORGANIZER" || u.role === "ADMIN"
+                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
+                              : "bg-white/10 text-slate-300"
+                          }`}
+                        >
+                          {u.role}
+                        </span>
+                        <p className="text-[10px] text-slate-300/50 mt-1">
+                          Trust {u.trustScore}%
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={roleUpdatingId === u.id}
+                        onClick={() =>
+                          void handleToggleUserRole(
+                            u.id,
+                            u.role === "ORGANIZER" ? "PLAYER" : "ORGANIZER"
+                          )
+                        }
+                        className={`rounded-xl px-2.5 py-1.5 text-[10px] font-black border transition disabled:opacity-50 ${
+                          u.role === "ORGANIZER"
+                            ? "bg-rose-500/15 border-rose-500/35 text-rose-300 hover:bg-rose-500/25"
+                            : "bg-[#00f0ff]/15 border-[#00f0ff]/35 text-[#00f0ff] hover:bg-[#00f0ff]/25"
+                        }`}
+                      >
+                        {roleUpdatingId === u.id
+                          ? "Saving..."
+                          : u.role === "ORGANIZER"
+                            ? "Revoke"
+                            : "Make Organizer ✓"}
+                      </button>
                     </div>
                   </div>
                 ))}
