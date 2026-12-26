@@ -1062,6 +1062,7 @@ export default function ScrimSyncApp() {
   }
 
   function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
+    if (!ev || !ev.id.startsWith("org_")) return;
     setJoinSuccessSlot(null);
     setJoinError("");
     if (user?.freeFireUid && !newSquadUid) {
@@ -1381,12 +1382,8 @@ export default function ScrimSyncApp() {
     link.click();
   }
 
-  const allEvents = [
-    ...customEvents,
-    ...FEATURED_EVENTS.map((ev) =>
-      ev.id === "ff-bermuda-night-01" ? { ...ev, title: dailySeriesTitle } : ev
-    ),
-  ];
+  const allEvents = customEvents;
+  const primaryLiveEvent = customEvents[0] || null;
   const filteredEvents = allEvents.filter((ev) => {
     if (filterMode === "ALL") return true;
     return ev.mode === filterMode;
@@ -1943,16 +1940,20 @@ export default function ScrimSyncApp() {
 
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white drop-shadow-[0_2px_10px_rgba(124,58,237,0.5)]">
-                    {dailySeriesTitle}
+                    {primaryLiveEvent ? primaryLiveEvent.title : dailySeriesTitle}
                   </h1>
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
                       <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Mode</span>
-                      <span className="text-[11px] font-black text-white">4v4 Squad</span>
+                      <span className="text-[11px] font-black text-white">
+                        {primaryLiveEvent ? primaryLiveEvent.mode : "Waiting"}
+                      </span>
                     </div>
                     <div className="rounded-xl bg-black/40 border border-[#ff4655]/25 py-1.5 px-2">
                       <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Entry</span>
-                      <span className="text-[11px] font-black text-[#00f0ff]">₹40</span>
+                      <span className="text-[11px] font-black text-[#00f0ff]">
+                        {primaryLiveEvent ? primaryLiveEvent.entry : "—"}
+                      </span>
                     </div>
                     <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
                       <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Map</span>
@@ -1963,15 +1964,19 @@ export default function ScrimSyncApp() {
 
                 <div className="flex items-center gap-2.5 pt-1">
                   <button
-                    disabled={squads.length >= FEATURED_EVENTS[0].maxSlots}
-                    onClick={() => openJoinModal(FEATURED_EVENTS[0])}
+                    disabled={!primaryLiveEvent || squads.length >= primaryLiveEvent.maxSlots}
+                    onClick={() => primaryLiveEvent && openJoinModal(primaryLiveEvent)}
                     className={`flex-1 clip-esports-btn py-3.5 text-xs font-black uppercase tracking-wider transition ${
-                      squads.length >= FEATURED_EVENTS[0].maxSlots
+                      !primaryLiveEvent || squads.length >= primaryLiveEvent.maxSlots
                         ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
                         : "bg-gradient-to-r from-[#00f0ff] via-cyan-300 to-[#00f0ff] hover:brightness-105 active:scale-[0.98] text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)]"
                     }`}
                   >
-                    {squads.length >= FEATURED_EVENTS[0].maxSlots ? "Match Full 🔒" : "Join Custom →"}
+                    {!primaryLiveEvent
+                      ? "No Live Match 🔒"
+                      : squads.length >= primaryLiveEvent.maxSlots
+                        ? "Match Full 🔒"
+                        : "Join Custom →"}
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
@@ -2078,10 +2083,20 @@ export default function ScrimSyncApp() {
               );
             })()}
 
-            {/* Pro Esports Match Cards */}
+            {/* Pro Esports Match Cards (Only Live Organizer Matches) */}
+            {filteredEvents.length === 0 ? (
+              <div className="hud-card p-6 text-center space-y-2">
+                <p className="text-sm font-black text-white uppercase tracking-wide">
+                  Abhi Koi Match Live Nahi Hai 🔒
+                </p>
+                <p className="text-xs text-slate-300/75">
+                  Sirf wahi matches join aur payment ke liye khulte hain jo Organizer ne live launch kiye hon.
+                </p>
+              </div>
+            ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {filteredEvents.map((ev) => {
-                const filled = ev.id === "ff-bermuda-night-01" ? squads.length : ev.slotsFilled;
+                const filled = ev.id === filteredEvents[0]?.id ? squads.length : ev.slotsFilled;
                 const pct = Math.min(100, Math.round((filled / ev.maxSlots) * 100));
                 return (
                   <div
@@ -2175,6 +2190,7 @@ export default function ScrimSyncApp() {
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
@@ -2231,21 +2247,24 @@ export default function ScrimSyncApp() {
                     <button
                       key={`empty-${slotNo}`}
                       type="button"
-                      onClick={() => openJoinModal(FEATURED_EVENTS[0])}
-                      className="rounded-2xl border border-dashed border-white/15 hover:border-[#00f0ff]/50 bg-[#0b0e14]/70 p-3 text-left space-y-1 transition group"
+                      disabled={!primaryLiveEvent}
+                      onClick={() => primaryLiveEvent && openJoinModal(primaryLiveEvent)}
+                      className="rounded-2xl border border-dashed border-white/15 hover:border-[#00f0ff]/50 disabled:opacity-50 disabled:cursor-not-allowed bg-[#0b0e14]/70 p-3 text-left space-y-1 transition group"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono-tabular font-black text-slate-500 group-hover:text-[#00f0ff]">
                           #{String(slotNo).padStart(2, "0")}
                         </span>
                         <span className="text-[9px] font-bold text-slate-500 group-hover:text-[#00f0ff]">
-                          + Book
+                          {primaryLiveEvent ? "+ Book" : "Locked"}
                         </span>
                       </div>
                       <p className="text-xs font-bold text-slate-400 group-hover:text-white">
-                        Open Slot
+                        {primaryLiveEvent ? "Open Slot" : "No Live Match"}
                       </p>
-                      <p className="text-[10px] text-slate-500">Tap to join</p>
+                      <p className="text-[10px] text-slate-500">
+                        {primaryLiveEvent ? "Tap to join" : "Wait for Organizer"}
+                      </p>
                     </button>
                   );
                 })}

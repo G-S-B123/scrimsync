@@ -127,6 +127,16 @@ export async function POST(req: NextRequest) {
       if (!squadName || !captainUid) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
+      const isMongoForCount = await connectMongoDB();
+      const liveCount = isMongoForCount
+        ? await CustomTournamentModel.countDocuments()
+        : ((scrimStore as unknown as { customTournaments?: unknown[] }).customTournaments?.length || 0);
+      if (liveCount === 0) {
+        return NextResponse.json(
+          { error: "Abhi koi match live nahi hai. Organizer ke match launch karne ka wait karein." },
+          { status: 400 }
+        );
+      }
       const existing = await dbListSquads();
       const capLimit = Number(maxSlots) || 12;
       if (existing.length >= capLimit) {
