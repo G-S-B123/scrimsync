@@ -85,3 +85,42 @@ export const VaultModel = mongoose.models.Vault || mongoose.model("Vault", Vault
 export const AuditLogModel = mongoose.models.AuditLog || mongoose.model("AuditLog", AuditLogSchema);
 export const SubscriptionModel =
   mongoose.models.Subscription || mongoose.model("Subscription", SubscriptionSchema);
+
+const CustomTournamentSchema = new Schema(
+  {
+    tournamentId: { type: String, required: true, unique: true },
+    title: { type: String, required: true },
+    mode: { type: String, default: "4v4 Squad" },
+    map: { type: String, default: "Bermuda" },
+    entry: { type: String, default: "₹40" },
+    hostUpi: { type: String, default: "" },
+    hostQr: { type: String, default: "" },
+    prize: { type: String, default: "₹80" },
+    totalMatches: { type: Number, default: 1 },
+    firstPrize: { type: String, default: "₹0" },
+    secondPrize: { type: String, default: "₹0" },
+    thirdPrize: { type: String, default: "₹0" },
+    startsIn: { type: String, default: "Tonight 9:00 PM" },
+    status: { type: String, default: "OPEN" },
+    slotsFilled: { type: Number, default: 0 },
+    maxSlots: { type: Number, default: 12 },
+    organizerName: { type: String, default: "Organizer" },
+  },
+  { timestamps: true }
+);
+
+const WinnerStateSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    announcement: { type: Schema.Types.Mixed, default: null },
+    claimKeys: { type: Schema.Types.Mixed, default: null },
+    prizeClaims: { type: Schema.Types.Mixed, default: [] },
+    defaultEntry: { type: Schema.Types.Mixed, default: { hostUpi: "", hostQr: "" } },
+  },
+  { timestamps: true }
+);
+
+export const CustomTournamentModel =
+  mongoose.models.CustomTournament || mongoose.model("CustomTournament", CustomTournamentSchema);
+export const WinnerStateModel =
+  mongoose.models.WinnerState || mongoose.model("WinnerState", WinnerStateSchema);

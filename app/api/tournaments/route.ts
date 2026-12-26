@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { dbAddAuditLog, dbListSquads, dbRegisterSquad } from "@/lib/db-repo";
+import {
+  CustomTournamentModel,
+  SquadModel,
+  VaultModel,
+  WinnerStateModel,
+} from "@/lib/models";
+import { connectMongoDB } from "@/lib/mongodb";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
 
@@ -42,6 +49,42 @@ export async function GET() {
     customTournaments?: unknown[];
     defaultEntry?: { hostUpi?: string; hostQr?: string };
   };
+
+  let customTournaments = storeMeta.customTournaments || [];
+  let defaultEntry = storeMeta.defaultEntry || { hostUpi: "", hostQr: "" };
+
+  const isMongo = await connectMongoDB();
+  if (isMongo) {
+    const [tDocs, wDoc] = await Promise.all([
+      CustomTournamentModel.find().sort({ createdAt: -1 }).lean(),
+      WinnerStateModel.findOne({ key: "current" }).lean(),
+    ]);
+    if (tDocs.length > 0) {
+      customTournaments = tDocs.map((t) => ({
+        id: t.tournamentId,
+        title: t.title,
+        mode: t.mode,
+        map: t.map,
+        entry: t.entry,
+        hostUpi: t.hostUpi || "",
+        hostQr: t.hostQr || "",
+        prize: t.prize,
+        totalMatches: t.totalMatches,
+        firstPrize: t.firstPrize,
+        secondPrize: t.secondPrize,
+        thirdPrize: t.thirdPrize,
+        startsIn: t.startsIn,
+        status: t.status,
+        slotsFilled: t.slotsFilled,
+        maxSlots: t.maxSlots,
+        organizerName: t.organizerName,
+      }));
+    }
+    if (wDoc?.defaultEntry) {
+      defaultEntry = wDoc.defaultEntry;
+    }
+  }
+
   return NextResponse.json({
     tournament: {
       id: "ff-bermuda-night-01",
@@ -51,8 +94,8 @@ export async function GET() {
       timeLabel: "9:00 PM IST",
       maxSlots: 12,
     },
-    customTournaments: storeMeta.customTournaments || [],
-    defaultEntry: storeMeta.defaultEntry || { hostUpi: "", hostQr: "" },
+    customTournaments,
+    defaultEntry,
     squads: enrichedSquads,
     standings,
     instaSlotText,
@@ -65,20 +108,46 @@ export async function POST(req: NextRequest) {
     const { action } = body as { action?: string };
 
     if (action === "register_squad") {
-      const { squadName, captainUid, captainPhone, captainQr, entryUtr } = body as {
+      const { squadName, captainUid, captainPhone, captainQr, entryUtr, maxSlots } = body as {
         squadName?: string;
         captainUid?: string;
         captainPhone?: string;
         captainQr?: string;
         entryUtr?: string;
+        maxSlots?: number;
       };
       if (!squadName || !captainUid) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
+      const existing = await dbListSquads();
+      const capLimit = Number(maxSlots) || 12;
+      if (existing.length >= capLimit) {
+        return NextResponse.json(
+          { error: `Match Full! Saari ${capLimit} slots book ho chuki hain.` },
+          { status: 400 }
+        );
+      }
+      if (existing.some((s) => s.captainUid.trim() === captainUid.trim())) {
+        return NextResponse.json(
+          { error: "Yeh Leader Free Fire UID pehle se registered hai." },
+          { status: 400 }
+        );
+      }
+      const cleanUtr = entryUtr?.trim() || "";
+      if (
+        cleanUtr &&
+        existing.some((s) => (s.entryUtr || "").trim().toLowerCase() === cleanUtr.toLowerCase())
+      ) {
+        return NextResponse.json(
+          { error: "Yeh UPI Transaction ID / UTR pehle hi use ho chuka hai." },
+          { status: 400 }
+        );
+      }
+
       const newSquad = await dbRegisterSquad(squadName, captainUid, {
         captainPhone,
         captainQr,
-        entryUtr,
+        entryUtr: cleanUtr,
       });
       const storeRef = scrimStore as unknown as {
         squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
@@ -87,9 +156,36 @@ export async function POST(req: NextRequest) {
       storeRef.squadContacts[newSquad.id] = {
         phone: captainPhone?.trim() || "",
         qr: captainQr || "",
-        utr: entryUtr?.trim() || "",
+        utr: cleanUtr,
       };
       return NextResponse.json({ ok: true, squad: newSquad });
+    }
+
+    if (action === "set_squad_status") {
+      const { squadId, checkedIn } = body as { squadId?: string; checkedIn?: boolean };
+      if (!squadId || typeof checkedIn !== "boolean") {
+        return NextResponse.json({ error: "Invalid squad status request." }, { status: 400 });
+      }
+      const isMongo = await connectMongoDB();
+      if (isMongo) {
+        await SquadModel.updateOne({ squadId }, { $set: { checkedIn } });
+        if (!checkedIn) {
+          await VaultModel.updateMany(
+            {},
+            { $pull: { authorizedSquadIds: squadId }, $addToSet: { revokedSquadIds: squadId } }
+          );
+        }
+      } else {
+        scrimStore.squads = scrimStore.squads.map((s) =>
+          s.id === squadId ? { ...s, checkedIn } : s
+        );
+        if (!checkedIn) {
+          scrimStore.vault.authorizedSquadIds = scrimStore.vault.authorizedSquadIds.filter(
+            (id) => id !== squadId
+          );
+        }
+      }
+      return NextResponse.json({ ok: true });
     }
 
     if (action === "create_tournament") {
@@ -159,10 +255,10 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         mode: mode || "4v4 Squad",
         map: "Bermuda",
-        entry: entryFee?.trim() || "Free Entry",
+        entry: entryFee?.trim() || "₹40",
         hostUpi: hostUpi?.trim() || "",
         hostQr: hostQr || "",
-        prize: prize?.trim() || "₹0",
+        prize: prize?.trim() || "₹80",
         totalMatches: Number(totalMatches) || 1,
         firstPrize: firstPrize?.trim() || "₹0",
         secondPrize: secondPrize?.trim() || "₹0",
@@ -174,6 +270,37 @@ export async function POST(req: NextRequest) {
         organizerName: organizerName || "Organizer",
       };
       storeRef.customTournaments.unshift(created);
+
+      const isMongo = await connectMongoDB();
+      if (isMongo) {
+        await CustomTournamentModel.create({
+          tournamentId: created.id,
+          title: created.title,
+          mode: created.mode,
+          map: created.map,
+          entry: created.entry,
+          hostUpi: created.hostUpi,
+          hostQr: created.hostQr,
+          prize: created.prize,
+          totalMatches: created.totalMatches,
+          firstPrize: created.firstPrize,
+          secondPrize: created.secondPrize,
+          thirdPrize: created.thirdPrize,
+          startsIn: created.startsIn,
+          status: created.status,
+          slotsFilled: created.slotsFilled,
+          maxSlots: created.maxSlots,
+          organizerName: created.organizerName,
+        });
+        if (storeRef.defaultEntry) {
+          await WinnerStateModel.findOneAndUpdate(
+            { key: "current" },
+            { $set: { defaultEntry: storeRef.defaultEntry } },
+            { upsert: true }
+          );
+        }
+      }
+
       await dbAddAuditLog({
         id: `log_${Date.now()}`,
         actorId: organizerName || "organizer",
@@ -195,6 +322,10 @@ export async function POST(req: NextRequest) {
           (t) => t.id !== tournamentId
         );
       }
+      const isMongo = await connectMongoDB();
+      if (isMongo && tournamentId) {
+        await CustomTournamentModel.deleteOne({ tournamentId });
+      }
       return NextResponse.json({ ok: true });
     }
 
@@ -215,7 +346,10 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });
-  } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Invalid request." },
+      { status: 400 }
+    );
   }
 }

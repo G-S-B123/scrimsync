@@ -223,6 +223,8 @@ export default function ScrimSyncApp() {
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [joiningEvent, setJoiningEvent] = useState<(typeof FEATURED_EVENTS)[number] | null>(null);
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
+  const [isJoiningSubmitting, setIsJoiningSubmitting] = useState(false);
+  const [joinError, setJoinError] = useState("");
 
   // Auth State (Clean empty inputs, persisted in localStorage)
   const [authChecked, setAuthChecked] = useState(false);
@@ -909,30 +911,42 @@ export default function ScrimSyncApp() {
 
   async function handleRegisterSquad(e: React.FormEvent) {
     e.preventDefault();
-    if (!newSquadName.trim() || !newSquadUid.trim()) return;
-    const res = await fetch("/api/tournaments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "register_squad",
-        squadName: newSquadName,
-        captainUid: newSquadUid,
-        captainPhone: newSquadPhone,
-        captainQr: newSquadQr,
-        entryUtr,
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setNewSquadName("");
-      setNewSquadUid("");
-      setNewSquadPhone("");
-      setNewSquadQr("");
-      setEntryUtr("");
-      if (joiningEvent && data.squad) {
-        setJoinSuccessSlot({ slotNumber: data.squad.slotNumber, name: data.squad.name });
+    if (!newSquadName.trim() || !newSquadUid.trim() || isJoiningSubmitting) return;
+    setJoinError("");
+    setIsJoiningSubmitting(true);
+    try {
+      const res = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register_squad",
+          squadName: newSquadName,
+          captainUid: newSquadUid,
+          captainPhone: newSquadPhone,
+          captainQr: newSquadQr,
+          entryUtr,
+          maxSlots: joiningEvent?.maxSlots || 12,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setNewSquadName("");
+        setNewSquadUid("");
+        setNewSquadPhone("");
+        setNewSquadQr("");
+        setEntryUtr("");
+        if (joiningEvent && data.squad) {
+          setJoinSuccessSlot({ slotNumber: data.squad.slotNumber, name: data.squad.name });
+        }
+        await loadData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setJoinError(errData.error || "Slot register nahi ho paya. Dobara check karein.");
       }
-      await loadData();
+    } catch {
+      setJoinError("Network error. Dobara try karein.");
+    } finally {
+      setIsJoiningSubmitting(false);
     }
   }
 
@@ -948,6 +962,7 @@ export default function ScrimSyncApp() {
 
   function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
     setJoinSuccessSlot(null);
+    setJoinError("");
     if (user?.freeFireUid && !newSquadUid) {
       setNewSquadUid(user.freeFireUid);
     }
@@ -1808,10 +1823,15 @@ export default function ScrimSyncApp() {
 
                 <div className="flex items-center gap-2.5 pt-1">
                   <button
+                    disabled={squads.length >= FEATURED_EVENTS[0].maxSlots}
                     onClick={() => openJoinModal(FEATURED_EVENTS[0])}
-                    className="flex-1 clip-esports-btn bg-gradient-to-r from-[#00f0ff] via-cyan-300 to-[#00f0ff] hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)] transition"
+                    className={`flex-1 clip-esports-btn py-3.5 text-xs font-black uppercase tracking-wider transition ${
+                      squads.length >= FEATURED_EVENTS[0].maxSlots
+                        ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
+                        : "bg-gradient-to-r from-[#00f0ff] via-cyan-300 to-[#00f0ff] hover:brightness-105 active:scale-[0.98] text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)]"
+                    }`}
                   >
-                    Join Custom →
+                    {squads.length >= FEATURED_EVENTS[0].maxSlots ? "Match Full 🔒" : "Join Custom →"}
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
@@ -1931,10 +1951,15 @@ export default function ScrimSyncApp() {
                       </div>
 
                       <button
+                        disabled={filled >= ev.maxSlots}
                         onClick={() => openJoinModal(ev)}
-                        className="w-full clip-esports-btn bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] py-3 text-xs font-black uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)] transition"
+                        className={`w-full clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition ${
+                          filled >= ev.maxSlots
+                            ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
+                            : "bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+                        }`}
                       >
-                        Join Match →
+                        {filled >= ev.maxSlots ? "Match Full 🔒" : "Join Match →"}
                       </button>
                     </div>
                   </div>
@@ -2421,14 +2446,23 @@ export default function ScrimSyncApp() {
                     </div>
                   )}
 
+                {joinError && (
+                  <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-300">
+                    {joinError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:brightness-105 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+                  disabled={isJoiningSubmitting}
+                  className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:brightness-105 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-black py-3 text-xs shadow-lg transition"
                 >
-                  {joiningEvent.entry.toLowerCase().includes("free") ||
-                  joiningEvent.entry === "₹0"
-                    ? "Confirm Free Entry Slot"
-                    : `Confirm Entry (${joiningEvent.entry})`}
+                  {isJoiningSubmitting
+                    ? "Confirming Slot..."
+                    : joiningEvent.entry.toLowerCase().includes("free") ||
+                        joiningEvent.entry === "₹0"
+                      ? "Confirm Free Entry Slot"
+                      : `Confirm Entry (${joiningEvent.entry})`}
                 </button>
               </form>
             )}

@@ -131,6 +131,12 @@ export async function dbRegisterSquad(
 ): Promise<SquadRecord & { captainPhone?: string; captainQr?: string; entryUtr?: string }> {
   const isMongo = await connectMongoDB();
   if (!isMongo) {
+    const dupUid = scrimStore.squads.some(
+      (s) => s.captainUid.trim() === captainUid.trim()
+    );
+    if (dupUid) {
+      throw new Error("Yeh Leader UID pehle se is match mein registered hai.");
+    }
     const nextSlot = scrimStore.squads.length + 1;
     const newSquad: SquadRecord = {
       id: `sq-${Date.now()}`,

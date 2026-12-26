@@ -130,6 +130,9 @@ export default function OrganizerDashboard() {
   const [newSecondPrize, setNewSecondPrize] = useState("₹0");
   const [newThirdPrize, setNewThirdPrize] = useState("₹0");
   const [launchMsg, setLaunchMsg] = useState("");
+  const [isLaunching, setIsLaunching] = useState(false);
+  const [isAnnouncing, setIsAnnouncing] = useState(false);
+  const [updatingSquadId, setUpdatingSquadId] = useState<string | null>(null);
   const [liveTournaments, setLiveTournaments] = useState<
     Array<{ id: string; title: string; mode: string; startsIn: string; maxSlots: number }>
   >([]);
@@ -309,34 +312,42 @@ export default function OrganizerDashboard() {
 
   async function handleCreateTournament(e: React.FormEvent) {
     e.preventDefault();
+    if (isLaunching) return;
     setLaunchMsg("");
-    const res = await fetch("/api/tournaments", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "create_tournament",
-        title: newTitle,
-        mode: newMode,
-        timeLabel: newTime,
-        maxSlots: newMaxSlots,
-        totalMatches: newTotalMatches,
-        entryFee: newEntryFee,
-        hostUpi: newHostUpi,
-        hostQr: newHostQr,
-        prize: newPrize,
-        firstPrize: newFirstPrize,
-        secondPrize: newSecondPrize,
-        thirdPrize: newThirdPrize,
-        organizerName: orgName,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setNewTitle("");
-      setLaunchMsg("✓ Tournament Live ho gaya! Ab players Home screen par join kar sakte hain.");
-      await loadOrganizerData();
-    } else {
-      setLaunchMsg(data.error || "Could not create tournament.");
+    setIsLaunching(true);
+    try {
+      const res = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create_tournament",
+          title: newTitle,
+          mode: newMode,
+          timeLabel: newTime,
+          maxSlots: newMaxSlots,
+          totalMatches: newTotalMatches,
+          entryFee: newEntryFee,
+          hostUpi: newHostUpi,
+          hostQr: newHostQr,
+          prize: newPrize,
+          firstPrize: newFirstPrize,
+          secondPrize: newSecondPrize,
+          thirdPrize: newThirdPrize,
+          organizerName: orgName,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setNewTitle("");
+        setLaunchMsg("✓ Tournament Live ho gaya! Ab players Home screen par join kar sakte hain.");
+        await loadOrganizerData();
+      } else {
+        setLaunchMsg(data.error || "Could not create tournament.");
+      }
+    } catch {
+      setLaunchMsg("Network error while launching tournament.");
+    } finally {
+      setIsLaunching(false);
     }
   }
 
@@ -351,27 +362,52 @@ export default function OrganizerDashboard() {
     }
   }
 
+  async function handleSetSquadStatus(squadId: string, checkedIn: boolean) {
+    if (updatingSquadId) return;
+    setUpdatingSquadId(squadId);
+    try {
+      const res = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "set_squad_status", squadId, checkedIn }),
+      });
+      if (res.ok) {
+        await loadOrganizerData();
+      }
+    } finally {
+      setUpdatingSquadId(null);
+    }
+  }
+
   async function handleAnnounceWinners(e: React.FormEvent) {
     e.preventDefault();
+    if (isAnnouncing) return;
     setWinnerMsg("");
-    const res = await fetch("/api/winners", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "announce",
-        tournamentTitle: liveTournaments[0]?.title || tournamentTitle,
-        first: { squadName: winner1, prize: winner1Prize },
-        second: { squadName: winner2, prize: winner2Prize },
-        third: { squadName: winner3, prize: winner3Prize },
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      if (data.claimKeys) setClaimKeys(data.claimKeys);
-      setWinnerMsg("🏆 Winners announce ho gaye! Neeche 1st, 2nd, 3rd ke Secret Keys unke Leaders ko bhej dein.");
-      await loadOrganizerData();
-    } else {
-      setWinnerMsg(data.error || "Failed to announce winners.");
+    setIsAnnouncing(true);
+    try {
+      const res = await fetch("/api/winners", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "announce",
+          tournamentTitle: liveTournaments[0]?.title || tournamentTitle,
+          first: { squadName: winner1, prize: winner1Prize },
+          second: { squadName: winner2, prize: winner2Prize },
+          third: { squadName: winner3, prize: winner3Prize },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (data.claimKeys) setClaimKeys(data.claimKeys);
+        setWinnerMsg("🏆 Winners announce ho gaye! Neeche 1st, 2nd, 3rd ke Secret Keys unke Leaders ko bhej dein.");
+        await loadOrganizerData();
+      } else {
+        setWinnerMsg(data.error || "Failed to announce winners.");
+      }
+    } catch {
+      setWinnerMsg("Network error while announcing winners.");
+    } finally {
+      setIsAnnouncing(false);
     }
   }
 
@@ -947,9 +983,10 @@ export default function OrganizerDashboard() {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+              disabled={isLaunching}
+              className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-black py-3 text-xs shadow-lg transition"
             >
-              Launch Tournament Live
+              {isLaunching ? "Launching Match..." : "Launch Tournament Live"}
             </button>
           </form>
 
@@ -1037,6 +1074,35 @@ export default function OrganizerDashboard() {
                         className="h-28 w-28 object-contain rounded-xl bg-white p-1"
                       />
                     )}
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/10">
+                      <span
+                        className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                          sq.checkedIn
+                            ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                            : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
+                        }`}
+                      >
+                        {sq.checkedIn ? "Approved ✓" : "Rejected ✕"}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={updatingSquadId === sq.id || sq.checkedIn}
+                          onClick={() => handleSetSquadStatus(sq.id, true)}
+                          className="rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 border border-emerald-500/30 px-2 py-1 text-[10px] font-bold text-emerald-300 transition"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingSquadId === sq.id || !sq.checkedIn}
+                          onClick={() => handleSetSquadStatus(sq.id, false)}
+                          className="rounded-lg bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 border border-rose-500/30 px-2 py-1 text-[10px] font-bold text-rose-300 transition"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1284,9 +1350,10 @@ export default function OrganizerDashboard() {
 
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+                disabled={isAnnouncing}
+                className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-black py-3 text-xs shadow-lg transition"
               >
-                Announce Winners Live 🏆
+                {isAnnouncing ? "Announcing Winners..." : "Announce Winners Live 🏆"}
               </button>
 
               {claimKeys && (

@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { WinnerStateModel } from "@/lib/models";
+import { connectMongoDB } from "@/lib/mongodb";
 import { scrimStore } from "@/lib/store";
 
 export interface WinnerSlot {
@@ -32,7 +34,7 @@ function makeKey(prefix: string): string {
   return `${prefix}-${crypto.randomInt(1000, 9999)}`;
 }
 
-function getWinnersState() {
+async function loadWinnersState() {
   const s = scrimStore as unknown as {
     winnerAnnouncement?: WinnerAnnouncement | null;
     prizeClaims?: PrizeClaim[];
@@ -41,6 +43,16 @@ function getWinnersState() {
   if (s.winnerAnnouncement === undefined) s.winnerAnnouncement = null;
   if (!s.prizeClaims) s.prizeClaims = [];
   if (s.claimKeys === undefined) s.claimKeys = null;
+
+  const isMongo = await connectMongoDB();
+  if (isMongo) {
+    const doc = await WinnerStateModel.findOne({ key: "current" }).lean();
+    if (doc) {
+      s.winnerAnnouncement = (doc.announcement as WinnerAnnouncement) || null;
+      s.claimKeys = (doc.claimKeys as ClaimKeys) || null;
+      s.prizeClaims = (doc.prizeClaims as PrizeClaim[]) || [];
+    }
+  }
   return s as {
     winnerAnnouncement: WinnerAnnouncement | null;
     prizeClaims: PrizeClaim[];
@@ -48,8 +60,29 @@ function getWinnersState() {
   };
 }
 
+async function saveWinnersState(state: {
+  winnerAnnouncement: WinnerAnnouncement | null;
+  prizeClaims: PrizeClaim[];
+  claimKeys: ClaimKeys | null;
+}) {
+  const isMongo = await connectMongoDB();
+  if (isMongo) {
+    await WinnerStateModel.findOneAndUpdate(
+      { key: "current" },
+      {
+        $set: {
+          announcement: state.winnerAnnouncement,
+          claimKeys: state.claimKeys,
+          prizeClaims: state.prizeClaims,
+        },
+      },
+      { upsert: true }
+    );
+  }
+}
+
 export async function GET(req: NextRequest) {
-  const state = getWinnersState();
+  const state = await loadWinnersState();
   const isOrganizer = req.nextUrl.searchParams.get("organizer") === "1";
   return NextResponse.json({
     announcement: state.winnerAnnouncement,
@@ -62,7 +95,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { action } = body as { action?: string };
-    const state = getWinnersState();
+    const state = await loadWinnersState();
 
     if (action === "announce") {
       const { tournamentTitle, first, second, third } = body as {
@@ -96,6 +129,7 @@ export async function POST(req: NextRequest) {
         "3rd": makeKey("WIN3"),
       };
       state.prizeClaims = [];
+      await saveWinnersState(state);
       return NextResponse.json({
         ok: true,
         announcement: state.winnerAnnouncement,
@@ -168,6 +202,7 @@ export async function POST(req: NextRequest) {
         ...state.prizeClaims.filter((c) => c.rank !== rank),
         claim,
       ];
+      await saveWinnersState(state);
       return NextResponse.json({ ok: true, claim, claims: state.prizeClaims });
     }
 
@@ -178,6 +213,7 @@ export async function POST(req: NextRequest) {
           ? { ...c, status: "PAID", utr: utr?.trim() || `UPI_${Date.now().toString().slice(-6)}` }
           : c
       );
+      await saveWinnersState(state);
       return NextResponse.json({ ok: true, claims: state.prizeClaims });
     }
 
