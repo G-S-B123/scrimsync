@@ -1637,10 +1637,10 @@ export default function ScrimSyncApp() {
   const winnerClaimPanel = (
     <div className="space-y-4">
       {winnerAnnouncement && (
-        <div className="rounded-3xl border border-[#ff4655]/40 bg-gradient-to-br from-[#1e1628] to-[#161b22] p-5 space-y-4">
+        <div className="hud-card p-5 space-y-4 border-t-2 border-[#facc15]/60">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="rounded-full bg-[#00f0ff]/15 border border-[#ff4655]/40 px-3 py-0.5 text-[10px] font-black text-[#00f0ff] uppercase">
+              <span className="-skew-x-12 inline-block bg-[#facc15]/15 border border-[#facc15]/45 px-3 py-0.5 text-[10px] font-black text-[#facc15] uppercase tracking-wider">
                 🏆 Winners Announced
               </span>
               <h2 className="text-base font-extrabold text-white mt-1.5">
@@ -1663,9 +1663,9 @@ export default function ScrimSyncApp() {
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             {(
               [
-                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#ff4655]/45" },
-                { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-purple-500/35" },
-                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-cyan-400/20" },
+                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" },
+                { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-[#00f0ff]/40", prizeColor: "text-[#00f0ff]" },
+                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-[#ff4655]/35", prizeColor: "text-rose-300" },
               ]
             ).map((item) => {
               const isSelected = showClaimBox && claimRank === item.r;
@@ -1686,13 +1686,13 @@ export default function ScrimSyncApp() {
                       : `${item.border} hover:border-[#ff4655]/60`
                   }`}
                 >
-                  <span className="text-[10px] font-black text-[#00f0ff] block">
+                  <span className={`text-[10px] font-black block ${item.prizeColor}`}>
                     {item.badge}
                   </span>
                   <span className="font-bold text-white block truncate">
                     {item.slot.squadName}
                   </span>
-                  <span className="text-[11px] font-black text-[#00f0ff] block">
+                  <span className={`text-[11px] font-black block font-mono-tabular ${item.prizeColor}`}>
                     {item.slot.prize}
                   </span>
                   <span className="inline-block rounded-full bg-[#ff4655]/30 px-2 py-0.5 text-[9px] font-bold text-slate-100">
@@ -2082,12 +2082,12 @@ export default function ScrimSyncApp() {
                 return (
                   <div
                     key={ev.id}
-                    className="relative rounded-2xl border border-white/10 ring-1 ring-cyan-400/20 bg-gradient-to-b from-[#1a202c] to-[#0f141d] overflow-hidden flex flex-col justify-between shadow-2xl shadow-black/70 transition hover:border-[#ff4655]/50"
+                    className="hud-card relative overflow-hidden flex flex-col justify-between transition"
                   >
-                    <div className="h-1 w-full bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655]" />
+                    <div className="h-1 w-full bg-gradient-to-r from-[#00f0ff] via-[#facc15] to-[#ff4655]" />
                     {/* Visual Card Header */}
-                    <div className="relative h-16 bg-gradient-to-r from-purple-900/40 via-[#151026] to-[#0f0c1b] border-b border-white/10 px-4 flex items-center justify-between gap-2">
-                      <span className="clip-esports-btn bg-black/65 border border-[#ff4655]/35 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#00f0ff]">
+                    <div className="relative h-14 bg-gradient-to-r from-[#121826] via-[#171225] to-[#1a111a] border-b border-white/10 px-4 flex items-center justify-between gap-2">
+                      <span className="-skew-x-12 bg-black/75 border border-[#00f0ff]/40 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#00f0ff]">
                         {ev.map} • {ev.mode}
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -2120,21 +2120,21 @@ export default function ScrimSyncApp() {
                             <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Matches</span>
                             <span className="text-[11px] font-black text-white">{ev.totalMatches || 1}</span>
                           </div>
-                          <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
+                          <div className="rounded-xl bg-[#0b0e14] border border-[#facc15]/30 py-1.5 px-1">
                             <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Prize</span>
-                            <span className="text-[11px] font-black text-emerald-300">{ev.prize}</span>
+                            <span className="text-[11px] font-black text-[#facc15] font-mono-tabular">{ev.prize}</span>
                           </div>
                         </div>
                         {(ev.firstPrize || ev.secondPrize || ev.thirdPrize) && (
-                          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold">
-                            <span className="rounded-lg bg-[#00f0ff]/15 border border-[#ff4655]/35 px-2 py-1 text-[#00f0ff] text-center">
-                              1st: {ev.firstPrize || "₹0"}
+                          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold font-mono-tabular">
+                            <span className="rounded-lg bg-[#facc15]/15 border border-[#facc15]/40 px-2 py-1 text-[#facc15] text-center">
+                              🥇 {ev.firstPrize || "₹0"}
                             </span>
-                            <span className="rounded-lg bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-slate-300 text-center">
-                              2nd: {ev.secondPrize || "₹0"}
+                            <span className="rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 px-2 py-1 text-[#00f0ff] text-center">
+                              🥈 {ev.secondPrize || "₹0"}
                             </span>
-                            <span className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-slate-300/80 text-center">
-                              3rd: {ev.thirdPrize || "₹0"}
+                            <span className="rounded-lg bg-white/5 border border-white/15 px-2 py-1 text-slate-300 text-center">
+                              🥉 {ev.thirdPrize || "₹0"}
                             </span>
                           </div>
                         )}
@@ -2403,30 +2403,68 @@ export default function ScrimSyncApp() {
         )}
       </main>
 
-      {/* Always-Visible Mobile-Style Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-cyan-400/25 bg-[#111722]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.6)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-md px-3 py-2 grid grid-cols-4 gap-1">
+      {/* Always-Visible Tactical HUD Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-[#00f0ff]/30 bg-[#0b0e14]/95 backdrop-blur-xl shadow-[0_-10px_30px_rgba(0,0,0,0.75)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto max-w-md px-3 py-1.5 grid grid-cols-4 gap-1.5">
           {(
             [
-              { key: "home", label: "Home", icon: <Home className="h-4 w-4" /> },
-              { key: "squads", label: "Custom", icon: <Swords className="h-4 w-4" /> },
-              { key: "vault", label: "Room ID", icon: <Lock className="h-4 w-4" /> },
-              { key: "standings", label: "Points", icon: <Trophy className="h-4 w-4" /> },
+              {
+                key: "home",
+                label: "Home",
+                icon: (
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3V10.5z" />
+                  </svg>
+                ),
+              },
+              {
+                key: "squads",
+                label: "Custom",
+                icon: (
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M4 20l6-6M20 4l-9 9M15 4h5v5M4 4l6 6M10 14l-6 6" />
+                  </svg>
+                ),
+              },
+              {
+                key: "vault",
+                label: "Room ID",
+                icon: (
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M5 10h14v11H5zM8 10V7a4 4 0 018 0v3M12 14v3" />
+                  </svg>
+                ),
+              },
+              {
+                key: "standings",
+                label: "Points",
+                icon: (
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <path d="M6 4h12v5a6 6 0 01-12 0V4zM9 20h6M12 15v5M4 5h2v3H4zM18 5h2v3h-2z" />
+                  </svg>
+                ),
+              },
             ] as { key: NavKey; label: string; icon: React.ReactNode }[]
-          ).map((item) => (
-            <button
-              key={item.key}
-              onClick={() => setActiveNav(item.key)}
-              className={`py-2 rounded-2xl text-[11px] font-bold transition flex flex-col items-center gap-1 ${
-                activeNav === item.key
-                  ? "bg-[#ff4655] text-white shadow-md shadow-[#ff4655]/30"
-                  : "text-slate-300/60 hover:text-white"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
-          ))}
+          ).map((item) => {
+            const isActive = activeNav === item.key;
+            return (
+              <button
+                key={item.key}
+                onClick={() => setActiveNav(item.key)}
+                className={`relative py-2 clip-esports-btn text-[10px] font-esports font-bold uppercase tracking-wider transition flex flex-col items-center gap-1 ${
+                  isActive
+                    ? "bg-gradient-to-b from-[#ff4655] to-rose-700 text-white shadow-[0_0_16px_rgba(255,70,85,0.45)]"
+                    : "text-slate-400 hover:text-[#00f0ff]"
+                }`}
+              >
+                {isActive && (
+                  <span className="absolute top-0 inset-x-3 h-0.5 bg-[#00f0ff] shadow-[0_0_8px_#00f0ff]" />
+                )}
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
 

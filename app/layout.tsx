@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
+import { Chakra_Petch, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -8,7 +8,13 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
 });
 
-const spaceMono = Space_Mono({
+const chakraPetch = Chakra_Petch({
+  variable: "--font-display",
+  weight: ["600", "700"],
+  subsets: ["latin"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   weight: ["400", "700"],
   subsets: ["latin"],
@@ -33,7 +39,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${spaceMono.variable} h-full antialiased dark`}
+      className={`${plusJakarta.variable} ${chakraPetch.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
     >
       <body className="min-h-full flex flex-col bg-[#09080f] text-white font-[family-name:var(--font-sans)]">
         {children}
