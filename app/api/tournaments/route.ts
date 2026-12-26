@@ -55,6 +55,8 @@ export async function POST(req: NextRequest) {
         timeLabel,
         maxSlots,
         totalMatches,
+        entryFee,
+        hostUpi,
         prize,
         firstPrize,
         secondPrize,
@@ -66,6 +68,8 @@ export async function POST(req: NextRequest) {
         timeLabel?: string;
         maxSlots?: number;
         totalMatches?: number;
+        entryFee?: string;
+        hostUpi?: string;
         prize?: string;
         firstPrize?: string;
         secondPrize?: string;
@@ -82,6 +86,7 @@ export async function POST(req: NextRequest) {
           mode: string;
           map: string;
           entry: string;
+          hostUpi?: string;
           prize: string;
           totalMatches: number;
           firstPrize: string;
@@ -100,7 +105,8 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         mode: mode || "4v4 Squad",
         map: "Bermuda",
-        entry: "Free Entry",
+        entry: entryFee?.trim() || "Free Entry",
+        hostUpi: hostUpi?.trim() || "",
         prize: prize?.trim() || "₹0",
         totalMatches: Number(totalMatches) || 1,
         firstPrize: firstPrize?.trim() || "₹0",

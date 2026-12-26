@@ -151,6 +151,7 @@ const FEATURED_EVENTS: Array<{
   slotsFilled: number;
   maxSlots: number;
   totalMatches?: number;
+  hostUpi?: string;
   firstPrize?: string;
   secondPrize?: string;
   thirdPrize?: string;
@@ -244,6 +245,7 @@ export default function ScrimSyncApp() {
   const [instaSlotText, setInstaSlotText] = useState("");
   const [newSquadName, setNewSquadName] = useState("");
   const [newSquadUid, setNewSquadUid] = useState("");
+  const [entryUtr, setEntryUtr] = useState("");
   const [copyToast, setCopyToast] = useState("");
   const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
     tournamentTitle: string;
@@ -2003,20 +2005,20 @@ export default function ScrimSyncApp() {
         </div>
       )}
 
-      {/* Join Tournament & Confirmation Modal */}
+      {/* Join Tournament & Registration Modal (With Entry Fee Section) */}
       {joiningEvent && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-900 p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#141122] p-6 space-y-4 shadow-2xl shadow-purple-950/60">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-bold text-orange-400 uppercase">
+                <span className="text-[11px] font-bold text-amber-300 uppercase">
                   {joiningEvent.map} • {joiningEvent.mode}
                 </span>
-                <h2 className="text-lg font-bold text-white">{joiningEvent.title}</h2>
+                <h2 className="text-lg font-extrabold text-white">{joiningEvent.title}</h2>
               </div>
               <button
                 onClick={() => setJoiningEvent(null)}
-                className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+                className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
               >
                 ✕
               </button>
@@ -2028,11 +2030,11 @@ export default function ScrimSyncApp() {
                   <p className="text-sm font-extrabold text-emerald-300">
                     ✓ Slot #{String(joinSuccessSlot.slotNumber).padStart(2, "0")} Confirmed!
                   </p>
-                  <p className="text-xs text-zinc-200">
+                  <p className="text-xs text-purple-100">
                     Squad <strong>{joinSuccessSlot.name}</strong> successfully register ho gayi hai.
                   </p>
-                  <p className="text-[11px] text-zinc-400">
-                    Room ID aur Password match se 10 min pehle Room Vault mein unlock hoga.
+                  <p className="text-[11px] text-purple-200/70">
+                    Room ID aur Password match se 10 min pehle Room ID tab mein unlock hoga.
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -2041,16 +2043,16 @@ export default function ScrimSyncApp() {
                       setJoiningEvent(null);
                       setActiveNav("vault");
                     }}
-                    className="flex-1 rounded-xl bg-orange-500 hover:bg-orange-400 py-2.5 text-xs font-extrabold text-zinc-950"
+                    className="flex-1 rounded-2xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
                   >
-                    Open Room Vault
+                    Open Room ID
                   </button>
                   <button
                     onClick={() => {
                       setJoiningEvent(null);
                       setActiveNav("squads");
                     }}
-                    className="rounded-xl bg-zinc-800 hover:bg-zinc-700 px-4 py-2.5 text-xs font-bold text-zinc-200"
+                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 px-4 py-2.5 text-xs font-bold text-purple-200"
                   >
                     View Slot List
                   </button>
@@ -2058,18 +2060,25 @@ export default function ScrimSyncApp() {
               </div>
             ) : (
               <form onSubmit={handleRegisterSquad} className="space-y-3">
+                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/30 p-3.5 flex items-center justify-between text-xs">
+                  <span className="text-purple-200/80 font-bold">Entry Fee</span>
+                  <span className="font-black text-amber-300 text-sm">
+                    {joiningEvent.entry}
+                  </span>
+                </div>
+
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">Your Squad / Player Name</label>
+                  <label className="text-xs text-purple-200/75 block mb-1">Your Squad / Player Name</label>
                   <input
                     required
                     value={newSquadName}
                     onChange={(e) => setNewSquadName(e.target.value)}
                     placeholder="e.g. UK02 BLOODY"
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm"
+                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400 block mb-1">
+                  <label className="text-xs text-purple-200/75 block mb-1">
                     Team Leader Free Fire UID (Only Leader)
                   </label>
                   <input
@@ -2077,14 +2086,39 @@ export default function ScrimSyncApp() {
                     value={newSquadUid}
                     onChange={(e) => setNewSquadUid(e.target.value)}
                     placeholder="e.g. 7788994455"
-                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm font-mono"
+                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                   />
                 </div>
+
+                {!joiningEvent.entry.toLowerCase().includes("free") &&
+                  joiningEvent.entry !== "₹0" && (
+                    <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-3.5 space-y-2">
+                      <p className="text-xs font-extrabold text-amber-300">
+                        Entry Fee Payment ({joiningEvent.entry})
+                      </p>
+                      {joiningEvent.hostUpi && (
+                        <p className="text-[11px] font-mono-tabular text-purple-100 bg-[#141122] rounded-xl px-3 py-2">
+                          Pay to UPI: <strong>{joiningEvent.hostUpi}</strong>
+                        </p>
+                      )}
+                      <input
+                        required
+                        value={entryUtr}
+                        onChange={(e) => setEntryUtr(e.target.value)}
+                        placeholder="Enter UPI Transaction ID / UTR"
+                        className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                      />
+                    </div>
+                  )}
+
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-orange-500 hover:bg-orange-400 text-zinc-950 font-extrabold py-2.5 text-sm"
+                  className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black py-3 text-xs shadow-lg transition"
                 >
-                  Confirm Free Entry Slot
+                  {joiningEvent.entry.toLowerCase().includes("free") ||
+                  joiningEvent.entry === "₹0"
+                    ? "Confirm Free Entry Slot"
+                    : `Confirm Entry (${joiningEvent.entry})`}
                 </button>
               </form>
             )}

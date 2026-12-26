@@ -89,6 +89,8 @@ export default function OrganizerDashboard() {
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
   const [newMaxSlots, setNewMaxSlots] = useState(12);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
+  const [newEntryFee, setNewEntryFee] = useState("Free Entry");
+  const [newHostUpi, setNewHostUpi] = useState("");
   const [newPrize, setNewPrize] = useState("₹0");
   const [newFirstPrize, setNewFirstPrize] = useState("₹0");
   const [newSecondPrize, setNewSecondPrize] = useState("₹0");
@@ -249,6 +251,8 @@ export default function OrganizerDashboard() {
         timeLabel: newTime,
         maxSlots: newMaxSlots,
         totalMatches: newTotalMatches,
+        entryFee: newEntryFee,
+        hostUpi: newHostUpi,
         prize: newPrize,
         firstPrize: newFirstPrize,
         secondPrize: newSecondPrize,
@@ -733,6 +737,27 @@ export default function OrganizerDashboard() {
                   <option value={24}>24 Slots</option>
                   <option value={48}>48 Slots</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="grid gap-3 grid-cols-2">
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Entry Fee (₹)</label>
+                <input
+                  value={newEntryFee}
+                  onChange={(e) => setNewEntryFee(e.target.value)}
+                  placeholder="e.g. ₹50 ya Free Entry"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-purple-200/70 block mb-1">Entry UPI ID (Optional)</label>
+                <input
+                  value={newHostUpi}
+                  onChange={(e) => setNewHostUpi(e.target.value)}
+                  placeholder="e.g. host@okicici"
+                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                />
               </div>
             </div>
 
