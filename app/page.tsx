@@ -245,6 +245,8 @@ export default function ScrimSyncApp() {
   const [instaSlotText, setInstaSlotText] = useState("");
   const [newSquadName, setNewSquadName] = useState("");
   const [newSquadUid, setNewSquadUid] = useState("");
+  const [newSquadPhone, setNewSquadPhone] = useState("");
+  const [newSquadQr, setNewSquadQr] = useState("");
   const [entryUtr, setEntryUtr] = useState("");
   const [copyToast, setCopyToast] = useState("");
   const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
@@ -892,17 +894,33 @@ export default function ScrimSyncApp() {
         action: "register_squad",
         squadName: newSquadName,
         captainUid: newSquadUid,
+        captainPhone: newSquadPhone,
+        captainQr: newSquadQr,
+        entryUtr,
       }),
     });
     if (res.ok) {
       const data = await res.json();
       setNewSquadName("");
       setNewSquadUid("");
+      setNewSquadPhone("");
+      setNewSquadQr("");
+      setEntryUtr("");
       if (joiningEvent && data.squad) {
         setJoinSuccessSlot({ slotNumber: data.squad.slotNumber, name: data.squad.name });
       }
       await loadData();
     }
+  }
+
+  function handleRegQrFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setNewSquadQr(reader.result);
+    };
+    reader.readAsDataURL(file);
   }
 
   function openJoinModal(ev: (typeof FEATURED_EVENTS)[number]) {
@@ -2102,7 +2120,7 @@ export default function ScrimSyncApp() {
       {/* Join Tournament & Registration Modal (With Entry Fee Section) */}
       {joiningEvent && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#141122] p-6 space-y-4 shadow-2xl shadow-purple-950/60">
+          <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#141122] p-6 space-y-4 shadow-2xl shadow-purple-950/60 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-bold text-amber-300 uppercase">
@@ -2182,6 +2200,42 @@ export default function ScrimSyncApp() {
                     placeholder="e.g. 7788994455"
                     className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                   />
+                </div>
+                <div>
+                  <label className="text-xs text-purple-200/75 block mb-1">
+                    Leader Phone / WhatsApp Number
+                  </label>
+                  <input
+                    required
+                    type="tel"
+                    value={newSquadPhone}
+                    onChange={(e) => setNewSquadPhone(e.target.value)}
+                    placeholder="10-digit mobile number"
+                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-purple-200/75 block mb-1">
+                    Leader Prize QR Code (Jeetne par payment ke liye)
+                  </label>
+                  <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
+                    <span className="text-xs font-bold text-purple-200 block">
+                      {newSquadQr ? "✓ QR Selected (Tap to change)" : "Tap to upload your QR Picture"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleRegQrFile}
+                      className="hidden"
+                    />
+                  </label>
+                  {newSquadQr && (
+                    <img
+                      src={newSquadQr}
+                      alt="Leader QR"
+                      className="mt-2 mx-auto h-24 w-24 object-contain rounded-xl bg-white p-1"
+                    />
+                  )}
                 </div>
 
                 {!joiningEvent.entry.toLowerCase().includes("free") &&

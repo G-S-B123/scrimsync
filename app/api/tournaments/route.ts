@@ -5,6 +5,16 @@ import { scrimStore } from "@/lib/store";
 
 export async function GET() {
   const squads = await dbListSquads();
+  const contacts =
+    (scrimStore as unknown as {
+      squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
+    }).squadContacts || {};
+  const enrichedSquads = squads.map((s) => ({
+    ...s,
+    captainPhone: contacts[s.id]?.phone || "",
+    captainQr: contacts[s.id]?.qr || "",
+    entryUtr: contacts[s.id]?.utr || "",
+  }));
   const standings = calculateStandings(scrimStore.results);
   const instaSlotText = formatInstaSlotList(
     "SCRIMSYNC NIGHT SERIES #14",
@@ -28,7 +38,7 @@ export async function GET() {
     },
     customTournaments:
       (scrimStore as unknown as { customTournaments?: unknown[] }).customTournaments || [],
-    squads,
+    squads: enrichedSquads,
     standings,
     instaSlotText,
   });
@@ -40,11 +50,26 @@ export async function POST(req: NextRequest) {
     const { action } = body as { action?: string };
 
     if (action === "register_squad") {
-      const { squadName, captainUid } = body as { squadName?: string; captainUid?: string };
+      const { squadName, captainUid, captainPhone, captainQr, entryUtr } = body as {
+        squadName?: string;
+        captainUid?: string;
+        captainPhone?: string;
+        captainQr?: string;
+        entryUtr?: string;
+      };
       if (!squadName || !captainUid) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
       const newSquad = await dbRegisterSquad(squadName, captainUid);
+      const storeRef = scrimStore as unknown as {
+        squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
+      };
+      if (!storeRef.squadContacts) storeRef.squadContacts = {};
+      storeRef.squadContacts[newSquad.id] = {
+        phone: captainPhone?.trim() || "",
+        qr: captainQr || "",
+        utr: entryUtr?.trim() || "",
+      };
       return NextResponse.json({ ok: true, squad: newSquad });
     }
 
