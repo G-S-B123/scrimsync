@@ -302,6 +302,7 @@ export default function ScrimSyncApp() {
   const [liveAlert, setLiveAlert] = useState<string>("");
   const knownTournamentIdsRef = useRef<Set<string>>(new Set());
   const firstLoadDoneRef = useRef(false);
+  const isPoppingRef = useRef(false);
 
   async function loadData() {
     const [tRes, vRes, wRes] = await Promise.all([
@@ -414,12 +415,41 @@ export default function ScrimSyncApp() {
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
       Notification.requestPermission().catch(() => {});
     }
+    const onPopState = (ev: PopStateEvent) => {
+      isPoppingRef.current = true;
+      if (joiningEvent) {
+        setJoiningEvent(null);
+      } else if (showAuthModal) {
+        setShowAuthModal(false);
+      } else if (showClaimBox) {
+        setShowClaimBox(false);
+      } else {
+        const targetNav = (ev.state as { nav?: NavKey } | null)?.nav || "home";
+        setActiveNav(targetNav);
+      }
+      setTimeout(() => {
+        isPoppingRef.current = false;
+      }, 0);
+    };
+    window.addEventListener("popstate", onPopState);
     return () => {
+      window.removeEventListener("popstate", onPopState);
       clearInterval(pollTimer);
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installedHandler);
     };
-  }, []);
+  }, [joiningEvent, showAuthModal, showClaimBox]);
+
+  useEffect(() => {
+    if (isPoppingRef.current) return;
+    if (activeNav !== "home" || joiningEvent || showAuthModal || showClaimBox) {
+      window.history.pushState(
+        { nav: activeNav },
+        "",
+        window.location.pathname
+      );
+    }
+  }, [activeNav, joiningEvent, showAuthModal, showClaimBox]);
 
   // Native Android Google Credential Manager (ChatGPT-style native popup) OR Web Google One Tap
   useEffect(() => {

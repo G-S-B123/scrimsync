@@ -60,6 +60,7 @@ export default function OrganizerDashboard() {
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
   const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault" | "winners">("plans");
+  const isOrgPoppingRef = useRef(false);
   const [winner1, setWinner1] = useState("");
   const [winner1Prize, setWinner1Prize] = useState("₹0");
   const [winner2, setWinner2] = useState("");
@@ -153,7 +154,27 @@ export default function OrganizerDashboard() {
         google: { webClientId: googleClientId },
       }).catch(() => {});
     }
+
+    const onPopState = (ev: PopStateEvent) => {
+      const nextStep = (ev.state as { orgStep?: "plans" | "create" | "vault" | "winners" } | null)?.orgStep;
+      if (nextStep) {
+        isOrgPoppingRef.current = true;
+        setOrgStep(nextStep);
+        setTimeout(() => {
+          isOrgPoppingRef.current = false;
+        }, 0);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    if (isOrgPoppingRef.current) return;
+    if (orgStep !== "plans") {
+      window.history.pushState({ orgStep }, "", window.location.pathname);
+    }
+  }, [orgStep]);
 
   async function handleOrganizerGoogleLogin() {
     setOrgLoginError("");
