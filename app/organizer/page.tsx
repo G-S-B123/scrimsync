@@ -8,6 +8,16 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
+import {
+  CheckCircle2,
+  Crown,
+  KeyRound,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Swords,
+  Trophy,
+} from "lucide-react";
 
 interface Squad {
   id: string;
@@ -567,27 +577,28 @@ export default function OrganizerDashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
-        {/* Step-by-Step Organizer Progress Bar */}
-        <div className="grid grid-cols-4 gap-1.5">
+        {/* Modern Segmented Glass Step Bar */}
+        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-[#100d1c] p-1 border border-white/10 shadow-lg">
           {(
             [
-              { key: "plans", label: "1. Plan" },
-              { key: "create", label: "2. Match" },
-              { key: "vault", label: "3. Room ID" },
-              { key: "winners", label: "4. Winners" },
+              { key: "plans", label: "Plan", icon: <Crown className="h-3.5 w-3.5" /> },
+              { key: "create", label: "Match", icon: <Swords className="h-3.5 w-3.5" /> },
+              { key: "vault", label: "Room ID", icon: <KeyRound className="h-3.5 w-3.5" /> },
+              { key: "winners", label: "Winners", icon: <Trophy className="h-3.5 w-3.5" /> },
             ] as const
           ).map((step) => (
             <button
               key={step.key}
               type="button"
               onClick={() => setOrgStep(step.key)}
-              className={`rounded-2xl py-2 px-2 text-[11px] font-extrabold border transition ${
+              className={`rounded-xl py-2 px-1.5 text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${
                 orgStep === step.key
-                  ? "bg-purple-600 border-purple-400 text-white shadow-md shadow-purple-600/30"
-                  : "bg-[#141122] border-purple-500/20 text-purple-200/70 hover:text-white"
+                  ? "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
+                  : "text-purple-200/65 hover:text-white"
               }`}
             >
-              {step.label}
+              {step.icon}
+              <span>{step.label}</span>
             </button>
           ))}
         </div>
@@ -595,19 +606,21 @@ export default function OrganizerDashboard() {
         {/* SCREEN 1: HOST SUMMARY & SUBSCRIPTION PLANS */}
         {orgStep === "plans" && (
           <div className="space-y-5">
-            <section className="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-[#231546] via-[#141122] to-[#0d0b16] p-5 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-bold text-amber-300 uppercase">
+            <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-purple-500/25 bg-gradient-to-br from-[#211442] via-[#131022] to-[#0a0812] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400" />
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black tracking-wider text-amber-300 uppercase">
+                  <ShieldCheck className="h-3.5 w-3.5" />
                   Organization Host
                 </span>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <input
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    className="rounded-xl bg-[#09080f] border border-purple-500/30 px-3 py-1.5 text-sm font-bold text-white"
+                    className="rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-1.5 text-sm font-bold text-white transition"
                   />
-                  <span className="rounded-full bg-purple-600/30 border border-purple-400/40 px-3 py-1 text-xs font-bold text-amber-300">
-                    Plan: {currentSub?.planName ?? "Starter (Free)"}
+                  <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-1 text-[11px] font-extrabold text-amber-300">
+                    {currentSub?.planName ?? "Starter (Free)"}
                   </span>
                 </div>
               </div>
@@ -641,27 +654,28 @@ export default function OrganizerDashboard() {
                   return (
                     <div
                       key={plan.planId}
-                      className={`rounded-3xl p-5 flex flex-col justify-between space-y-4 border ${
+                      className={`relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between space-y-4 border shadow-xl transition ${
                         isCurrent
-                          ? "border-amber-400 bg-[#1c1535]"
+                          ? "border-amber-400/70 ring-1 ring-amber-400/30 bg-gradient-to-b from-[#21173e] to-[#120f20]"
                           : isPro
-                            ? "border-purple-500/50 bg-[#141122]"
-                            : "border-purple-500/20 bg-[#141122]"
+                            ? "border-purple-400/50 bg-gradient-to-b from-[#1a1333] to-[#100d1c]"
+                            : "border-white/10 bg-[#120f20]"
                       }`}
                     >
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-extrabold text-purple-200">
+                          <span className="text-xs font-extrabold tracking-wide text-purple-100">
                             {plan.planName}
                           </span>
                           {isPro && (
-                            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-black text-slate-950">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-sm">
+                              <Sparkles className="h-2.5 w-2.5" />
                               POPULAR
                             </span>
                           )}
                         </div>
                         <div>
-                          <span className="text-2xl font-black text-white font-mono-tabular">
+                          <span className="text-3xl font-black text-white font-mono-tabular">
                             ₹{plan.priceInr}
                           </span>
                           <span className="text-xs text-purple-200/60 ml-1">
@@ -672,25 +686,28 @@ export default function OrganizerDashboard() {
                                 : "/ 3 months"}
                           </span>
                         </div>
-                        <ul className="space-y-1.5 text-xs text-purple-100/80">
+                        <ul className="space-y-2 text-xs text-purple-100/85">
                           {plan.features.map((f) => (
-                            <li key={f}>✓ {f}</li>
+                            <li key={f} className="flex items-center gap-2">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                              <span>{f}</span>
+                            </li>
                           ))}
                         </ul>
                       </div>
 
                       <button
                         onClick={() => handleActivatePlan(plan.planId)}
-                        className={`w-full rounded-2xl py-2.5 text-xs font-black transition ${
+                        className={`w-full rounded-xl py-3 text-xs font-black transition active:scale-[0.98] ${
                           isCurrent
-                            ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300"
+                            ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300"
                             : isPro
-                              ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950"
+                              ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 shadow-lg shadow-amber-500/20"
                               : "bg-purple-600 hover:bg-purple-500 text-white"
                         }`}
                       >
                         {isCurrent
-                          ? "Active Plan — Next →"
+                          ? "Active Plan — Create Match →"
                           : plan.priceInr === 0
                             ? "Switch to Free →"
                             : `Activate ₹${plan.priceInr} →`}
@@ -705,35 +722,37 @@ export default function OrganizerDashboard() {
 
         {/* SCREEN 2: CREATE & LAUNCH TOURNAMENT */}
         {orgStep === "create" && (
-          <section className="rounded-3xl border border-amber-400/30 bg-[#141122] p-5 space-y-4">
+          <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-amber-400/25 bg-[#120f20] p-5 space-y-4 shadow-xl">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-purple-500 to-violet-500" />
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setOrgStep("plans")}
-                className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+                className="rounded-xl bg-[#090712] border border-white/10 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white transition"
               >
-                ← Back to Plans
+                ← Plans
               </button>
               <button
                 type="button"
                 onClick={() => setOrgStep("vault")}
-                className="rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-[11px] font-bold text-white"
+                className="rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-[11px] font-bold text-white transition"
               >
-                Send Room ID →
+                Room ID →
               </button>
             </div>
 
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-extrabold text-white">
-                  Create &amp; Launch Tournament
+                <h2 className="text-base font-extrabold text-white flex items-center gap-1.5">
+                  <Swords className="h-4 w-4 text-amber-300" />
+                  Create &amp; Launch Match
                 </h2>
-                <p className="text-xs text-purple-200/70 mt-0.5">
-                  Naya Bermuda match banayein — seedha App ke Home screen par live ho jayega.
+                <p className="text-xs text-purple-200/65 mt-0.5">
+                  Bermuda match banayein — seedha Home screen par live ho jayega.
                 </p>
               </div>
-              <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-1 text-[10px] font-bold text-amber-300 shrink-0">
-                Bermuda • Free
+              <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-1 text-[10px] font-black text-amber-300 shrink-0">
+                BERMUDA
               </span>
             </div>
 
@@ -1034,10 +1053,14 @@ export default function OrganizerDashboard() {
             <div className="grid gap-6 md:grid-cols-2">
           <form
             onSubmit={handleSaveVault}
-            className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4"
+            className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#120f20] p-5 space-y-4 shadow-xl"
           >
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500 to-amber-400" />
             <div>
-              <h2 className="text-base font-extrabold">Send Room ID &amp; Password</h2>
+              <h2 className="text-base font-extrabold text-white flex items-center gap-1.5">
+                <KeyRound className="h-4 w-4 text-amber-300" />
+                Send Room ID &amp; Password
+              </h2>
               <p className="text-xs text-purple-200/60 mt-1">
                 Registered Squad Leaders ko yahan se Room ID &amp; Password bhejein.
               </p>
@@ -1045,28 +1068,33 @@ export default function OrganizerDashboard() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Custom Room ID</label>
+                <label className="text-[11px] font-bold text-purple-200/75 block mb-1">Room ID</label>
                 <input
                   value={roomIdInput}
                   onChange={(e) => setRoomIdInput(e.target.value)}
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-sm font-mono-tabular text-white"
+                  className="w-full rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
                 />
               </div>
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Room Password</label>
+                <label className="text-[11px] font-bold text-purple-200/75 block mb-1">Password</label>
                 <input
                   value={roomPassInput}
                   onChange={(e) => setRoomPassInput(e.target.value)}
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-sm font-mono-tabular text-white"
+                  className="w-full rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs text-purple-200/70 block mb-2">
+              <label className="text-[11px] font-bold text-purple-200/75 block mb-2">
                 Authorized Team Leaders:
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              {squads.length === 0 ? (
+                <p className="rounded-xl bg-[#090712] border border-white/10 p-3 text-xs text-purple-200/55">
+                  Abhi koi Squad join nahi hui hai.
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
                 {squads.map((sq) => {
                   const checked = authorizedSquadIds.includes(sq.id);
                   return (
@@ -1088,6 +1116,7 @@ export default function OrganizerDashboard() {
                   );
                 })}
               </div>
+              )}
             </div>
 
             {saveMsg && (
@@ -1104,30 +1133,43 @@ export default function OrganizerDashboard() {
             </button>
           </form>
 
-          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
-            <div>
-              <h2 className="text-base font-extrabold">Security & Billing Audit Logs</h2>
-              <p className="text-xs text-purple-200/60 mt-1">
-                Live log of Room Vault views, UID locks, and Subscription activations.
-              </p>
-            </div>
+            <div className="rounded-2xl border border-white/10 bg-[#120f20] p-5 space-y-4 shadow-xl">
+              <div>
+                <h2 className="text-sm font-extrabold text-white">Recent Activity</h2>
+                <p className="text-xs text-purple-200/60 mt-0.5">
+                  Room ID pushes, squad joins, aur plan updates ka live feed.
+                </p>
+              </div>
 
-            <div className="space-y-2 max-h-72 overflow-y-auto">
-              {auditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="text-xs font-mono-tabular bg-[#0d0b16] border border-purple-500/20 rounded-2xl px-3 py-2 text-purple-100 flex justify-between"
-                >
-                  <span>
-                    <strong className="text-amber-300">{log.action}</strong> • {log.targetId}
-                  </span>
-                  <span className="text-purple-200/50">
-                    {new Date(log.timestamp).toLocaleTimeString()}
-                  </span>
+              {auditLogs.length === 0 ? (
+                <p className="text-xs text-purple-200/50">Abhi koi activity record nahi hai.</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto">
+                  {auditLogs.map((log) => (
+                    <div
+                      key={log.id}
+                      className="text-xs bg-[#090712] border border-white/10 rounded-xl px-3.5 py-2.5 text-purple-100 flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate">
+                        <strong className="text-amber-300">
+                          {log.action === "VAULT_CREATED"
+                            ? "Room ID Updated"
+                            : log.action === "VAULT_VIEWED"
+                              ? "Leader Viewed Room ID"
+                              : log.action === "POINTS_UPDATED"
+                                ? "Points Updated"
+                                : log.action}
+                        </strong>{" "}
+                        <span className="text-purple-200/60">• {log.actorId}</span>
+                      </span>
+                      <span className="text-[10px] font-mono-tabular text-purple-200/50 shrink-0">
+                        {new Date(log.timestamp).toLocaleTimeString()}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          </div>
         </div>
           </div>
         )}
