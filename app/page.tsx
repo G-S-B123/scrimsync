@@ -309,18 +309,30 @@ export default function ScrimSyncApp() {
     joiningEvent: false,
     showAuthModal: false,
     showClaimBox: false,
+    isLoggedIn: false,
+    introStep: "welcome" as "welcome" | "login",
   });
   backStateRef.current = {
     activeNav,
     joiningEvent: Boolean(joiningEvent),
     showAuthModal,
     showClaimBox,
+    isLoggedIn: Boolean(user),
+    introStep,
   };
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = CapacitorApp.addListener("backButton", () => {
       const s = backStateRef.current;
+      if (!s.isLoggedIn) {
+        if (s.introStep === "login") {
+          setIntroStep("welcome");
+        } else {
+          void CapacitorApp.exitApp();
+        }
+        return;
+      }
       if (s.joiningEvent) {
         setJoiningEvent(null);
       } else if (s.showAuthModal) {
@@ -459,7 +471,11 @@ export default function ScrimSyncApp() {
     }
     const onPopState = (ev: PopStateEvent) => {
       isPoppingRef.current = true;
-      if (joiningEvent) {
+      if (!user) {
+        if (introStep === "login") {
+          setIntroStep("welcome");
+        }
+      } else if (joiningEvent) {
         setJoiningEvent(null);
       } else if (showAuthModal) {
         setShowAuthModal(false);
@@ -480,18 +496,18 @@ export default function ScrimSyncApp() {
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installedHandler);
     };
-  }, [joiningEvent, showAuthModal, showClaimBox]);
+  }, [user, introStep, joiningEvent, showAuthModal, showClaimBox]);
 
   useEffect(() => {
     if (isPoppingRef.current) return;
-    if (activeNav !== "home" || joiningEvent || showAuthModal || showClaimBox) {
+    if ((!user && introStep === "login") || activeNav !== "home" || joiningEvent || showAuthModal || showClaimBox) {
       window.history.pushState(
-        { nav: activeNav },
+        { nav: activeNav, introStep },
         "",
         window.location.pathname
       );
     }
-  }, [activeNav, joiningEvent, showAuthModal, showClaimBox]);
+  }, [user, introStep, activeNav, joiningEvent, showAuthModal, showClaimBox]);
 
   // Native Android Google Credential Manager (ChatGPT-style native popup) OR Web Google One Tap
   useEffect(() => {
@@ -811,6 +827,7 @@ export default function ScrimSyncApp() {
     setAuthError("");
     setAuthStatus("");
     setShowAuthModal(false);
+    setIntroStep("welcome");
     setActiveNav("home");
   }
 
@@ -1322,22 +1339,22 @@ export default function ScrimSyncApp() {
                 Free Fire <span className="text-[#00f0ff]">Tournaments</span>
               </h1>
               <p className="text-xs text-slate-300/85 leading-relaxed">
-                Daily 1v1, 2v2, 3v3 &amp; 4v4 Bermuda Scrims. Instant Slot Confirmation, Anti-Leak Room ID &amp; Direct UPI Prize Payouts.
+                Compete in daily Bermuda custom lobbies, track live squad standings, and get instant Room IDs with verified leaders.
               </p>
 
-              {/* Mode & Prize Highlights */}
+              {/* Pure Esports Highlights (No Payment / Entry / Format clutter) */}
               <div className="grid grid-cols-3 gap-2 pt-2 text-center">
                 <div className="rounded-xl bg-[#0b0e14]/90 border border-white/10 p-2.5">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Formats</span>
-                  <span className="text-xs font-black text-white">1v1 – 4v4</span>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Mode</span>
+                  <span className="text-xs font-black text-white">Custom</span>
                 </div>
                 <div className="rounded-xl bg-[#0b0e14]/90 border border-[#ff4655]/35 p-2.5">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Entry From</span>
-                  <span className="text-xs font-black text-[#ff4655]">₹10</span>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Map</span>
+                  <span className="text-xs font-black text-[#ff4655]">Bermuda</span>
                 </div>
                 <div className="rounded-xl bg-[#0b0e14]/90 border border-[#00f0ff]/35 p-2.5">
-                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Map</span>
-                  <span className="text-xs font-black text-[#00f0ff]">Bermuda</span>
+                  <span className="text-[10px] font-bold text-slate-400 block uppercase">Access</span>
+                  <span className="text-xs font-black text-[#00f0ff]">Verified</span>
                 </div>
               </div>
             </div>
@@ -1352,7 +1369,7 @@ export default function ScrimSyncApp() {
               🔒 Anti-Leak ID
             </div>
             <div className="rounded-xl bg-[#161b22]/90 border border-white/10 py-2 px-1.5">
-              ⚡ UPI Payouts
+              🏆 Live Points
             </div>
           </div>
         </div>
