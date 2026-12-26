@@ -205,6 +205,31 @@ const FEATURED_EVENTS: Array<{
   },
 ];
 
+function MatchCountdown({ fallback }: { fallback: string }) {
+  const [tick, setTick] = useState("");
+  useEffect(() => {
+    const updateClock = () => {
+      const istNow = new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
+      );
+      const target = new Date(istNow);
+      target.setHours(21, 0, 0, 0);
+      if (istNow.getTime() >= target.getTime()) {
+        target.setDate(target.getDate() + 1);
+      }
+      const diff = Math.max(0, Math.floor((target.getTime() - istNow.getTime()) / 1000));
+      const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+      const s = String(diff % 60).padStart(2, "0");
+      setTick(`${h}h ${m}m ${s}s`);
+    };
+    updateClock();
+    const t = setInterval(updateClock, 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <>{tick ? `⏱ ${tick}` : fallback}</>;
+}
+
 export default function ScrimSyncApp() {
   const [activeNav, setActiveNav] = useState<NavKey>("home");
   const [filterMode, setFilterMode] = useState<"ALL" | "1v1 Solo" | "2v2 Duo" | "3v3 Trio" | "4v4 Squad">("ALL");
@@ -226,7 +251,6 @@ export default function ScrimSyncApp() {
   const [isJoiningSubmitting, setIsJoiningSubmitting] = useState(false);
   const [joinError, setJoinError] = useState("");
   const [showLegalModal, setShowLegalModal] = useState(false);
-  const [countdownTick, setCountdownTick] = useState("");
 
   // Auth State (Clean empty inputs, persisted in localStorage)
   const [authChecked, setAuthChecked] = useState(false);
@@ -354,27 +378,6 @@ export default function ScrimSyncApp() {
     };
   }, []);
 
-  useEffect(() => {
-    const updateClock = () => {
-      const istNow = new Date(
-        new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
-      );
-      const target = new Date(istNow);
-      target.setHours(21, 0, 0, 0);
-      if (istNow.getTime() >= target.getTime()) {
-        target.setDate(target.getDate() + 1);
-      }
-      const diff = Math.max(0, Math.floor((target.getTime() - istNow.getTime()) / 1000));
-      const h = String(Math.floor(diff / 3600)).padStart(2, "0");
-      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
-      const s = String(diff % 60).padStart(2, "0");
-      setCountdownTick(`${h}h ${m}m ${s}s`);
-    };
-    updateClock();
-    const t = setInterval(updateClock, 1000);
-    return () => clearInterval(t);
-  }, []);
-
   async function loadData() {
     const [tRes, vRes, wRes] = await Promise.all([
       fetch("/api/tournaments"),
@@ -491,8 +494,9 @@ export default function ScrimSyncApp() {
     window.addEventListener("beforeinstallprompt", handler);
     window.addEventListener("appinstalled", installedHandler);
     const pollTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       void loadData();
-    }, 15000);
+    }, 30000);
     if (typeof Notification !== "undefined" && Notification.permission === "default") {
       Notification.requestPermission().catch(() => {});
     }
@@ -1822,7 +1826,7 @@ export default function ScrimSyncApp() {
   return (
     <div className="min-h-screen esports-grid-bg text-white pb-28 overflow-x-hidden">
       {/* Pro Esports HUD Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0b0e14]/90 backdrop-blur-xl border-b border-cyan-400/25 shadow-[0_4px_24px_rgba(124,58,237,0.18)]">
+      <header className="sticky top-0 z-30 bg-[#0b0e14]/95 border-b border-cyan-400/25 shadow-[0_4px_20px_rgba(0,0,0,0.6)]">
         <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
           <button
             onClick={() => setActiveNav("home")}
@@ -2101,7 +2105,7 @@ export default function ScrimSyncApp() {
                           </span>
                         ) : null}
                         <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-100 font-mono-tabular">
-                          {countdownTick ? `⏱ ${countdownTick}` : ev.startsIn}
+                          <MatchCountdown fallback={ev.startsIn} />
                         </span>
                       </div>
                     </div>
@@ -2404,7 +2408,7 @@ export default function ScrimSyncApp() {
       </main>
 
       {/* Always-Visible Tactical HUD Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-[#00f0ff]/30 bg-[#0b0e14]/95 backdrop-blur-xl shadow-[0_-10px_30px_rgba(0,0,0,0.75)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-[#00f0ff]/30 bg-[#0b0e14] shadow-[0_-10px_30px_rgba(0,0,0,0.75)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-md px-3 py-1.5 grid grid-cols-4 gap-1.5">
           {(
             [
@@ -2700,11 +2704,18 @@ export default function ScrimSyncApp() {
                       <p className="text-[11px] text-slate-300/80">
                         Is QR ko scan karke entry fee pay karein, phir neeche UTR number daalein:
                       </p>
-                      <img
-                        src={joiningEvent.hostQr || defaultEntry.hostQr || "/host-entry-qr.png"}
-                        alt="Scan QR to Pay Entry Fee"
-                        className="mx-auto h-44 w-44 object-contain rounded-xl bg-white p-1.5 shadow-lg"
-                      />
+                      <div className="mx-auto w-56 h-56 rounded-2xl bg-white p-3 shadow-xl flex items-center justify-center">
+                        <img
+                          src={
+                            joiningEvent.hostQr ||
+                            (joiningEvent.id.startsWith("org_")
+                              ? defaultEntry.hostQr || "/host-entry-qr.png"
+                              : "/host-entry-qr.png")
+                          }
+                          alt="Scan QR to Pay Entry Fee"
+                          className="h-full w-full object-contain [image-rendering:pixelated]"
+                        />
+                      </div>
                       {(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
                         <p className="text-[11px] font-mono-tabular text-slate-100 bg-[#161b22] rounded-xl px-3 py-2">
                           Pay to UPI: <strong>{joiningEvent.hostUpi || defaultEntry.hostUpi}</strong>
