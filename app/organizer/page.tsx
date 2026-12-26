@@ -620,7 +620,7 @@ export default function OrganizerDashboard() {
                     className="rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-1.5 text-sm font-bold text-white transition"
                   />
                   <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-1 text-[11px] font-extrabold text-amber-300">
-                    {currentSub?.planName ?? "Starter (Free)"}
+                    {currentSub?.planName ?? "Starter Pass (₹10)"}
                   </span>
                 </div>
               </div>
@@ -680,7 +680,7 @@ export default function OrganizerDashboard() {
                           </span>
                           <span className="text-xs text-purple-200/60 ml-1">
                             {plan.planId === "FREE"
-                              ? "/ forever"
+                              ? "/ week"
                               : plan.planId === "PRO_MONTHLY"
                                 ? "/ month"
                                 : "/ 3 months"}

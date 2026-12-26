@@ -4,9 +4,9 @@ import { dbAddAuditLog, dbGetSubscription, dbSaveSubscription } from "@/lib/db-r
 export const SUBSCRIPTION_PLANS = [
   {
     planId: "FREE" as const,
-    planName: "Starter (Free)",
-    priceInr: 0,
-    durationDays: 0,
+    planName: "Starter Pass",
+    priceInr: 10,
+    durationDays: 7,
     lobbiesLimit: "2 Lobbies / Week",
     features: ["2 Bermuda Lobbies / Week", "Basic Slot List", "Manual Points"],
   },
