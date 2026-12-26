@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -470,7 +470,7 @@ export default function OrganizerDashboard() {
 
   if (!orgAuthChecked) {
     return (
-      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
         <img
           src="/uk-icon.svg"
           alt="ScrimSync Organizer"
@@ -482,21 +482,21 @@ export default function OrganizerDashboard() {
 
   if (!orgUser) {
     return (
-      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-6 shadow-2xl shadow-purple-900/30">
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-[#ff4655]/35 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-6 shadow-2xl shadow-cyan-950/40">
           <div className="text-center space-y-2">
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
               className="mx-auto h-16 w-16 drop-shadow-[0_0_14px_rgba(250,204,21,0.45)]"
             />
-            <span className="inline-block rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+            <span className="inline-block rounded-full bg-[#00f0ff]/15 border border-[#ff4655]/40 px-3 py-0.5 text-[10px] font-black text-[#00f0ff] uppercase">
               Organizer Portal
             </span>
             <h1 className="text-2xl font-black tracking-tight text-white">
               Organizer Login
             </h1>
-            <p className="text-xs text-purple-200/75">
+            <p className="text-xs text-slate-300/75">
               Tournaments host karne aur Room ID send karne ke liye apne Google account se login karein
             </p>
           </div>
@@ -524,7 +524,7 @@ export default function OrganizerDashboard() {
 
             <Link
               href="/"
-              className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center transition"
+              className="w-full rounded-2xl border border-cyan-400/25 bg-[#0b0e14] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-slate-300 flex items-center justify-center transition"
             >
               ← Back to App
             </Link>
@@ -535,9 +535,9 @@ export default function OrganizerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09080f] text-white pb-16 overflow-x-hidden">
+    <div className="min-h-screen esports-grid-bg text-white pb-16 overflow-x-hidden">
       {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0e14]/95 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-3 py-2.5 min-h-[60px] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img
@@ -547,9 +547,9 @@ export default function OrganizerDashboard() {
             />
             <div className="min-w-0">
               <h1 className="font-extrabold text-sm tracking-tight whitespace-nowrap truncate">
-                ScrimSync <span className="text-amber-300 text-xs ml-1">ORGANIZER</span>
+                ScrimSync <span className="text-[#00f0ff] text-xs ml-1">ORGANIZER</span>
               </h1>
-              <p className="text-[11px] text-purple-200/60 truncate">
+              <p className="text-[11px] text-slate-300/60 truncate">
                 Host Control &amp; Subscription
               </p>
             </div>
@@ -562,13 +562,13 @@ export default function OrganizerDashboard() {
                 localStorage.removeItem("scrimsync_organizer");
                 setOrgUser(null);
               }}
-              className="rounded-xl bg-[#141122] hover:bg-rose-500/20 border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-rose-300 whitespace-nowrap"
+              className="rounded-xl bg-[#161b22] hover:bg-rose-500/20 border border-cyan-400/25 px-2.5 py-1.5 text-[11px] font-bold text-rose-300 whitespace-nowrap"
             >
               Logout
             </button>
             <Link
               href="/"
-              className="rounded-xl bg-[#141122] hover:bg-purple-900/40 border border-purple-500/30 px-3 py-1.5 text-[11px] font-bold text-purple-100 whitespace-nowrap"
+              className="rounded-xl bg-[#161b22] hover:bg-purple-900/40 border border-cyan-400/25 px-3 py-1.5 text-[11px] font-bold text-slate-100 whitespace-nowrap"
             >
               ← App
             </Link>
@@ -578,7 +578,7 @@ export default function OrganizerDashboard() {
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
         {/* Modern Segmented Glass Step Bar */}
-        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-[#100d1c] p-1 border border-white/10 shadow-lg">
+        <div className="grid grid-cols-4 gap-1 rounded-2xl bg-[#111722] p-1 border border-white/10 shadow-lg">
           {(
             [
               { key: "plans", label: "Plan", icon: <Crown className="h-3.5 w-3.5" /> },
@@ -593,8 +593,8 @@ export default function OrganizerDashboard() {
               onClick={() => setOrgStep(step.key)}
               className={`rounded-xl py-2 px-1.5 text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${
                 orgStep === step.key
-                  ? "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
-                  : "text-purple-200/65 hover:text-white"
+                  ? "bg-gradient-to-r from-[#ff4655] to-rose-600 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
+                  : "text-slate-300/65 hover:text-white"
               }`}
             >
               {step.icon}
@@ -606,10 +606,10 @@ export default function OrganizerDashboard() {
         {/* SCREEN 1: HOST SUMMARY & SUBSCRIPTION PLANS */}
         {orgStep === "plans" && (
           <div className="space-y-5">
-            <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-purple-500/25 bg-gradient-to-br from-[#211442] via-[#131022] to-[#0a0812] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400" />
+            <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-cyan-400/20 bg-gradient-to-br from-[#1b1424] via-[#131022] to-[#0a0812] p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655]" />
               <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black tracking-wider text-amber-300 uppercase">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black tracking-wider text-[#00f0ff] uppercase">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Organization Host
                 </span>
@@ -617,16 +617,16 @@ export default function OrganizerDashboard() {
                   <input
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
-                    className="rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-1.5 text-sm font-bold text-white transition"
+                    className="rounded-xl bg-[#0b0e14] border border-white/15 focus:border-[#ff4655] outline-none px-3 py-1.5 text-sm font-bold text-white transition"
                   />
-                  <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-3 py-1 text-[11px] font-extrabold text-amber-300">
+                  <span className="rounded-full bg-[#00f0ff]/15 border border-[#ff4655]/35 px-3 py-1 text-[11px] font-extrabold text-[#00f0ff]">
                     {currentSub?.planName ?? "Starter Pass (₹10)"}
                   </span>
                 </div>
               </div>
 
               <div className="text-right">
-                <p className="text-xs text-purple-200/70">Active Lobby: {tournamentTitle}</p>
+                <p className="text-xs text-slate-300/70">Active Lobby: {tournamentTitle}</p>
                 <p className="text-xs font-bold text-emerald-300 mt-0.5">
                   {currentSub?.lobbiesLimit ?? "2 Lobbies / Week"}
                   {currentSub?.expiresAt &&
@@ -656,19 +656,19 @@ export default function OrganizerDashboard() {
                       key={plan.planId}
                       className={`relative overflow-hidden rounded-2xl p-5 flex flex-col justify-between space-y-4 border shadow-xl transition ${
                         isCurrent
-                          ? "border-amber-400/70 ring-1 ring-amber-400/30 bg-gradient-to-b from-[#21173e] to-[#120f20]"
+                          ? "border-[#ff4655]/70 ring-1 ring-amber-400/30 bg-gradient-to-b from-[#21173e] to-[#161b22]"
                           : isPro
-                            ? "border-purple-400/50 bg-gradient-to-b from-[#1a1333] to-[#100d1c]"
-                            : "border-white/10 bg-[#120f20]"
+                            ? "border-purple-400/50 bg-gradient-to-b from-[#192231] to-[#111722]"
+                            : "border-white/10 bg-[#161b22]"
                       }`}
                     >
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-extrabold tracking-wide text-purple-100">
+                          <span className="text-xs font-extrabold tracking-wide text-slate-100">
                             {plan.planName}
                           </span>
                           {isPro && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-sm">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#ff4655] to-rose-500 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-sm">
                               <Sparkles className="h-2.5 w-2.5" />
                               POPULAR
                             </span>
@@ -678,7 +678,7 @@ export default function OrganizerDashboard() {
                           <span className="text-3xl font-black text-white font-mono-tabular">
                             ₹{plan.priceInr}
                           </span>
-                          <span className="text-xs text-purple-200/60 ml-1">
+                          <span className="text-xs text-slate-300/60 ml-1">
                             {plan.planId === "FREE"
                               ? "/ week"
                               : plan.planId === "PRO_MONTHLY"
@@ -686,7 +686,7 @@ export default function OrganizerDashboard() {
                                 : "/ 3 months"}
                           </span>
                         </div>
-                        <ul className="space-y-2 text-xs text-purple-100/85">
+                        <ul className="space-y-2 text-xs text-slate-100/85">
                           {plan.features.map((f) => (
                             <li key={f} className="flex items-center gap-2">
                               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
@@ -702,8 +702,8 @@ export default function OrganizerDashboard() {
                           isCurrent
                             ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300"
                             : isPro
-                              ? "bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 shadow-lg shadow-amber-500/20"
-                              : "bg-purple-600 hover:bg-purple-500 text-white"
+                              ? "bg-gradient-to-r from-[#ff4655] to-rose-500 hover:brightness-105 text-slate-950 shadow-lg shadow-amber-500/20"
+                              : "bg-[#ff4655] hover:bg-rose-500 text-white"
                         }`}
                       >
                         {isCurrent
@@ -722,20 +722,20 @@ export default function OrganizerDashboard() {
 
         {/* SCREEN 2: CREATE & LAUNCH TOURNAMENT */}
         {orgStep === "create" && (
-          <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-amber-400/25 bg-[#120f20] p-5 space-y-4 shadow-xl">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-purple-500 to-violet-500" />
+          <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-amber-400/25 bg-[#161b22] p-5 space-y-4 shadow-xl">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#ff4655] via-rose-500 to-[#00f0ff]" />
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setOrgStep("plans")}
-                className="rounded-xl bg-[#090712] border border-white/10 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white transition"
+                className="rounded-xl bg-[#0b0e14] border border-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-300 hover:text-white transition"
               >
                 ← Plans
               </button>
               <button
                 type="button"
                 onClick={() => setOrgStep("vault")}
-                className="rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-[11px] font-bold text-white transition"
+                className="rounded-xl bg-[#ff4655] hover:bg-rose-500 px-3 py-1.5 text-[11px] font-bold text-white transition"
               >
                 Room ID →
               </button>
@@ -744,14 +744,14 @@ export default function OrganizerDashboard() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold text-white flex items-center gap-1.5">
-                  <Swords className="h-4 w-4 text-amber-300" />
+                  <Swords className="h-4 w-4 text-[#00f0ff]" />
                   Create &amp; Launch Match
                 </h2>
-                <p className="text-xs text-purple-200/65 mt-0.5">
+                <p className="text-xs text-slate-300/65 mt-0.5">
                   Bermuda match banayein — seedha Home screen par live ho jayega.
                 </p>
               </div>
-              <span className="rounded-full bg-amber-400/15 border border-amber-400/35 px-2.5 py-1 text-[10px] font-black text-amber-300 shrink-0">
+              <span className="rounded-full bg-[#00f0ff]/15 border border-[#ff4655]/35 px-2.5 py-1 text-[10px] font-black text-[#00f0ff] shrink-0">
                 BERMUDA
               </span>
             </div>
@@ -759,7 +759,7 @@ export default function OrganizerDashboard() {
           <form onSubmit={handleCreateTournament} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">
+                <label className="text-xs text-slate-300/70 block mb-1">
                   Tournament Name
                 </label>
                 <input
@@ -767,11 +767,11 @@ export default function OrganizerDashboard() {
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. UK Night Scrims #15"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">
+                <label className="text-xs text-slate-300/70 block mb-1">
                   Match Time
                 </label>
                 <input
@@ -779,14 +779,14 @@ export default function OrganizerDashboard() {
                   value={newTime}
                   onChange={(e) => setNewTime(e.target.value)}
                   placeholder="e.g. Tonight 9:00 PM"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 grid-cols-2">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Mode</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Mode</label>
                 <select
                   value={newMode}
                   onChange={(e) => {
@@ -802,7 +802,7 @@ export default function OrganizerDashboard() {
                             : "₹40"
                     );
                   }}
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 >
                   <option value="4v4 Squad">4v4 Squad</option>
                   <option value="3v3 Trio">3v3 Trio</option>
@@ -811,11 +811,11 @@ export default function OrganizerDashboard() {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Max Slots</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Max Slots</label>
                 <select
                   value={newMaxSlots}
                   onChange={(e) => setNewMaxSlots(Number(e.target.value))}
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 >
                   <option value={12}>12 Slots</option>
                   <option value={24}>24 Slots</option>
@@ -826,31 +826,31 @@ export default function OrganizerDashboard() {
 
             <div className="grid gap-3 grid-cols-2">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Entry Fee (₹)</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Entry Fee (₹)</label>
                 <input
                   value={newEntryFee}
                   onChange={(e) => setNewEntryFee(e.target.value)}
                   placeholder="e.g. ₹50 ya Free Entry"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Entry UPI ID (Optional)</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Entry UPI ID (Optional)</label>
                 <input
                   value={newHostUpi}
                   onChange={(e) => setNewHostUpi(e.target.value)}
                   placeholder="e.g. host@okicici"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs text-purple-200/70 block mb-1">
+              <label className="text-xs text-slate-300/70 block mb-1">
                 Host Entry QR Code (Players scan karke entry fee pay karenge)
               </label>
-              <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
-                <span className="text-xs font-bold text-purple-200 block">
+              <label className="block rounded-2xl border border-dashed border-cyan-400/35 bg-[#0f141d] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
+                <span className="text-xs font-bold text-slate-300 block">
                   {newHostQr ? "✓ Entry QR Selected (Tap to change)" : "Tap to upload your Entry Fee QR Picture"}
                 </span>
                 <input
@@ -871,11 +871,11 @@ export default function OrganizerDashboard() {
 
             <div className="grid gap-3 grid-cols-2">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Total Matches</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Total Matches</label>
                 <select
                   value={newTotalMatches}
                   onChange={(e) => setNewTotalMatches(Number(e.target.value))}
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 >
                   <option value={1}>1 Match</option>
                   <option value={2}>2 Matches</option>
@@ -885,42 +885,42 @@ export default function OrganizerDashboard() {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Total Prize Pool</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Total Prize Pool</label>
                 <input
                   value={newPrize}
                   onChange={(e) => setNewPrize(e.target.value)}
                   placeholder="e.g. ₹500 ya ₹0"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 />
               </div>
             </div>
 
             <div className="grid gap-2 grid-cols-3">
               <div>
-                <label className="text-[11px] text-amber-300/90 block mb-1">1st Prize</label>
+                <label className="text-[11px] text-[#00f0ff]/90 block mb-1">1st Prize</label>
                 <input
                   value={newFirstPrize}
                   onChange={(e) => setNewFirstPrize(e.target.value)}
                   placeholder="₹300"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-purple-200/80 block mb-1">2nd Prize</label>
+                <label className="text-[11px] text-slate-300/80 block mb-1">2nd Prize</label>
                 <input
                   value={newSecondPrize}
                   onChange={(e) => setNewSecondPrize(e.target.value)}
                   placeholder="₹150"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-purple-200/70 block mb-1">3rd Prize</label>
+                <label className="text-[11px] text-slate-300/70 block mb-1">3rd Prize</label>
                 <input
                   value={newThirdPrize}
                   onChange={(e) => setNewThirdPrize(e.target.value)}
                   placeholder="₹50"
-                  className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
             </div>
@@ -933,24 +933,24 @@ export default function OrganizerDashboard() {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+              className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
             >
               Launch Tournament Live
             </button>
           </form>
 
           {liveTournaments.length > 0 && (
-            <div className="pt-2 border-t border-purple-500/20 space-y-2">
-              <p className="text-xs font-bold text-purple-200/80">Your Live Tournaments (Home Screen par Live)</p>
+            <div className="pt-2 border-t border-white/10 space-y-2">
+              <p className="text-xs font-bold text-slate-300/80">Your Live Tournaments (Home Screen par Live)</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {liveTournaments.map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-2xl bg-[#0f141d] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <span className="font-bold text-white block truncate">{t.title}</span>
-                      <span className="text-[11px] text-purple-200/60">
+                      <span className="text-[11px] text-slate-300/60">
                         {t.mode} • {t.startsIn}
                       </span>
                     </div>
@@ -972,22 +972,22 @@ export default function OrganizerDashboard() {
               <button
                 type="button"
                 onClick={() => setOrgStep("vault")}
-                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-bold text-white"
+                className="w-full rounded-2xl bg-[#ff4655] hover:bg-rose-500 py-2.5 text-xs font-bold text-white"
               >
                 Next: Send Room ID &amp; Password →
               </button>
             </div>
           )}
           {squads.length > 0 && (
-            <div className="pt-3 border-t border-purple-500/20 space-y-2.5">
+            <div className="pt-3 border-t border-white/10 space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-extrabold text-amber-300">
+                <p className="text-xs font-extrabold text-[#00f0ff]">
                   Joined Leaders — UTR, Phone &amp; QR ({squads.length})
                 </p>
                 <button
                   type="button"
                   onClick={loadOrganizerData}
-                  className="rounded-lg bg-[#0d0b16] border border-purple-500/25 px-2.5 py-1 text-[10px] font-bold text-purple-200"
+                  className="rounded-lg bg-[#0f141d] border border-cyan-400/20 px-2.5 py-1 text-[10px] font-bold text-slate-300"
                 >
                   Refresh
                 </button>
@@ -996,18 +996,18 @@ export default function OrganizerDashboard() {
                 {squads.map((sq) => (
                   <div
                     key={sq.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-3 space-y-2 text-xs"
+                    className="rounded-2xl bg-[#0f141d] border border-cyan-400/20 p-3 space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-black text-white">
                         #{sq.slotNumber} • {sq.name}
                       </span>
-                      <span className="font-mono-tabular text-[10px] text-purple-200/70">
+                      <span className="font-mono-tabular text-[10px] text-slate-300/70">
                         UID: {sq.captainUid}
                       </span>
                     </div>
                     {sq.captainPhone && (
-                      <p className="text-[11px] text-purple-200/80 font-mono-tabular">
+                      <p className="text-[11px] text-slate-300/80 font-mono-tabular">
                         Phone: {sq.captainPhone}
                       </p>
                     )}
@@ -1038,14 +1038,14 @@ export default function OrganizerDashboard() {
               <button
                 type="button"
                 onClick={() => setOrgStep("create")}
-                className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+                className="rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-1.5 text-[11px] font-bold text-slate-300 hover:text-white"
               >
                 ← Back to Create Match
               </button>
               <button
                 type="button"
                 onClick={() => setOrgStep("winners")}
-                className="rounded-xl bg-amber-400 hover:bg-amber-300 px-3 py-1.5 text-[11px] font-black text-slate-950"
+                className="rounded-xl bg-[#00f0ff] hover:bg-cyan-300 px-3 py-1.5 text-[11px] font-black text-slate-950"
               >
                 Announce Winners →
               </button>
@@ -1053,44 +1053,44 @@ export default function OrganizerDashboard() {
             <div className="grid gap-6 md:grid-cols-2">
           <form
             onSubmit={handleSaveVault}
-            className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#120f20] p-5 space-y-4 shadow-xl"
+            className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#161b22] p-5 space-y-4 shadow-xl"
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500 to-amber-400" />
             <div>
               <h2 className="text-base font-extrabold text-white flex items-center gap-1.5">
-                <KeyRound className="h-4 w-4 text-amber-300" />
+                <KeyRound className="h-4 w-4 text-[#00f0ff]" />
                 Send Room ID &amp; Password
               </h2>
-              <p className="text-xs text-purple-200/60 mt-1">
+              <p className="text-xs text-slate-300/60 mt-1">
                 Registered Squad Leaders ko yahan se Room ID &amp; Password bhejein.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-purple-200/75 block mb-1">Room ID</label>
+                <label className="text-[11px] font-bold text-slate-300/75 block mb-1">Room ID</label>
                 <input
                   value={roomIdInput}
                   onChange={(e) => setRoomIdInput(e.target.value)}
-                  className="w-full rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
+                  className="w-full rounded-xl bg-[#0b0e14] border border-white/15 focus:border-[#ff4655] outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
                 />
               </div>
               <div>
-                <label className="text-[11px] font-bold text-purple-200/75 block mb-1">Password</label>
+                <label className="text-[11px] font-bold text-slate-300/75 block mb-1">Password</label>
                 <input
                   value={roomPassInput}
                   onChange={(e) => setRoomPassInput(e.target.value)}
-                  className="w-full rounded-xl bg-[#090712] border border-white/15 focus:border-amber-400 outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
+                  className="w-full rounded-xl bg-[#0b0e14] border border-white/15 focus:border-[#ff4655] outline-none px-3 py-2.5 text-sm font-mono-tabular text-white transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-purple-200/75 block mb-2">
+              <label className="text-[11px] font-bold text-slate-300/75 block mb-2">
                 Authorized Team Leaders:
               </label>
               {squads.length === 0 ? (
-                <p className="rounded-xl bg-[#090712] border border-white/10 p-3 text-xs text-purple-200/55">
+                <p className="rounded-xl bg-[#0b0e14] border border-white/10 p-3 text-xs text-slate-300/55">
                   Abhi koi Squad join nahi hui hai.
                 </p>
               ) : (
@@ -1104,12 +1104,12 @@ export default function OrganizerDashboard() {
                       onClick={() => toggleSquadWhitelist(sq.id)}
                       className={`text-left rounded-2xl px-3 py-2 text-xs border transition ${
                         checked
-                          ? "bg-purple-600/25 border-purple-400 text-amber-300 font-bold"
-                          : "bg-[#0d0b16] border-purple-500/20 text-purple-200/60"
+                          ? "bg-[#ff4655]/25 border-purple-400 text-[#00f0ff] font-bold"
+                          : "bg-[#0f141d] border-white/10 text-slate-300/60"
                       }`}
                     >
                       {checked ? "✓ " : "○ "} {sq.name}
-                      <span className="block text-[10px] text-purple-200/50 font-mono-tabular">
+                      <span className="block text-[10px] text-slate-300/50 font-mono-tabular">
                         UID: {sq.captainUid}
                       </span>
                     </button>
@@ -1127,31 +1127,31 @@ export default function OrganizerDashboard() {
 
             <button
               type="submit"
-              className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 text-xs"
+              className="w-full rounded-2xl bg-[#ff4655] hover:bg-rose-500 text-white font-extrabold py-2.5 text-xs"
             >
               Encrypt & Push to Selected Leaders
             </button>
           </form>
 
-            <div className="rounded-2xl border border-white/10 bg-[#120f20] p-5 space-y-4 shadow-xl">
+            <div className="rounded-2xl border border-white/10 bg-[#161b22] p-5 space-y-4 shadow-xl">
               <div>
                 <h2 className="text-sm font-extrabold text-white">Recent Activity</h2>
-                <p className="text-xs text-purple-200/60 mt-0.5">
+                <p className="text-xs text-slate-300/60 mt-0.5">
                   Room ID pushes, squad joins, aur plan updates ka live feed.
                 </p>
               </div>
 
               {auditLogs.length === 0 ? (
-                <p className="text-xs text-purple-200/50">Abhi koi activity record nahi hai.</p>
+                <p className="text-xs text-slate-300/50">Abhi koi activity record nahi hai.</p>
               ) : (
                 <div className="space-y-2 max-h-72 overflow-y-auto">
                   {auditLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="text-xs bg-[#090712] border border-white/10 rounded-xl px-3.5 py-2.5 text-purple-100 flex items-center justify-between gap-2"
+                      className="text-xs bg-[#0b0e14] border border-white/10 rounded-xl px-3.5 py-2.5 text-slate-100 flex items-center justify-between gap-2"
                     >
                       <span className="truncate">
-                        <strong className="text-amber-300">
+                        <strong className="text-[#00f0ff]">
                           {log.action === "VAULT_CREATED"
                             ? "Room ID Updated"
                             : log.action === "VAULT_VIEWED"
@@ -1160,9 +1160,9 @@ export default function OrganizerDashboard() {
                                 ? "Points Updated"
                                 : log.action}
                         </strong>{" "}
-                        <span className="text-purple-200/60">• {log.actorId}</span>
+                        <span className="text-slate-300/60">• {log.actorId}</span>
                       </span>
-                      <span className="text-[10px] font-mono-tabular text-purple-200/50 shrink-0">
+                      <span className="text-[10px] font-mono-tabular text-slate-300/50 shrink-0">
                         {new Date(log.timestamp).toLocaleTimeString()}
                       </span>
                     </div>
@@ -1181,7 +1181,7 @@ export default function OrganizerDashboard() {
               <button
                 type="button"
                 onClick={() => setOrgStep("vault")}
-                className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-1.5 text-[11px] font-bold text-purple-200 hover:text-white"
+                className="rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-1.5 text-[11px] font-bold text-slate-300 hover:text-white"
               >
                 ← Back to Room ID
               </button>
@@ -1189,13 +1189,13 @@ export default function OrganizerDashboard() {
 
             <form
               onSubmit={handleAnnounceWinners}
-              className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-4"
+              className="rounded-3xl border border-[#ff4655]/35 bg-[#161b22] p-5 space-y-4"
             >
               <div>
                 <h2 className="text-base font-extrabold text-white">
                   🏆 Announce Match Winners
                 </h2>
-                <p className="text-xs text-purple-200/70 mt-1">
+                <p className="text-xs text-slate-300/70 mt-1">
                   1st, 2nd aur 3rd jeetne wali team ka naam daalein — app mein announcement live ho jayegi.
                 </p>
               </div>
@@ -1203,14 +1203,14 @@ export default function OrganizerDashboard() {
               <div className="grid gap-3 sm:grid-cols-3">
                 {(
                   [
-                    { label: "🥇 1st Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-amber-400/35", text: "text-amber-300" },
-                    { label: "🥈 2nd Winner", val: winner2, setVal: setWinner2, prize: winner2Prize, setPrize: setWinner2Prize, border: "border-purple-500/30", text: "text-purple-200" },
-                    { label: "🥉 3rd Winner", val: winner3, setVal: setWinner3, prize: winner3Prize, setPrize: setWinner3Prize, border: "border-purple-500/20", text: "text-purple-200/80" },
+                    { label: "🥇 1st Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-[#ff4655]/35", text: "text-[#00f0ff]" },
+                    { label: "🥈 2nd Winner", val: winner2, setVal: setWinner2, prize: winner2Prize, setPrize: setWinner2Prize, border: "border-cyan-400/25", text: "text-slate-300" },
+                    { label: "🥉 3rd Winner", val: winner3, setVal: setWinner3, prize: winner3Prize, setPrize: setWinner3Prize, border: "border-white/10", text: "text-slate-300/80" },
                   ] as const
                 ).map((slot, idx) => {
                   const matched = squads.find((s) => s.name === slot.val);
                   return (
-                    <div key={slot.label} className={`rounded-2xl bg-[#0d0b16] border ${slot.border} p-3 space-y-2`}>
+                    <div key={slot.label} className={`rounded-2xl bg-[#0f141d] border ${slot.border} p-3 space-y-2`}>
                       <label className={`text-xs font-black ${slot.text} block`}>
                         {slot.label}
                       </label>
@@ -1218,7 +1218,7 @@ export default function OrganizerDashboard() {
                         <select
                           value={matched ? matched.name : ""}
                           onChange={(e) => slot.setVal(e.target.value)}
-                          className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                          className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                         >
                           <option value="">Select Registered Squad</option>
                           {squads.map((sq) => (
@@ -1233,16 +1233,16 @@ export default function OrganizerDashboard() {
                         value={slot.val}
                         onChange={(e) => slot.setVal(e.target.value)}
                         placeholder={`${idx + 1}${idx === 0 ? "st" : idx === 1 ? "nd" : "rd"} Squad Name`}
-                        className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                       />
                       <input
                         value={slot.prize}
                         onChange={(e) => slot.setPrize(e.target.value)}
                         placeholder="Prize (e.g. ₹300)"
-                        className={`w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs ${slot.text} font-bold`}
+                        className={`w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs ${slot.text} font-bold`}
                       />
                       {matched && (matched.captainPhone || matched.captainQr) && (
-                        <div className="rounded-xl bg-[#141122] border border-purple-500/20 p-2 space-y-1.5 text-[11px]">
+                        <div className="rounded-xl bg-[#161b22] border border-white/10 p-2 space-y-1.5 text-[11px]">
                           {matched.captainPhone && (
                             <p className="font-mono-tabular text-emerald-300">
                               Phone/UPI: {matched.captainPhone}
@@ -1270,24 +1270,24 @@ export default function OrganizerDashboard() {
 
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+                className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black py-3 text-xs shadow-lg transition"
               >
                 Announce Winners Live 🏆
               </button>
 
               {claimKeys && (
-                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-4 space-y-2.5">
-                  <p className="text-xs font-extrabold text-amber-300">
+                <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/35 p-4 space-y-2.5">
+                  <p className="text-xs font-extrabold text-[#00f0ff]">
                     🔐 Winner Secret Keys (Sirf Jeetne Wale Leaders ko Bhejein)
                   </p>
                   <div className="grid gap-2 sm:grid-cols-3 text-xs">
                     {(["1st", "2nd", "3rd"] as const).map((r) => (
                       <div
                         key={r}
-                        className="rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 flex items-center justify-between gap-2"
+                        className="rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 flex items-center justify-between gap-2"
                       >
                         <div>
-                          <span className="text-[10px] text-purple-200/70 block">{r} Key</span>
+                          <span className="text-[10px] text-slate-300/70 block">{r} Key</span>
                           <span className="font-mono-tabular font-black text-white">
                             {claimKeys[r]}
                           </span>
@@ -1299,7 +1299,7 @@ export default function OrganizerDashboard() {
                             setCopiedKeyRank(r);
                             setTimeout(() => setCopiedKeyRank(""), 1500);
                           }}
-                          className="rounded-lg bg-purple-600 hover:bg-purple-500 px-2 py-1 text-[10px] font-bold text-white"
+                          className="rounded-lg bg-[#ff4655] hover:bg-rose-500 px-2 py-1 text-[10px] font-bold text-white"
                         >
                           {copiedKeyRank === r ? "Copied!" : "Copy"}
                         </button>
@@ -1311,7 +1311,7 @@ export default function OrganizerDashboard() {
             </form>
 
             {/* All Registered Squads from Home (Phone, UTR & QR + 1-tap Winner Select) */}
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-white">
                   Registered Squads — Phone, UTR &amp; QR ({squads.length})
@@ -1319,13 +1319,13 @@ export default function OrganizerDashboard() {
                 <button
                   type="button"
                   onClick={loadOrganizerData}
-                  className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1 text-[11px] font-bold text-purple-200 hover:text-white"
+                  className="rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
                 >
                   Refresh
                 </button>
               </div>
               {squads.length === 0 ? (
-                <p className="text-xs text-purple-200/60">
+                <p className="text-xs text-slate-300/60">
                   Abhi koi Squad Home Page se join nahi hui hai. Jaise hi koi Squad join karegi, uska Phone, UTR aur QR Code yahan automatically dikh jayega.
                 </p>
               ) : (
@@ -1333,18 +1333,18 @@ export default function OrganizerDashboard() {
                   {squads.map((sq) => (
                     <div
                       key={sq.id}
-                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-3.5 space-y-2 text-xs"
+                      className="rounded-2xl bg-[#0f141d] border border-cyan-400/20 p-3.5 space-y-2 text-xs"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-black text-white">
                           #{sq.slotNumber} • {sq.name}
                         </span>
-                        <span className="font-mono-tabular text-[10px] text-purple-200/70">
+                        <span className="font-mono-tabular text-[10px] text-slate-300/70">
                           UID: {sq.captainUid}
                         </span>
                       </div>
                       {sq.captainPhone && (
-                        <p className="font-mono-tabular text-[11px] text-purple-200/85">
+                        <p className="font-mono-tabular text-[11px] text-slate-300/85">
                           Phone: {sq.captainPhone}
                         </p>
                       )}
@@ -1364,21 +1364,21 @@ export default function OrganizerDashboard() {
                         <button
                           type="button"
                           onClick={() => setWinner1(sq.name)}
-                          className="rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/40 py-1 text-[10px] font-bold text-amber-300"
+                          className="rounded-lg bg-[#00f0ff]/20 hover:bg-[#00f0ff]/35 border border-[#ff4655]/40 py-1 text-[10px] font-bold text-[#00f0ff]"
                         >
                           Set 1st
                         </button>
                         <button
                           type="button"
                           onClick={() => setWinner2(sq.name)}
-                          className="rounded-lg bg-purple-600/25 hover:bg-purple-600/40 border border-purple-400/35 py-1 text-[10px] font-bold text-purple-200"
+                          className="rounded-lg bg-[#ff4655]/25 hover:bg-[#ff4655]/40 border border-cyan-400/30 py-1 text-[10px] font-bold text-slate-300"
                         >
                           Set 2nd
                         </button>
                         <button
                           type="button"
                           onClick={() => setWinner3(sq.name)}
-                          className="rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 py-1 text-[10px] font-bold text-purple-200/80"
+                          className="rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 py-1 text-[10px] font-bold text-slate-300/80"
                         >
                           Set 3rd
                         </button>
@@ -1390,7 +1390,7 @@ export default function OrganizerDashboard() {
             </div>
 
             {/* Clean Read-Only Winner UPI & QR Inbox (Submitted from Home Page) */}
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-white">
                   Winner UPI ID &amp; QR Inbox
@@ -1398,13 +1398,13 @@ export default function OrganizerDashboard() {
                 <button
                   type="button"
                   onClick={loadOrganizerData}
-                  className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-1 text-[11px] font-bold text-purple-200 hover:text-white"
+                  className="rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-1 text-[11px] font-bold text-slate-300 hover:text-white"
                 >
                   Refresh
                 </button>
               </div>
               {winnerClaims.length === 0 ? (
-                <p className="text-xs text-purple-200/60">
+                <p className="text-xs text-slate-300/60">
                   Jab Winner Leader Home Page par Secret Key se apna UPI ID ya QR upload karega, woh yahan dikhega.
                 </p>
               ) : (
@@ -1412,24 +1412,24 @@ export default function OrganizerDashboard() {
                   {winnerClaims.map((c) => (
                     <div
                       key={c.rank}
-                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-4 space-y-2.5 text-xs"
+                      className="rounded-2xl bg-[#0f141d] border border-cyan-400/20 p-4 space-y-2.5 text-xs"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-amber-300">
+                        <span className="font-black text-[#00f0ff]">
                           {c.rank} • {c.squadName}
                         </span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                             c.status === "PAID"
                               ? "bg-emerald-500/20 text-emerald-300"
-                              : "bg-amber-400/15 text-amber-300"
+                              : "bg-[#00f0ff]/15 text-[#00f0ff]"
                           }`}
                         >
                           {c.status === "PAID" ? "PAID ✓" : "PENDING"}
                         </span>
                       </div>
                       {c.upiId && (
-                        <p className="font-mono-tabular text-white bg-[#141122] rounded-xl px-3 py-2">
+                        <p className="font-mono-tabular text-white bg-[#161b22] rounded-xl px-3 py-2">
                           UPI: {c.upiId}
                         </p>
                       )}

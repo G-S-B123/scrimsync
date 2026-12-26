@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
@@ -1264,7 +1264,7 @@ export default function ScrimSyncApp() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
         <img
           src="/uk-icon.svg"
           alt="ScrimSync"
@@ -1277,8 +1277,8 @@ export default function ScrimSyncApp() {
   // Initial App Launch: Google Sign-In Only (Fast 1-Tap Account Chooser)
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-purple-500/30 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-6 shadow-2xl shadow-purple-900/30">
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-6 shadow-2xl shadow-cyan-950/40">
           <div className="text-center space-y-2">
             <img
               src="/uk-icon.svg"
@@ -1288,7 +1288,7 @@ export default function ScrimSyncApp() {
             <h1 className="text-2xl font-black tracking-tight text-white">
               Welcome to ScrimSync
             </h1>
-            <p className="text-xs text-purple-200/75">
+            <p className="text-xs text-slate-300/75">
               Apna Google account choose karke 1-tap mein login karein
             </p>
           </div>
@@ -1296,14 +1296,14 @@ export default function ScrimSyncApp() {
           <div className="space-y-4">
             {!isFirebaseConfigured && (
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">Google Email</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Google Email</label>
                 <input
                   required
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@gmail.com"
-                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/25 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
             )}
@@ -1345,17 +1345,17 @@ export default function ScrimSyncApp() {
           </div>
 
           {!isInstalledApp && (
-            <div className="pt-2 border-t border-purple-500/20 space-y-2 text-center">
+            <div className="pt-2 border-t border-white/10 space-y-2 text-center">
               <button
                 type="button"
                 onClick={handleInstallApp}
-                className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center gap-2 transition"
+                className="w-full rounded-2xl border border-cyan-400/25 bg-[#0b0e14] hover:bg-purple-950/60 py-2.5 text-xs font-bold text-slate-300 flex items-center justify-center gap-2 transition"
               >
-                <Download className="h-3.5 w-3.5 text-amber-300" />
+                <Download className="h-3.5 w-3.5 text-[#00f0ff]" />
                 Install App on Phone
               </button>
               {showInstallTip && (
-                <p className="text-[11px] text-purple-200/70 leading-relaxed">
+                <p className="text-[11px] text-slate-300/70 leading-relaxed">
                   Chrome/Safari menu (⋮ ya Share) kholkar <strong>&quot;Add to Home screen&quot;</strong> / <strong>&quot;Install App&quot;</strong> dabayein.
                 </p>
               )}
@@ -1369,16 +1369,16 @@ export default function ScrimSyncApp() {
   const winnerClaimPanel = (
     <div className="space-y-4">
       {winnerAnnouncement && (
-        <div className="rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#241645] to-[#141122] p-5 space-y-4">
+        <div className="rounded-3xl border border-[#ff4655]/40 bg-gradient-to-br from-[#1e1628] to-[#161b22] p-5 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="rounded-full bg-amber-400/15 border border-amber-400/40 px-3 py-0.5 text-[10px] font-black text-amber-300 uppercase">
+              <span className="rounded-full bg-[#00f0ff]/15 border border-[#ff4655]/40 px-3 py-0.5 text-[10px] font-black text-[#00f0ff] uppercase">
                 🏆 Winners Announced
               </span>
               <h2 className="text-base font-extrabold text-white mt-1.5">
                 {winnerAnnouncement.tournamentTitle}
               </h2>
-              <p className="text-[11px] text-purple-200/75 mt-0.5">
+              <p className="text-[11px] text-slate-300/75 mt-0.5">
                 Apni jeeti hui rank par tap karke Secret Key daalein aur prize claim karein
               </p>
             </div>
@@ -1387,9 +1387,9 @@ export default function ScrimSyncApp() {
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             {(
               [
-                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-amber-400/45" },
+                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#ff4655]/45" },
                 { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-purple-500/35" },
-                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-purple-500/25" },
+                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-cyan-400/20" },
               ]
             ).map((item) => {
               const isSelected = showClaimBox && claimRank === item.r;
@@ -1404,22 +1404,22 @@ export default function ScrimSyncApp() {
                     setKeyError("");
                     if (unlockedRank !== item.r) setUnlockedRank(null);
                   }}
-                  className={`rounded-2xl bg-[#0d0b16] border p-2.5 space-y-1 text-center transition active:scale-[0.97] ${
+                  className={`rounded-2xl bg-[#0f141d] border p-2.5 space-y-1 text-center transition active:scale-[0.97] ${
                     isSelected
-                      ? "border-amber-400 ring-2 ring-amber-400/30"
-                      : `${item.border} hover:border-amber-400/60`
+                      ? "border-[#ff4655] ring-2 ring-amber-400/30"
+                      : `${item.border} hover:border-[#ff4655]/60`
                   }`}
                 >
-                  <span className="text-[10px] font-black text-amber-300 block">
+                  <span className="text-[10px] font-black text-[#00f0ff] block">
                     {item.badge}
                   </span>
                   <span className="font-bold text-white block truncate">
                     {item.slot.squadName}
                   </span>
-                  <span className="text-[11px] font-black text-amber-300 block">
+                  <span className="text-[11px] font-black text-[#00f0ff] block">
                     {item.slot.prize}
                   </span>
-                  <span className="inline-block rounded-full bg-purple-600/30 px-2 py-0.5 text-[9px] font-bold text-purple-100">
+                  <span className="inline-block rounded-full bg-[#ff4655]/30 px-2 py-0.5 text-[9px] font-bold text-slate-100">
                     {isPaid ? "Paid ✓" : "Claim →"}
                   </span>
                 </button>
@@ -1433,11 +1433,11 @@ export default function ScrimSyncApp() {
       {showClaimBox && (
       <form
         onSubmit={handleUnlockPrizeClaim}
-        className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-3"
+        className="rounded-3xl border border-[#ff4655]/35 bg-[#161b22] p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-            <Lock className="h-4 w-4 text-amber-300" />
+            <Lock className="h-4 w-4 text-[#00f0ff]" />
             {claimRank} Winner Prize Unlock
           </h3>
           <div className="flex items-center gap-2">
@@ -1449,13 +1449,13 @@ export default function ScrimSyncApp() {
             <button
               type="button"
               onClick={() => setShowClaimBox(false)}
-              className="rounded-lg bg-[#0d0b16] px-2 py-0.5 text-[11px] text-purple-200"
+              className="rounded-lg bg-[#0f141d] px-2 py-0.5 text-[11px] text-slate-300"
             >
               ✕
             </button>
           </div>
         </div>
-        <p className="text-xs text-purple-200/70">
+        <p className="text-xs text-slate-300/70">
           {claimRank} Winner ke liye Organizer se mili Secret Key daalein, tabhi UPI ID / Number aur QR upload khulega.
         </p>
         <div className="flex gap-2">
@@ -1464,11 +1464,11 @@ export default function ScrimSyncApp() {
             value={claimKeyInput}
             onChange={(e) => setClaimKeyInput(e.target.value)}
             placeholder={`Enter ${claimRank} Secret Key (e.g. WIN1-1234)`}
-            className="min-w-0 flex-1 rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs font-mono-tabular text-white"
+            className="min-w-0 flex-1 rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs font-mono-tabular text-white"
           />
           <button
             type="submit"
-            className="shrink-0 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950"
+            className="shrink-0 rounded-xl bg-[#00f0ff] hover:bg-cyan-300 px-4 py-2 text-xs font-black text-slate-950"
           >
             Unlock
           </button>
@@ -1482,7 +1482,7 @@ export default function ScrimSyncApp() {
         <>
           <form
             onSubmit={handleSubmitUpiOnly}
-            className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+            className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3"
           >
             <h3 className="text-sm font-extrabold text-white">
               1. {claimRank} Winner UPI ID / Number
@@ -1492,19 +1492,19 @@ export default function ScrimSyncApp() {
               value={claimSquad}
               onChange={(e) => setClaimSquad(e.target.value)}
               placeholder="Your Squad Name (e.g. UK02 BLOODY)"
-              className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+              className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
             />
             <input
               type="text"
               value={claimUpi}
               onChange={(e) => setClaimUpi(e.target.value)}
               placeholder="Enter UPI ID or UPI Number (e.g. name@okicici)"
-              className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+              className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
             />
             {upiMsg && <p className="text-xs font-bold text-emerald-300">{upiMsg}</p>}
             <button
               type="submit"
-              className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+              className="w-full rounded-xl bg-[#00f0ff] hover:bg-cyan-300 py-2.5 text-xs font-black text-slate-950"
             >
               Submit UPI ID
             </button>
@@ -1512,13 +1512,13 @@ export default function ScrimSyncApp() {
 
           <form
             onSubmit={handleSubmitQrOnly}
-            className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3"
+            className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3"
           >
             <h3 className="text-sm font-extrabold text-white">
               2. Winner QR Code Picture Upload
             </h3>
-            <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-4 text-center cursor-pointer hover:bg-purple-950/30 transition">
-              <span className="text-xs font-bold text-purple-200 block">
+            <label className="block rounded-2xl border border-dashed border-cyan-400/35 bg-[#0f141d] p-4 text-center cursor-pointer hover:bg-purple-950/30 transition">
+              <span className="text-xs font-bold text-slate-300 block">
                 {claimQr ? "✓ QR Picture Selected (Tap to change)" : "Tap here to select QR Picture"}
               </span>
               <input type="file" accept="image/*" onChange={handleQrFile} className="hidden" />
@@ -1533,7 +1533,7 @@ export default function ScrimSyncApp() {
             {qrMsg && <p className="text-xs font-bold text-emerald-300">{qrMsg}</p>}
             <button
               type="submit"
-              className="w-full rounded-xl bg-purple-600 hover:bg-purple-500 py-2.5 text-xs font-black text-white"
+              className="w-full rounded-xl bg-[#ff4655] hover:bg-rose-500 py-2.5 text-xs font-black text-white"
             >
               Upload QR Picture
             </button>
@@ -1546,7 +1546,7 @@ export default function ScrimSyncApp() {
   return (
     <div className="min-h-screen esports-grid-bg text-white pb-28 overflow-x-hidden">
       {/* Pro Esports HUD Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#08070f]/90 backdrop-blur-xl border-b border-purple-500/30 shadow-[0_4px_24px_rgba(124,58,237,0.18)]">
+      <header className="sticky top-0 z-30 bg-[#0b0e14]/90 backdrop-blur-xl border-b border-cyan-400/25 shadow-[0_4px_24px_rgba(124,58,237,0.18)]">
         <div className="mx-auto max-w-3xl px-3 py-2 flex items-center justify-between gap-2">
           <button
             onClick={() => setActiveNav("home")}
@@ -1563,7 +1563,7 @@ export default function ScrimSyncApp() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-purple-500/20">
+            <div className="hidden sm:flex items-center gap-2 pr-2 border-r border-white/10">
               {SOCIAL_LINKS.map((s) => (
                 <a
                   key={s.name}
@@ -1584,9 +1584,9 @@ export default function ScrimSyncApp() {
               href="/organizer"
               title="Organizer Panel"
               aria-label="Organizer Panel"
-              className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#141122] border border-amber-400/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
+              className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#161b22] border border-[#ff4655]/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
             >
-              <ShieldCheck className="h-4 w-4 text-amber-300" />
+              <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
             </Link>
 
             {/* Personal Avatar Circle (Short Name) */}
@@ -1599,7 +1599,7 @@ export default function ScrimSyncApp() {
               }}
               title={`${user.name} — Profile`}
               aria-label="Profile"
-              className="h-9 w-9 rounded-full bg-gradient-to-br from-purple-600 to-violet-500 hover:from-purple-500 hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition"
+              className="h-9 w-9 rounded-full bg-gradient-to-br from-[#ff4655] to-rose-600 hover:from-purple-500 hover:to-violet-400 flex items-center justify-center text-xs font-black text-white shadow-md shadow-purple-600/35 border border-purple-300/30 transition"
             >
               {shortName}
             </button>
@@ -1614,7 +1614,7 @@ export default function ScrimSyncApp() {
               }}
               title="Settings"
               aria-label="Settings"
-              className="h-9 w-9 rounded-full border border-purple-500/30 bg-[#141122] hover:bg-purple-500/20 flex items-center justify-center text-purple-200 transition"
+              className="h-9 w-9 rounded-full border border-cyan-400/25 bg-[#161b22] hover:bg-rose-500/20 flex items-center justify-center text-slate-300 transition"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -1624,7 +1624,7 @@ export default function ScrimSyncApp() {
 
       <main className="mx-auto max-w-3xl px-4 py-5 space-y-5">
         {liveAlert && (
-          <div className="rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-400/20 to-purple-600/25 px-4 py-3 flex items-center justify-between gap-2 text-xs shadow-lg">
+          <div className="rounded-2xl border border-[#ff4655]/50 bg-gradient-to-r from-amber-400/20 to-purple-600/25 px-4 py-3 flex items-center justify-between gap-2 text-xs shadow-lg">
             <span className="font-bold text-amber-200">{liveAlert}</span>
             <button
               type="button"
@@ -1632,7 +1632,7 @@ export default function ScrimSyncApp() {
                 setLiveAlert("");
                 setActiveNav("home");
               }}
-              className="shrink-0 rounded-xl bg-amber-400 px-3 py-1 text-[11px] font-black text-slate-950"
+              className="shrink-0 rounded-xl bg-[#00f0ff] px-3 py-1 text-[11px] font-black text-slate-950"
             >
               View
             </button>
@@ -1642,21 +1642,21 @@ export default function ScrimSyncApp() {
         {activeNav === "home" && (
           <div className="space-y-5">
             {/* Pro Esports Hero Arena Card */}
-            <section className="relative overflow-hidden rounded-2xl border border-purple-400/40 ring-1 ring-white/10 bg-gradient-to-br from-[#271554] via-[#130f24] to-[#090712] p-5 shadow-[0_14px_40px_rgba(88,28,135,0.45)]">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-400 via-purple-500 to-cyan-400" />
+            <section className="relative overflow-hidden rounded-2xl border border-cyan-400/35 ring-1 ring-white/10 bg-gradient-to-br from-[#1d1424] via-[#131924] to-[#0b0e14] p-5 shadow-[0_14px_40px_rgba(88,28,135,0.45)]">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#ff4655] via-purple-500 to-[#00f0ff]" />
               <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-purple-500/30 blur-3xl" />
-              <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-amber-400/20 blur-3xl" />
+              <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-[#00f0ff]/20 blur-3xl" />
 
               <div className="relative space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 clip-esports-btn bg-amber-400/20 border border-amber-400/45 backdrop-blur-md px-3.5 py-1 text-[10px] font-black tracking-widest text-amber-300 uppercase">
+                  <span className="inline-flex items-center gap-2 clip-esports-btn bg-[#00f0ff]/20 border border-[#ff4655]/45 backdrop-blur-md px-3.5 py-1 text-[10px] font-black tracking-widest text-[#00f0ff] uppercase">
                     <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00f0ff] opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00f0ff]" />
                     </span>
                     LIVE ARENA • BERMUDA
                   </span>
-                  <span className="rounded-lg bg-black/50 border border-white/15 px-2.5 py-1 font-mono-tabular text-[11px] font-black text-amber-300">
+                  <span className="rounded-lg bg-black/50 border border-white/15 px-2.5 py-1 font-mono-tabular text-[11px] font-black text-[#00f0ff]">
                     {squads.length}/12
                   </span>
                 </div>
@@ -1667,15 +1667,15 @@ export default function ScrimSyncApp() {
                   </h1>
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
-                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Mode</span>
+                      <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Mode</span>
                       <span className="text-[11px] font-black text-white">4v4 Squad</span>
                     </div>
-                    <div className="rounded-xl bg-black/40 border border-amber-400/25 py-1.5 px-2">
-                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Entry</span>
-                      <span className="text-[11px] font-black text-amber-300">₹40</span>
+                    <div className="rounded-xl bg-black/40 border border-[#ff4655]/25 py-1.5 px-2">
+                      <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Entry</span>
+                      <span className="text-[11px] font-black text-[#00f0ff]">₹40</span>
                     </div>
                     <div className="rounded-xl bg-black/40 border border-white/10 py-1.5 px-2">
-                      <span className="text-[9px] font-bold uppercase text-purple-200/60 block">Map</span>
+                      <span className="text-[9px] font-bold uppercase text-slate-300/60 block">Map</span>
                       <span className="text-[11px] font-black text-emerald-300">Bermuda</span>
                     </div>
                   </div>
@@ -1684,15 +1684,15 @@ export default function ScrimSyncApp() {
                 <div className="flex items-center gap-2.5 pt-1">
                   <button
                     onClick={() => openJoinModal(FEATURED_EVENTS[0])}
-                    className="flex-1 clip-esports-btn bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)] transition"
+                    className="flex-1 clip-esports-btn bg-gradient-to-r from-[#00f0ff] via-cyan-300 to-[#00f0ff] hover:brightness-105 active:scale-[0.98] py-3.5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)] transition"
                   >
                     Join Custom →
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
-                    className="clip-esports-btn border border-purple-400/40 bg-white/10 hover:bg-purple-500/25 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-purple-100 transition flex items-center gap-1.5"
+                    className="clip-esports-btn border border-cyan-400/35 bg-white/10 hover:bg-rose-500/25 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-100 transition flex items-center gap-1.5"
                   >
-                    <Lock className="h-3.5 w-3.5 text-amber-300" />
+                    <Lock className="h-3.5 w-3.5 text-[#00f0ff]" />
                     Room ID
                   </button>
                 </div>
@@ -1726,8 +1726,8 @@ export default function ScrimSyncApp() {
                   onClick={() => setFilterMode(pill)}
                   className={`px-4 py-2 clip-esports-btn text-[11px] font-black uppercase tracking-wide whitespace-nowrap transition ${
                     filterMode === pill
-                      ? "bg-gradient-to-r from-purple-600 to-violet-500 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
-                      : "bg-[#120f20] border border-white/10 text-purple-200/70 hover:text-white"
+                      ? "bg-gradient-to-r from-[#ff4655] to-rose-600 text-white shadow-[0_0_16px_rgba(124,58,237,0.45)]"
+                      : "bg-[#161b22] border border-white/10 text-slate-300/70 hover:text-white"
                   }`}
                 >
                   {pill === "ALL" ? "All Matches" : pill}
@@ -1743,15 +1743,15 @@ export default function ScrimSyncApp() {
                 return (
                   <div
                     key={ev.id}
-                    className="relative rounded-2xl border border-white/10 ring-1 ring-purple-500/25 bg-gradient-to-b from-[#17122b] to-[#0c0a15] overflow-hidden flex flex-col justify-between shadow-2xl shadow-black/70 transition hover:border-amber-400/50"
+                    className="relative rounded-2xl border border-white/10 ring-1 ring-cyan-400/20 bg-gradient-to-b from-[#1a202c] to-[#0f141d] overflow-hidden flex flex-col justify-between shadow-2xl shadow-black/70 transition hover:border-[#ff4655]/50"
                   >
-                    <div className="h-1 w-full bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-400" />
+                    <div className="h-1 w-full bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655]" />
                     {/* Visual Card Header */}
                     <div className="relative h-16 bg-gradient-to-r from-purple-900/40 via-[#151026] to-[#0f0c1b] border-b border-white/10 px-4 flex items-center justify-between">
-                      <span className="clip-esports-btn bg-black/65 border border-amber-400/35 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+                      <span className="clip-esports-btn bg-black/65 border border-[#ff4655]/35 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[#00f0ff]">
                         {ev.map} • {ev.mode}
                       </span>
-                      <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-purple-100">
+                      <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-100">
                         {ev.startsIn}
                       </span>
                     </div>
@@ -1762,28 +1762,28 @@ export default function ScrimSyncApp() {
                           {ev.title}
                         </h3>
                         <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
-                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
-                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Entry</span>
-                            <span className="text-[11px] font-black text-amber-300">{ev.entry}</span>
+                          <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Entry</span>
+                            <span className="text-[11px] font-black text-[#00f0ff]">{ev.entry}</span>
                           </div>
-                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
-                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Matches</span>
+                          <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Matches</span>
                             <span className="text-[11px] font-black text-white">{ev.totalMatches || 1}</span>
                           </div>
-                          <div className="rounded-xl bg-[#090712] border border-white/10 py-1.5 px-1">
-                            <span className="text-[9px] font-bold uppercase text-purple-200/55 block">Prize</span>
+                          <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
+                            <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Prize</span>
                             <span className="text-[11px] font-black text-emerald-300">{ev.prize}</span>
                           </div>
                         </div>
                         {(ev.firstPrize || ev.secondPrize || ev.thirdPrize) && (
                           <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold">
-                            <span className="rounded-lg bg-amber-400/15 border border-amber-400/35 px-2 py-1 text-amber-300 text-center">
+                            <span className="rounded-lg bg-[#00f0ff]/15 border border-[#ff4655]/35 px-2 py-1 text-[#00f0ff] text-center">
                               1st: {ev.firstPrize || "₹0"}
                             </span>
-                            <span className="rounded-lg bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-purple-200 text-center">
+                            <span className="rounded-lg bg-purple-500/15 border border-purple-400/25 px-2 py-1 text-slate-300 text-center">
                               2nd: {ev.secondPrize || "₹0"}
                             </span>
-                            <span className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-purple-200/80 text-center">
+                            <span className="rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-slate-300/80 text-center">
                               3rd: {ev.thirdPrize || "₹0"}
                             </span>
                           </div>
@@ -1791,15 +1791,15 @@ export default function ScrimSyncApp() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex justify-between text-[11px] font-mono-tabular text-purple-200">
-                          <span className="uppercase text-[10px] font-bold text-purple-200/70">Slots Filled</span>
-                          <span className="text-amber-300 font-black">
+                        <div className="flex justify-between text-[11px] font-mono-tabular text-slate-300">
+                          <span className="uppercase text-[10px] font-bold text-slate-300/70">Slots Filled</span>
+                          <span className="text-[#00f0ff] font-black">
                             {filled}/{ev.maxSlots}
                           </span>
                         </div>
-                        <div className="h-2 w-full rounded-full bg-[#090712] overflow-hidden border border-white/10">
+                        <div className="h-2 w-full rounded-full bg-[#0b0e14] overflow-hidden border border-white/10">
                           <div
-                            className="h-full rounded-full bg-gradient-to-r from-purple-500 via-fuchsia-400 to-amber-400 shadow-[0_0_12px_rgba(250,204,21,0.5)]"
+                            className="h-full rounded-full bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655] shadow-[0_0_12px_rgba(250,204,21,0.5)]"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -1807,7 +1807,7 @@ export default function ScrimSyncApp() {
 
                       <button
                         onClick={() => openJoinModal(ev)}
-                        className="w-full clip-esports-btn bg-gradient-to-r from-purple-600 to-violet-500 hover:brightness-110 active:scale-[0.98] py-3 text-xs font-black uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)] transition"
+                        className="w-full clip-esports-btn bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] py-3 text-xs font-black uppercase tracking-wider text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)] transition"
                       >
                         Join Match →
                       </button>
@@ -1822,12 +1822,12 @@ export default function ScrimSyncApp() {
         {/* CUSTOM LOBBY SLOTS & WHATSAPP */}
         {activeNav === "squads" && (
           <div className="space-y-5">
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-white">
                   Custom Slots ({squads.length}/12)
                 </h2>
-                <span className="rounded-full bg-amber-400/15 px-3 py-0.5 text-xs font-bold text-amber-300">
+                <span className="rounded-full bg-[#00f0ff]/15 px-3 py-0.5 text-xs font-bold text-[#00f0ff]">
                   Bermuda
                 </span>
               </div>
@@ -1836,7 +1836,7 @@ export default function ScrimSyncApp() {
                 {squads.map((sq) => (
                   <div
                     key={sq.id}
-                    className="flex items-center justify-between rounded-2xl bg-[#0d0b16] border border-purple-500/20 px-4 py-3 text-xs"
+                    className="flex items-center justify-between rounded-2xl bg-[#0f141d] border border-white/10 px-4 py-3 text-xs"
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-mono-tabular font-bold text-amber-400">
@@ -1844,7 +1844,7 @@ export default function ScrimSyncApp() {
                       </span>
                       <div>
                         <span className="font-bold text-white block">{sq.name}</span>
-                        <span className="font-mono-tabular text-[11px] text-purple-200/60">
+                        <span className="font-mono-tabular text-[11px] text-slate-300/60">
                           UID: {sq.captainUid}
                         </span>
                       </div>
@@ -1853,7 +1853,7 @@ export default function ScrimSyncApp() {
                       className={`rounded-full px-3 py-1 text-[11px] font-bold ${
                         sq.checkedIn
                           ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-amber-400/15 text-amber-300"
+                          : "bg-[#00f0ff]/15 text-[#00f0ff]"
                       }`}
                     >
                       {sq.checkedIn ? "Ready" : "Pending"}
@@ -1870,24 +1870,24 @@ export default function ScrimSyncApp() {
                   value={newSquadName}
                   onChange={(e) => setNewSquadName(e.target.value)}
                   placeholder="Squad Name"
-                  className="min-w-0 w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
+                  className="min-w-0 w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-xs text-white"
                 />
                 <input
                   value={newSquadUid}
                   onChange={(e) => setNewSquadUid(e.target.value)}
                   placeholder="Leader UID"
-                  className="min-w-0 w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                  className="min-w-0 w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                 />
                 <button
                   type="submit"
-                  className="w-full sm:w-auto rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-xs font-black text-slate-950"
+                  className="w-full sm:w-auto rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 px-4 py-2.5 text-xs font-black text-slate-950"
                 >
                   Add
                 </button>
               </form>
             </div>
 
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-white">Insta Slot List</h2>
                 <button
@@ -1896,13 +1896,13 @@ export default function ScrimSyncApp() {
                     setCopyToast("Copied!");
                     setTimeout(() => setCopyToast(""), 2000);
                   }}
-                  className="rounded-2xl bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-bold text-white flex items-center gap-1.5"
+                  className="rounded-2xl bg-[#ff4655] hover:bg-rose-500 px-4 py-2 text-xs font-bold text-white flex items-center gap-1.5"
                 >
                   {copyToast ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                   {copyToast || "Copy for Insta"}
                 </button>
               </div>
-              <pre className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-4 text-xs text-purple-100 whitespace-pre-wrap font-mono-tabular">
+              <pre className="rounded-2xl bg-[#0f141d] border border-white/10 p-4 text-xs text-slate-100 whitespace-pre-wrap font-mono-tabular">
                 {instaSlotText}
               </pre>
             </div>
@@ -1912,47 +1912,47 @@ export default function ScrimSyncApp() {
         {/* ROOM ID & PASSWORD (Auto-delivered to registered Squad Leader) */}
         {activeNav === "vault" && (
           <div className="space-y-4">
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold text-white">
                     Room ID &amp; Password
                   </h2>
-                  <p className="text-xs text-purple-200/70 mt-1">
+                  <p className="text-xs text-slate-300/70 mt-1">
                     Match start hone se pehle host jab bhejega, yahan automatically aa jayega.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleRevealVault}
-                  className="shrink-0 rounded-xl border border-purple-500/30 bg-[#0d0b16] hover:bg-purple-500/20 px-3 py-1.5 text-[11px] font-bold text-purple-200 transition"
+                  className="shrink-0 rounded-xl border border-cyan-400/25 bg-[#0f141d] hover:bg-rose-500/20 px-3 py-1.5 text-[11px] font-bold text-slate-300 transition"
                 >
                   Refresh
                 </button>
               </div>
 
               {vaultReveal?.roomId ? (
-                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/40 p-4 space-y-3">
+                <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/40 p-4 space-y-3">
                   <div className="pointer-events-none select-none text-[11px] font-mono-tabular text-purple-300/40">
                     {vaultReveal.watermark}
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-xs text-purple-200/70">Room ID</span>
-                    <span className="font-mono-tabular text-lg font-black text-amber-300">
+                    <span className="text-xs text-slate-300/70">Room ID</span>
+                    <span className="font-mono-tabular text-lg font-black text-[#00f0ff]">
                       {vaultReveal.roomId}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-xs text-purple-200/70">Password</span>
+                    <span className="text-xs text-slate-300/70">Password</span>
                     <span className="font-mono-tabular text-lg font-black text-purple-300">
                       {vaultReveal.password}
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-5 text-center space-y-3">
+                <div className="rounded-2xl bg-[#0f141d] border border-white/10 p-5 text-center space-y-3">
                   <Lock className="h-7 w-7 text-amber-400 mx-auto" />
-                  <p className="text-xs font-semibold text-purple-100">
+                  <p className="text-xs font-semibold text-slate-100">
                     {squads.length === 0
                       ? "Abhi aapne koi match join nahi kiya hai."
                       : vaultReveal?.error ||
@@ -1962,7 +1962,7 @@ export default function ScrimSyncApp() {
                     <button
                       type="button"
                       onClick={() => setActiveNav("home")}
-                      className="rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-bold text-white transition"
+                      className="rounded-xl bg-[#ff4655] hover:bg-rose-500 px-4 py-2 text-xs font-bold text-white transition"
                     >
                       Home par Match Join Karein
                     </button>
@@ -1976,12 +1976,12 @@ export default function ScrimSyncApp() {
         {/* LEADERBOARD (Clean Points Table & Poster Only) */}
         {activeNav === "standings" && (
           <div className="space-y-4">
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-4">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-extrabold text-white">Points Table</h2>
               <button
                 onClick={downloadResultPoster}
-                className="rounded-2xl bg-amber-400 hover:bg-amber-300 px-4 py-2 text-xs font-black text-slate-950 flex items-center gap-1.5"
+                className="rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 px-4 py-2 text-xs font-black text-slate-950 flex items-center gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 Poster PNG
@@ -1994,8 +1994,8 @@ export default function ScrimSyncApp() {
                   key={row.squadId}
                   className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs border ${
                     idx === 0
-                      ? "bg-amber-400/10 border-amber-400/40"
-                      : "bg-[#0d0b16] border-purple-500/20"
+                      ? "bg-[#00f0ff]/10 border-[#ff4655]/40"
+                      : "bg-[#0f141d] border-white/10"
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -2007,8 +2007,8 @@ export default function ScrimSyncApp() {
                     </span>
                   </div>
                   <div className="flex items-center gap-4 font-mono-tabular">
-                    <span className="text-purple-200/70">{row.kills} kills</span>
-                    <span className="font-black text-amber-300">{row.totalPoints} pts</span>
+                    <span className="text-slate-300/70">{row.kills} kills</span>
+                    <span className="font-black text-[#00f0ff]">{row.totalPoints} pts</span>
                   </div>
                 </div>
               ))}
@@ -2019,7 +2019,7 @@ export default function ScrimSyncApp() {
       </main>
 
       {/* Always-Visible Mobile-Style Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-purple-500/30 bg-[#110e1d]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.6)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 w-full border-t border-cyan-400/25 bg-[#111722]/95 backdrop-blur-md shadow-[0_-8px_24px_rgba(0,0,0,0.6)] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-md px-3 py-2 grid grid-cols-4 gap-1">
           {(
             [
@@ -2034,8 +2034,8 @@ export default function ScrimSyncApp() {
               onClick={() => setActiveNav(item.key)}
               className={`py-2 rounded-2xl text-[11px] font-bold transition flex flex-col items-center gap-1 ${
                 activeNav === item.key
-                  ? "bg-purple-600 text-white shadow-md shadow-purple-600/30"
-                  : "text-purple-200/60 hover:text-white"
+                  ? "bg-[#ff4655] text-white shadow-md shadow-[#ff4655]/30"
+                  : "text-slate-300/60 hover:text-white"
               }`}
             >
               {item.icon}
@@ -2048,7 +2048,7 @@ export default function ScrimSyncApp() {
       {/* Create Match Modal inside Main App */}
       {showCreateMatch && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl border border-[#ff4655]/35 bg-[#161b22] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-white">
                 Create Match (Matches &amp; Prizes)
@@ -2056,7 +2056,7 @@ export default function ScrimSyncApp() {
               <button
                 type="button"
                 onClick={() => setShowCreateMatch(false)}
-                className="rounded-xl bg-[#09080f] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
+                className="rounded-xl bg-[#0b0e14] border border-cyan-400/20 px-2.5 py-1 text-xs text-slate-300"
               >
                 ✕
               </button>
@@ -2068,13 +2068,13 @@ export default function ScrimSyncApp() {
                 value={cTitle}
                 onChange={(e) => setCTitle(e.target.value)}
                 placeholder="Match Name (e.g. UK Night Scrims #15)"
-                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2.5 text-xs text-white"
+                className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={cMode}
                   onChange={(e) => setCMode(e.target.value as "4v4 Squad" | "2v2 Duo" | "1v1 Solo")}
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                 >
                   <option value="4v4 Squad">4v4 Squad</option>
                   <option value="2v2 Duo">2v2 Duo</option>
@@ -2083,7 +2083,7 @@ export default function ScrimSyncApp() {
                 <select
                   value={cSlots}
                   onChange={(e) => setCSlots(Number(e.target.value))}
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                 >
                   <option value={12}>12 Slots</option>
                   <option value={24}>24 Slots</option>
@@ -2094,7 +2094,7 @@ export default function ScrimSyncApp() {
                 <select
                   value={cMatches}
                   onChange={(e) => setCMatches(Number(e.target.value))}
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                 >
                   <option value={1}>1 Match</option>
                   <option value={2}>2 Matches</option>
@@ -2106,39 +2106,39 @@ export default function ScrimSyncApp() {
                   value={cTime}
                   onChange={(e) => setCTime(e.target.value)}
                   placeholder="Time (Tonight 9:00 PM)"
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                 />
               </div>
               <input
                 value={cPrize}
                 onChange={(e) => setCPrize(e.target.value)}
                 placeholder="Total Prize Pool (e.g. ₹500)"
-                className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
               />
               <div className="grid grid-cols-3 gap-2">
                 <input
                   value={cP1}
                   onChange={(e) => setCP1(e.target.value)}
                   placeholder="1st: ₹300"
-                  className="w-full rounded-xl bg-[#0d0b16] border border-amber-400/30 px-2.5 py-2 text-xs text-amber-300"
+                  className="w-full rounded-xl bg-[#0f141d] border border-[#ff4655]/30 px-2.5 py-2 text-xs text-[#00f0ff]"
                 />
                 <input
                   value={cP2}
                   onChange={(e) => setCP2(e.target.value)}
                   placeholder="2nd: ₹150"
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-purple-200"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-slate-300"
                 />
                 <input
                   value={cP3}
                   onChange={(e) => setCP3(e.target.value)}
                   placeholder="3rd: ₹50"
-                  className="w-full rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-2 text-xs text-purple-200"
+                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-slate-300"
                 />
               </div>
               {cMsg && <p className="text-xs font-bold text-emerald-300">{cMsg}</p>}
               <button
                 type="submit"
-                className="w-full rounded-xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+                className="w-full rounded-xl bg-[#00f0ff] hover:bg-cyan-300 py-2.5 text-xs font-black text-slate-950"
               >
                 Launch Match Live
               </button>
@@ -2150,17 +2150,17 @@ export default function ScrimSyncApp() {
       {/* Join Tournament & Registration Modal (With Entry Fee Section) */}
       {joiningEvent && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#141122] p-6 space-y-4 shadow-2xl shadow-purple-950/60 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#161b22] p-6 space-y-4 shadow-2xl shadow-purple-950/60 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-[11px] font-bold text-amber-300 uppercase">
+                <span className="text-[11px] font-bold text-[#00f0ff] uppercase">
                   {joiningEvent.map} • {joiningEvent.mode}
                 </span>
                 <h2 className="text-lg font-extrabold text-white">{joiningEvent.title}</h2>
               </div>
               <button
                 onClick={() => setJoiningEvent(null)}
-                className="rounded-xl bg-[#0d0b16] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
+                className="rounded-xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-1 text-xs text-slate-300"
               >
                 ✕
               </button>
@@ -2172,10 +2172,10 @@ export default function ScrimSyncApp() {
                   <p className="text-sm font-extrabold text-emerald-300">
                     ✓ Slot #{String(joinSuccessSlot.slotNumber).padStart(2, "0")} Confirmed!
                   </p>
-                  <p className="text-xs text-purple-100">
+                  <p className="text-xs text-slate-100">
                     Squad <strong>{joinSuccessSlot.name}</strong> successfully register ho gayi hai.
                   </p>
-                  <p className="text-[11px] text-purple-200/70">
+                  <p className="text-[11px] text-slate-300/70">
                     Room ID aur Password match se 10 min pehle Room ID tab mein unlock hoga.
                   </p>
                 </div>
@@ -2185,7 +2185,7 @@ export default function ScrimSyncApp() {
                       setJoiningEvent(null);
                       setActiveNav("vault");
                     }}
-                    className="flex-1 rounded-2xl bg-amber-400 hover:bg-amber-300 py-2.5 text-xs font-black text-slate-950"
+                    className="flex-1 rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 py-2.5 text-xs font-black text-slate-950"
                   >
                     Open Room ID
                   </button>
@@ -2194,7 +2194,7 @@ export default function ScrimSyncApp() {
                       setJoiningEvent(null);
                       setActiveNav("squads");
                     }}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 px-4 py-2.5 text-xs font-bold text-purple-200"
+                    className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 px-4 py-2.5 text-xs font-bold text-slate-300"
                   >
                     View Slot List
                   </button>
@@ -2202,25 +2202,25 @@ export default function ScrimSyncApp() {
               </div>
             ) : (
               <form onSubmit={handleRegisterSquad} className="space-y-3">
-                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/30 p-3.5 flex items-center justify-between text-xs">
-                  <span className="text-purple-200/80 font-bold">Entry Fee</span>
-                  <span className="font-black text-amber-300 text-sm">
+                <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/30 p-3.5 flex items-center justify-between text-xs">
+                  <span className="text-slate-300/80 font-bold">Entry Fee</span>
+                  <span className="font-black text-[#00f0ff] text-sm">
                     {joiningEvent.entry}
                   </span>
                 </div>
 
                 <div>
-                  <label className="text-xs text-purple-200/75 block mb-1">Your Squad / Player Name</label>
+                  <label className="text-xs text-slate-300/75 block mb-1">Your Squad / Player Name</label>
                   <input
                     required
                     value={newSquadName}
                     onChange={(e) => setNewSquadName(e.target.value)}
                     placeholder="e.g. UK02 BLOODY"
-                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs text-white"
+                    className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-purple-200/75 block mb-1">
+                  <label className="text-xs text-slate-300/75 block mb-1">
                     Team Leader Free Fire UID (Only Leader)
                   </label>
                   <input
@@ -2228,11 +2228,11 @@ export default function ScrimSyncApp() {
                     value={newSquadUid}
                     onChange={(e) => setNewSquadUid(e.target.value)}
                     placeholder="e.g. 7788994455"
-                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                    className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-purple-200/75 block mb-1">
+                  <label className="text-xs text-slate-300/75 block mb-1">
                     Leader Phone / WhatsApp Number
                   </label>
                   <input
@@ -2241,15 +2241,15 @@ export default function ScrimSyncApp() {
                     value={newSquadPhone}
                     onChange={(e) => setNewSquadPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="w-full rounded-2xl bg-[#0d0b16] border border-purple-500/25 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
+                    className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-xs font-mono-tabular text-white"
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-purple-200/75 block mb-1">
+                  <label className="text-xs text-slate-300/75 block mb-1">
                     Leader Prize QR Code (Jeetne par payment ke liye)
                   </label>
-                  <label className="block rounded-2xl border border-dashed border-purple-400/40 bg-[#0d0b16] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
-                    <span className="text-xs font-bold text-purple-200 block">
+                  <label className="block rounded-2xl border border-dashed border-cyan-400/35 bg-[#0f141d] p-3 text-center cursor-pointer hover:bg-purple-950/30 transition">
+                    <span className="text-xs font-bold text-slate-300 block">
                       {newSquadQr ? "✓ QR Selected (Tap to change)" : "Tap to upload your QR Picture"}
                     </span>
                     <input
@@ -2270,8 +2270,8 @@ export default function ScrimSyncApp() {
 
                 {!joiningEvent.entry.toLowerCase().includes("free") &&
                   joiningEvent.entry !== "₹0" && (
-                    <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-3.5 space-y-2">
-                      <p className="text-xs font-extrabold text-amber-300">
+                    <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 p-3.5 space-y-2">
+                      <p className="text-xs font-extrabold text-[#00f0ff]">
                         Entry Fee Payment ({joiningEvent.entry})
                       </p>
                       {(joiningEvent.hostQr || defaultEntry.hostQr) && (
@@ -2282,7 +2282,7 @@ export default function ScrimSyncApp() {
                         />
                       )}
                       {(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
-                        <p className="text-[11px] font-mono-tabular text-purple-100 bg-[#141122] rounded-xl px-3 py-2">
+                        <p className="text-[11px] font-mono-tabular text-slate-100 bg-[#161b22] rounded-xl px-3 py-2">
                           Pay to UPI: <strong>{joiningEvent.hostUpi || defaultEntry.hostUpi}</strong>
                         </p>
                       )}
@@ -2291,14 +2291,14 @@ export default function ScrimSyncApp() {
                         value={entryUtr}
                         onChange={(e) => setEntryUtr(e.target.value)}
                         placeholder="Enter UPI Transaction ID / UTR"
-                        className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                        className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white"
                       />
                     </div>
                   )}
 
                 <button
                   type="submit"
-                  className="w-full rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-105 text-slate-950 font-black py-3 text-xs shadow-lg transition"
+                  className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:brightness-105 text-slate-950 font-black py-3 text-xs shadow-lg transition"
                 >
                   {joiningEvent.entry.toLowerCase().includes("free") ||
                   joiningEvent.entry === "₹0"
@@ -2314,7 +2314,7 @@ export default function ScrimSyncApp() {
       {/* Profile & Settings Modal (Simple Profile, Edit Name, Logout) */}
       {showAuthModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl border border-purple-500/30 bg-[#141122] p-6 space-y-5 shadow-2xl shadow-purple-900/30">
+          <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-[#161b22] p-6 space-y-5 shadow-2xl shadow-cyan-950/40">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-purple-600 to-amber-400 flex items-center justify-center font-black text-slate-950 text-base">
@@ -2322,14 +2322,14 @@ export default function ScrimSyncApp() {
                 </div>
                 <div>
                   <h2 className="text-base font-extrabold text-white">{user.name}</h2>
-                  <p className="text-xs text-purple-200/70">
+                  <p className="text-xs text-slate-300/70">
                     {user.phoneNumber || user.email}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="rounded-xl bg-[#09080f] border border-purple-500/25 px-2.5 py-1 text-xs text-purple-200"
+                className="rounded-xl bg-[#0b0e14] border border-cyan-400/20 px-2.5 py-1 text-xs text-slate-300"
               >
                 ✕
               </button>
@@ -2338,7 +2338,7 @@ export default function ScrimSyncApp() {
             {/* Edit Profile Form */}
             <form onSubmit={handleSaveProfile} className="space-y-3">
               <div>
-                <label className="text-xs text-purple-200/70 block mb-1">
+                <label className="text-xs text-slate-300/70 block mb-1">
                   Display Name
                 </label>
                 <input
@@ -2346,7 +2346,7 @@ export default function ScrimSyncApp() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Apna naam likhein"
-                  className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/25 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
 
@@ -2363,7 +2363,7 @@ export default function ScrimSyncApp() {
 
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold py-2.5 text-xs transition"
+                className="w-full rounded-2xl bg-[#ff4655] hover:bg-rose-500 text-white font-extrabold py-2.5 text-xs transition"
               >
                 Save Profile
               </button>
@@ -2376,11 +2376,11 @@ export default function ScrimSyncApp() {
                 onClick={() => setSettingsTab((prev) => (prev === "care" ? "none" : "care"))}
                 className={`rounded-2xl border py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                   settingsTab === "care"
-                    ? "bg-purple-600/25 border-purple-400 text-white"
-                    : "bg-[#09080f] border-purple-500/25 text-purple-200 hover:bg-purple-500/15"
+                    ? "bg-[#ff4655]/25 border-purple-400 text-white"
+                    : "bg-[#0b0e14] border-cyan-400/20 text-slate-300 hover:bg-rose-500/15"
                 }`}
               >
-                <Headphones className="h-4 w-4 text-amber-300" />
+                <Headphones className="h-4 w-4 text-[#00f0ff]" />
                 Customer Care
               </button>
               <button
@@ -2388,8 +2388,8 @@ export default function ScrimSyncApp() {
                 onClick={() => setSettingsTab((prev) => (prev === "help" ? "none" : "help"))}
                 className={`rounded-2xl border py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                   settingsTab === "help"
-                    ? "bg-purple-600/25 border-purple-400 text-white"
-                    : "bg-[#09080f] border-purple-500/25 text-purple-200 hover:bg-purple-500/15"
+                    ? "bg-[#ff4655]/25 border-purple-400 text-white"
+                    : "bg-[#0b0e14] border-cyan-400/20 text-slate-300 hover:bg-rose-500/15"
                 }`}
               >
                 <HelpCircle className="h-4 w-4 text-emerald-300" />
@@ -2398,12 +2398,12 @@ export default function ScrimSyncApp() {
             </div>
 
             {settingsTab === "care" && (
-              <div className="rounded-2xl bg-[#09080f] border border-amber-400/30 p-3.5 space-y-2 text-xs">
-                <p className="font-extrabold text-amber-300">ScrimSync Customer Care</p>
-                <p className="text-purple-200/80">
+              <div className="rounded-2xl bg-[#0b0e14] border border-[#ff4655]/30 p-3.5 space-y-2 text-xs">
+                <p className="font-extrabold text-[#00f0ff]">ScrimSync Customer Care</p>
+                <p className="text-slate-300/80">
                   Kisi bhi match, slot ya Room ID issue ke liye humse contact karein:
                 </p>
-                <div className="rounded-xl bg-[#141122] px-3 py-2 font-mono-tabular text-[11px] text-white space-y-1">
+                <div className="rounded-xl bg-[#161b22] px-3 py-2 font-mono-tabular text-[11px] text-white space-y-1">
                   <div>Email: support@scrimsync.app</div>
                   <div>User ID: {user.id}</div>
                 </div>
@@ -2411,16 +2411,16 @@ export default function ScrimSyncApp() {
             )}
 
             {settingsTab === "help" && (
-              <div className="rounded-2xl bg-[#09080f] border border-emerald-400/30 p-3.5 space-y-1.5 text-xs">
+              <div className="rounded-2xl bg-[#0b0e14] border border-emerald-400/30 p-3.5 space-y-1.5 text-xs">
                 <p className="font-extrabold text-emerald-300">App Kaise Use Karein?</p>
-                <p className="text-purple-200/85">1. <strong>Home</strong> par apna match choose karke <strong>Join</strong> karein.</p>
-                <p className="text-purple-200/85">2. <strong>Custom</strong> tab mein apni squad ka slot aur Insta list dekhein.</p>
-                <p className="text-purple-200/85">3. <strong>Room ID</strong> tab mein match se pehle Room ID &amp; Password mil jayega.</p>
+                <p className="text-slate-300/85">1. <strong>Home</strong> par apna match choose karke <strong>Join</strong> karein.</p>
+                <p className="text-slate-300/85">2. <strong>Custom</strong> tab mein apni squad ka slot aur Insta list dekhein.</p>
+                <p className="text-slate-300/85">3. <strong>Room ID</strong> tab mein match se pehle Room ID &amp; Password mil jayega.</p>
               </div>
             )}
 
             {/* Logout Button */}
-            <div className="pt-2 border-t border-purple-500/20">
+            <div className="pt-2 border-t border-white/10">
               <button
                 type="button"
                 onClick={handleLogout}

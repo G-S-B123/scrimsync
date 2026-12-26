@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -112,13 +112,13 @@ export default function AdminDashboard() {
 
   if (!savedKey || !data) {
     return (
-      <div className="min-h-screen bg-[#09080f] text-white flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#0b0e14] text-white flex items-center justify-center p-4">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void fetchOverview(adminKey.trim());
           }}
-          className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-gradient-to-b from-[#1a1333] to-[#110e1d] p-7 space-y-5 shadow-2xl"
+          className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-gradient-to-b from-[#192231] to-[#111722] p-7 space-y-5 shadow-2xl"
         >
           <div className="text-center space-y-2">
             <img
@@ -126,12 +126,12 @@ export default function AdminDashboard() {
               alt="UK Gaming Logo"
               className="mx-auto h-14 w-14 drop-shadow-[0_0_14px_rgba(0,180,255,0.45)]"
             />
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-600/25 border border-purple-400/40 px-3 py-0.5 text-[10px] font-black text-purple-200 uppercase">
-              <Database className="h-3 w-3 text-amber-300" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#ff4655]/25 border border-cyan-400/35 px-3 py-0.5 text-[10px] font-black text-slate-300 uppercase">
+              <Database className="h-3 w-3 text-[#00f0ff]" />
               Company Admin Portal
             </span>
             <h1 className="text-xl font-black text-white">ScrimSync Data Observer</h1>
-            <p className="text-xs text-purple-200/70">
+            <p className="text-xs text-slate-300/70">
               Users, Logins, Squads, Tournaments aur Activity Logs dekhne ke liye Admin Key daalein.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function AdminDashboard() {
             value={adminKey}
             onChange={(e) => setAdminKey(e.target.value)}
             placeholder="Enter Admin Key (Default: UK02-ADMIN-2026)"
-            className="w-full rounded-2xl bg-[#09080f] border border-purple-500/30 px-4 py-3 text-xs font-mono-tabular text-white"
+            className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/25 px-4 py-3 text-xs font-mono-tabular text-white"
           />
 
           {authError && (
@@ -154,14 +154,14 @@ export default function AdminDashboard() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-2xl bg-amber-400 hover:bg-amber-300 py-3 text-xs font-black text-slate-950 transition"
+            className="w-full rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 py-3 text-xs font-black text-slate-950 transition"
           >
             {loading ? "Checking..." : "Open Admin Dashboard"}
           </button>
 
           <Link
             href="/"
-            className="w-full rounded-2xl border border-purple-500/30 bg-[#09080f] py-2.5 text-xs font-bold text-purple-200 flex items-center justify-center"
+            className="w-full rounded-2xl border border-cyan-400/25 bg-[#0b0e14] py-2.5 text-xs font-bold text-slate-300 flex items-center justify-center"
           >
             ← Back to App
           </Link>
@@ -171,14 +171,14 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09080f] text-white pb-16 overflow-x-hidden">
-      <header className="sticky top-0 z-30 border-b border-purple-500/20 bg-[#09080f]/95 backdrop-blur-md">
+    <div className="min-h-screen esports-grid-bg text-white pb-16 overflow-x-hidden">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b0e14]/95 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-3 py-2.5 min-h-[60px] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img src="/uk-icon.svg" alt="UK" className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
               <h1 className="font-extrabold text-sm tracking-tight whitespace-nowrap truncate">
-                ScrimSync <span className="text-amber-300 text-xs ml-1">ADMIN</span>
+                ScrimSync <span className="text-[#00f0ff] text-xs ml-1">ADMIN</span>
               </h1>
               <p className="text-[10px] text-emerald-300 truncate">
                 Live • {data.source}
@@ -190,7 +190,7 @@ export default function AdminDashboard() {
             <button
               type="button"
               onClick={() => void fetchOverview(savedKey)}
-              className="rounded-xl bg-[#141122] border border-purple-500/30 p-2 text-purple-200 hover:text-white"
+              className="rounded-xl bg-[#161b22] border border-cyan-400/25 p-2 text-slate-300 hover:text-white"
               title="Refresh Data"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -202,13 +202,13 @@ export default function AdminDashboard() {
                 setSavedKey("");
                 setData(null);
               }}
-              className="rounded-xl bg-[#141122] border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-rose-300"
+              className="rounded-xl bg-[#161b22] border border-cyan-400/25 px-2.5 py-1.5 text-[11px] font-bold text-rose-300"
             >
               Lock
             </button>
             <Link
               href="/"
-              className="rounded-xl bg-[#141122] border border-purple-500/30 px-2.5 py-1.5 text-[11px] font-bold text-purple-100"
+              className="rounded-xl bg-[#161b22] border border-cyan-400/25 px-2.5 py-1.5 text-[11px] font-bold text-slate-100"
             >
               ← App
             </Link>
@@ -219,17 +219,17 @@ export default function AdminDashboard() {
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
         {/* KPI Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
-            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+            <div className="flex items-center justify-between text-slate-300/70 text-xs">
               <span>Logged-in Users</span>
-              <Users className="h-4 w-4 text-amber-300" />
+              <Users className="h-4 w-4 text-[#00f0ff]" />
             </div>
             <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
               {data.users.length}
             </p>
           </div>
-          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
-            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+            <div className="flex items-center justify-between text-slate-300/70 text-xs">
               <span>Squads</span>
               <Shield className="h-4 w-4 text-purple-300" />
             </div>
@@ -237,17 +237,17 @@ export default function AdminDashboard() {
               {data.squads.length}
             </p>
           </div>
-          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
-            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+            <div className="flex items-center justify-between text-slate-300/70 text-xs">
               <span>Prize Claims</span>
-              <Trophy className="h-4 w-4 text-amber-300" />
+              <Trophy className="h-4 w-4 text-[#00f0ff]" />
             </div>
             <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
               {data.prizeClaims.length}
             </p>
           </div>
-          <div className="rounded-2xl border border-purple-500/25 bg-[#141122] p-4">
-            <div className="flex items-center justify-between text-purple-200/70 text-xs">
+          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+            <div className="flex items-center justify-between text-slate-300/70 text-xs">
               <span>Activity Logs</span>
               <Activity className="h-4 w-4 text-emerald-300" />
             </div>
@@ -273,8 +273,8 @@ export default function AdminDashboard() {
               onClick={() => setTab(t.key)}
               className={`rounded-2xl py-2 text-xs font-extrabold border transition ${
                 tab === t.key
-                  ? "bg-purple-600 border-purple-400 text-white"
-                  : "bg-[#141122] border-purple-500/20 text-purple-200/70"
+                  ? "bg-[#ff4655] border-purple-400 text-white"
+                  : "bg-[#161b22] border-white/10 text-slate-300/70"
               }`}
             >
               {t.label}
@@ -284,28 +284,28 @@ export default function AdminDashboard() {
 
         {/* TAB 1: USERS */}
         {tab === "users" && (
-          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+          <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
             <h2 className="text-sm font-extrabold text-white">
               Registered &amp; Logged-in Users ({data.users.length})
             </h2>
             {data.users.length === 0 ? (
-              <p className="text-xs text-purple-200/60">Abhi koi user registered nahi hai.</p>
+              <p className="text-xs text-slate-300/60">Abhi koi user registered nahi hai.</p>
             ) : (
               <div className="space-y-2">
                 {data.users.map((u) => (
                   <div
                     key={u.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3.5 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-2xl bg-[#0f141d] border border-white/10 p-3.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="font-bold text-white truncate">{u.name}</p>
-                      <p className="text-[11px] text-purple-200/70 truncate">{u.email}</p>
+                      <p className="text-[11px] text-slate-300/70 truncate">{u.email}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="rounded-full bg-purple-600/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                      <span className="rounded-full bg-[#ff4655]/25 px-2.5 py-0.5 text-[10px] font-bold text-[#00f0ff]">
                         {u.role}
                       </span>
-                      <p className="text-[10px] text-purple-200/50 mt-1">
+                      <p className="text-[10px] text-slate-300/50 mt-1">
                         Trust {u.trustScore}%
                       </p>
                     </div>
@@ -319,12 +319,12 @@ export default function AdminDashboard() {
         {/* TAB 2: MATCHES & WINNERS */}
         {tab === "matches" && (
           <div className="space-y-4">
-            <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+            <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
               <h2 className="text-sm font-extrabold text-white">
                 Custom Tournaments Created ({data.customTournaments.length})
               </h2>
               {data.customTournaments.length === 0 ? (
-                <p className="text-xs text-purple-200/60">
+                <p className="text-xs text-slate-300/60">
                   Abhi sirf default 4 Bermuda matches active hain.
                 </p>
               ) : (
@@ -332,10 +332,10 @@ export default function AdminDashboard() {
                   {data.customTournaments.map((t) => (
                     <div
                       key={t.id}
-                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 flex justify-between text-xs"
+                      className="rounded-2xl bg-[#0f141d] border border-white/10 p-3 flex justify-between text-xs"
                     >
                       <span className="font-bold text-white">{t.title}</span>
-                      <span className="text-amber-300 font-bold">
+                      <span className="text-[#00f0ff] font-bold">
                         {t.mode} • {t.prize || "₹0"}
                       </span>
                     </div>
@@ -345,19 +345,19 @@ export default function AdminDashboard() {
             </div>
 
             {data.winnerAnnouncement && (
-              <div className="rounded-3xl border border-amber-400/35 bg-[#141122] p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-extrabold text-amber-300">
+              <div className="rounded-3xl border border-[#ff4655]/35 bg-[#161b22] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-extrabold text-[#00f0ff]">
                   🏆 Active Winner Announcement
                 </h3>
                 <p className="text-white font-bold">{data.winnerAnnouncement.tournamentTitle}</p>
                 <div className="grid grid-cols-3 gap-2 pt-1">
-                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                  <div className="rounded-xl bg-[#0f141d] p-2">
                     1st: {data.winnerAnnouncement.first.squadName} ({data.winnerAnnouncement.first.prize})
                   </div>
-                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                  <div className="rounded-xl bg-[#0f141d] p-2">
                     2nd: {data.winnerAnnouncement.second.squadName} ({data.winnerAnnouncement.second.prize})
                   </div>
-                  <div className="rounded-xl bg-[#0d0b16] p-2">
+                  <div className="rounded-xl bg-[#0f141d] p-2">
                     3rd: {data.winnerAnnouncement.third.squadName} ({data.winnerAnnouncement.third.prize})
                   </div>
                 </div>
@@ -368,24 +368,24 @@ export default function AdminDashboard() {
 
         {/* TAB 3: SQUADS */}
         {tab === "squads" && (
-          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+          <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
             <h2 className="text-sm font-extrabold text-white">
               Registered Squads ({data.squads.length})
             </h2>
             {data.squads.length === 0 ? (
-              <p className="text-xs text-purple-200/60">Abhi koi squad registered nahi hai.</p>
+              <p className="text-xs text-slate-300/60">Abhi koi squad registered nahi hai.</p>
             ) : (
               <div className="space-y-2">
                 {data.squads.map((sq) => (
                   <div
                     key={sq.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 flex items-center justify-between text-xs"
+                    className="rounded-2xl bg-[#0f141d] border border-white/10 p-3 flex items-center justify-between text-xs"
                   >
                     <div>
                       <p className="font-bold text-white">
                         #{sq.slotNumber} • {sq.name}
                       </p>
-                      <p className="font-mono-tabular text-[11px] text-purple-200/60">
+                      <p className="font-mono-tabular text-[11px] text-slate-300/60">
                         Leader UID: {sq.captainUid}
                       </p>
                     </div>
@@ -401,27 +401,27 @@ export default function AdminDashboard() {
 
         {/* TAB 4: ACTIVITY LOGS */}
         {tab === "logs" && (
-          <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+          <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
             <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-              <Lock className="h-4 w-4 text-amber-300" />
+              <Lock className="h-4 w-4 text-[#00f0ff]" />
               Live App Activity Logs
             </h2>
             {data.auditLogs.length === 0 ? (
-              <p className="text-xs text-purple-200/60">Abhi koi activity log nahi hai.</p>
+              <p className="text-xs text-slate-300/60">Abhi koi activity log nahi hai.</p>
             ) : (
               <div className="space-y-2 max-h-96 overflow-y-auto">
                 {data.auditLogs.map((log) => (
                   <div
                     key={log.id}
-                    className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 text-xs flex justify-between gap-2"
+                    className="rounded-2xl bg-[#0f141d] border border-white/10 p-3 text-xs flex justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <span className="font-black text-amber-300">{log.action}</span>
-                      <p className="text-[11px] text-purple-200/70 truncate">
+                      <span className="font-black text-[#00f0ff]">{log.action}</span>
+                      <p className="text-[11px] text-slate-300/70 truncate">
                         Actor: {log.actorId} • Target: {log.targetId}
                       </p>
                     </div>
-                    <span className="text-[10px] text-purple-200/50 shrink-0 font-mono-tabular">
+                    <span className="text-[10px] text-slate-300/50 shrink-0 font-mono-tabular">
                       {new Date(log.timestamp).toLocaleTimeString()}
                     </span>
                   </div>
