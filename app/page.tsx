@@ -1443,9 +1443,6 @@ export default function ScrimSyncApp() {
   if (!user && introStep === "welcome") {
     return (
       <div className="min-h-screen esports-grid-bg text-white flex flex-col justify-between p-5 relative overflow-hidden">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#ff4655]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -left-16 bottom-12 h-64 w-64 rounded-full bg-[#00f0ff]/15 blur-3xl" />
-
         {/* Top Brand Header */}
         <div className="relative mx-auto w-full max-w-md flex items-center justify-between pt-2">
           <div className="flex items-center gap-2.5">
@@ -1464,7 +1461,7 @@ export default function ScrimSyncApp() {
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4655]/15 border border-[#ff4655]/40 px-3 py-1 text-[10px] font-black text-[#ff4655] uppercase">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#ff4655] animate-ping" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#ff4655]" />
             Live Arena
           </span>
         </div>
@@ -1539,7 +1536,7 @@ export default function ScrimSyncApp() {
         </div>
 
         {showLegalModal && (
-          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4">
             <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border border-cyan-400/30 bg-[#161b22] p-5 space-y-3 text-xs text-slate-200">
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <h3 className="text-sm font-black text-white">⚖️ Terms, Privacy &amp; Fair Play Rules</h3>
@@ -2007,18 +2004,13 @@ export default function ScrimSyncApp() {
         {activeNav === "home" && (
           <div className="space-y-5">
             {/* Pro Esports Hero Arena Card */}
-            <section className="relative overflow-hidden rounded-2xl border border-cyan-400/35 ring-1 ring-white/10 bg-gradient-to-br from-[#1d1424] via-[#131924] to-[#0b0e14] p-5 shadow-[0_14px_40px_rgba(88,28,135,0.45)]">
+            <section className="relative overflow-hidden rounded-2xl border border-cyan-400/30 ring-1 ring-white/10 bg-gradient-to-br from-[#1d1424] via-[#131924] to-[#0b0e14] p-5 shadow-lg">
               <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#ff4655] via-purple-500 to-[#00f0ff]" />
-              <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-purple-500/30 blur-3xl" />
-              <div className="pointer-events-none absolute -left-12 -bottom-12 h-44 w-44 rounded-full bg-[#00f0ff]/20 blur-3xl" />
 
               <div className="relative space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 clip-esports-btn bg-[#00f0ff]/20 border border-[#ff4655]/45 backdrop-blur-md px-3.5 py-1 text-[10px] font-black tracking-widest text-[#00f0ff] uppercase">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00f0ff] opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00f0ff]" />
-                    </span>
+                  <span className="inline-flex items-center gap-2 clip-esports-btn bg-[#00f0ff]/20 border border-[#ff4655]/45 px-3.5 py-1 text-[10px] font-black tracking-widest text-[#00f0ff] uppercase">
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00f0ff]" />
                     LIVE ARENA • BERMUDA
                   </span>
                   <span className="rounded-lg bg-black/50 border border-white/15 px-2.5 py-1 font-mono-tabular text-[11px] font-black text-[#00f0ff]">
@@ -2068,7 +2060,7 @@ export default function ScrimSyncApp() {
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
-                    className="clip-esports-btn border border-cyan-400/35 bg-white/10 hover:bg-rose-500/25 active:scale-[0.98] backdrop-blur-md px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-100 transition flex items-center gap-1.5"
+                    className="clip-esports-btn border border-cyan-400/35 bg-white/10 hover:bg-rose-500/25 active:scale-[0.98] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-100 transition flex items-center gap-1.5"
                   >
                     <Lock className="h-3.5 w-3.5 text-[#00f0ff]" />
                     Room ID
@@ -2203,7 +2195,7 @@ export default function ScrimSyncApp() {
                             FULL 🔒
                           </span>
                         ) : pct >= 75 ? (
-                          <span className="rounded-lg bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[9px] font-black text-amber-300 animate-pulse">
+                          <span className="rounded-lg bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[9px] font-black text-amber-300">
                             🔥 Filling Fast
                           </span>
                         ) : null}
@@ -2604,7 +2596,7 @@ export default function ScrimSyncApp() {
 
       {/* Create Match Modal inside Main App */}
       {showCreateMatch && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-[#ff4655]/35 bg-[#161b22] p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-extrabold text-white">
@@ -2706,7 +2698,7 @@ export default function ScrimSyncApp() {
 
       {/* Join Tournament & Registration Modal (With Entry Fee Section) */}
       {joiningEvent && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-purple-500/35 bg-[#161b22] p-6 space-y-4 shadow-2xl shadow-purple-950/60 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
@@ -2898,7 +2890,7 @@ export default function ScrimSyncApp() {
 
       {/* Profile & Settings Modal (Simple Profile, Edit Name, Logout) */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-cyan-400/25 bg-[#161b22] p-6 space-y-5 shadow-2xl shadow-cyan-950/40">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -3030,7 +3022,7 @@ export default function ScrimSyncApp() {
 
       {/* Global Legal, Terms & Fair Play Modal */}
       {showLegalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
           <div className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl border border-cyan-400/30 bg-[#161b22] p-5 space-y-3 text-xs text-slate-200">
             <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
               <h3 className="text-sm font-black text-white">⚖️ Terms, Privacy &amp; Fair Play Rules</h3>
