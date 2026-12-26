@@ -1159,60 +1159,65 @@ export default function OrganizerDashboard() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-[#0d0b16] border border-amber-400/35 p-3 space-y-2">
-                  <label className="text-xs font-black text-amber-300 block">
-                    🥇 1st Winner
-                  </label>
-                  <input
-                    required
-                    value={winner1}
-                    onChange={(e) => setWinner1(e.target.value)}
-                    placeholder="1st Squad Name"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
-                  />
-                  <input
-                    value={winner1Prize}
-                    onChange={(e) => setWinner1Prize(e.target.value)}
-                    placeholder="Prize (e.g. ₹300)"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-amber-300 font-bold"
-                  />
-                </div>
-
-                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/30 p-3 space-y-2">
-                  <label className="text-xs font-black text-purple-200 block">
-                    🥈 2nd Winner
-                  </label>
-                  <input
-                    value={winner2}
-                    onChange={(e) => setWinner2(e.target.value)}
-                    placeholder="2nd Squad Name"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
-                  />
-                  <input
-                    value={winner2Prize}
-                    onChange={(e) => setWinner2Prize(e.target.value)}
-                    placeholder="Prize (e.g. ₹150)"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-purple-200 font-bold"
-                  />
-                </div>
-
-                <div className="rounded-2xl bg-[#0d0b16] border border-purple-500/20 p-3 space-y-2">
-                  <label className="text-xs font-black text-purple-200/80 block">
-                    🥉 3rd Winner
-                  </label>
-                  <input
-                    value={winner3}
-                    onChange={(e) => setWinner3(e.target.value)}
-                    placeholder="3rd Squad Name"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
-                  />
-                  <input
-                    value={winner3Prize}
-                    onChange={(e) => setWinner3Prize(e.target.value)}
-                    placeholder="Prize (e.g. ₹50)"
-                    className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-purple-200/80 font-bold"
-                  />
-                </div>
+                {(
+                  [
+                    { label: "🥇 1st Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-amber-400/35", text: "text-amber-300" },
+                    { label: "🥈 2nd Winner", val: winner2, setVal: setWinner2, prize: winner2Prize, setPrize: setWinner2Prize, border: "border-purple-500/30", text: "text-purple-200" },
+                    { label: "🥉 3rd Winner", val: winner3, setVal: setWinner3, prize: winner3Prize, setPrize: setWinner3Prize, border: "border-purple-500/20", text: "text-purple-200/80" },
+                  ] as const
+                ).map((slot, idx) => {
+                  const matched = squads.find((s) => s.name === slot.val);
+                  return (
+                    <div key={slot.label} className={`rounded-2xl bg-[#0d0b16] border ${slot.border} p-3 space-y-2`}>
+                      <label className={`text-xs font-black ${slot.text} block`}>
+                        {slot.label}
+                      </label>
+                      {squads.length > 0 && (
+                        <select
+                          value={matched ? matched.name : ""}
+                          onChange={(e) => slot.setVal(e.target.value)}
+                          className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-2.5 py-2 text-xs text-white"
+                        >
+                          <option value="">Select Registered Squad</option>
+                          {squads.map((sq) => (
+                            <option key={sq.id} value={sq.name}>
+                              #{sq.slotNumber} — {sq.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <input
+                        required={idx === 0}
+                        value={slot.val}
+                        onChange={(e) => slot.setVal(e.target.value)}
+                        placeholder={`${idx + 1}${idx === 0 ? "st" : idx === 1 ? "nd" : "rd"} Squad Name`}
+                        className="w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs text-white"
+                      />
+                      <input
+                        value={slot.prize}
+                        onChange={(e) => slot.setPrize(e.target.value)}
+                        placeholder="Prize (e.g. ₹300)"
+                        className={`w-full rounded-xl bg-[#141122] border border-purple-500/25 px-3 py-2 text-xs ${slot.text} font-bold`}
+                      />
+                      {matched && (matched.captainPhone || matched.captainQr) && (
+                        <div className="rounded-xl bg-[#141122] border border-purple-500/20 p-2 space-y-1.5 text-[11px]">
+                          {matched.captainPhone && (
+                            <p className="font-mono-tabular text-emerald-300">
+                              Phone/UPI: {matched.captainPhone}
+                            </p>
+                          )}
+                          {matched.captainQr && (
+                            <img
+                              src={matched.captainQr}
+                              alt={`${matched.name} QR`}
+                              className="h-24 w-24 object-contain rounded-lg bg-white p-1"
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
               {winnerMsg && (
@@ -1262,6 +1267,72 @@ export default function OrganizerDashboard() {
                 </div>
               )}
             </form>
+
+            {/* All Registered Squads from Home (Phone, UTR & QR + 1-tap Winner Select) */}
+            {squads.length > 0 && (
+              <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
+                <h3 className="text-sm font-extrabold text-white">
+                  Registered Squads — Phone, UTR &amp; QR ({squads.length})
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {squads.map((sq) => (
+                    <div
+                      key={sq.id}
+                      className="rounded-2xl bg-[#0d0b16] border border-purple-500/25 p-3.5 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-white">
+                          #{sq.slotNumber} • {sq.name}
+                        </span>
+                        <span className="font-mono-tabular text-[10px] text-purple-200/70">
+                          UID: {sq.captainUid}
+                        </span>
+                      </div>
+                      {sq.captainPhone && (
+                        <p className="font-mono-tabular text-[11px] text-purple-200/85">
+                          Phone: {sq.captainPhone}
+                        </p>
+                      )}
+                      {sq.entryUtr && (
+                        <p className="font-mono-tabular text-[11px] font-bold text-emerald-300">
+                          UTR: {sq.entryUtr}
+                        </p>
+                      )}
+                      {sq.captainQr && (
+                        <img
+                          src={sq.captainQr}
+                          alt={`${sq.name} QR`}
+                          className="h-28 w-28 object-contain rounded-xl bg-white p-1"
+                        />
+                      )}
+                      <div className="grid grid-cols-3 gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setWinner1(sq.name)}
+                          className="rounded-lg bg-amber-400/20 hover:bg-amber-400/35 border border-amber-400/40 py-1 text-[10px] font-bold text-amber-300"
+                        >
+                          Set 1st
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWinner2(sq.name)}
+                          className="rounded-lg bg-purple-600/25 hover:bg-purple-600/40 border border-purple-400/35 py-1 text-[10px] font-bold text-purple-200"
+                        >
+                          Set 2nd
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setWinner3(sq.name)}
+                          className="rounded-lg bg-white/5 hover:bg-white/15 border border-white/15 py-1 text-[10px] font-bold text-purple-200/80"
+                        >
+                          Set 3rd
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Clean Read-Only Winner UPI & QR Inbox (Submitted from Home Page) */}
             <div className="rounded-3xl border border-purple-500/25 bg-[#141122] p-5 space-y-3">
