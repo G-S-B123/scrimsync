@@ -59,6 +59,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid subscription plan." }, { status: 400 });
     }
 
+    const cleanUtr = String(upiRef || "").trim();
+    if (chosen.priceInr > 0 && cleanUtr.length < 8) {
+      return NextResponse.json(
+        { error: "Valid UPI UTR / Transaction ID is required after QR payment." },
+        { status: 400 },
+      );
+    }
+
     const expiresAt =
       chosen.durationDays > 0
         ? new Date(Date.now() + chosen.durationDays * 86_400_000).toISOString()

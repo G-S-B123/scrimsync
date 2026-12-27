@@ -75,6 +75,10 @@ export default function OrganizerDashboard() {
   const [currentSub, setCurrentSub] = useState<CurrentSub | null>(null);
   const [plans, setPlans] = useState<PlanInfo[]>([]);
   const [subMsg, setSubMsg] = useState("");
+  const [pendingPlan, setPendingPlan] = useState<PlanInfo | null>(null);
+  const [planUtrInput, setPlanUtrInput] = useState("");
+  const [planPayError, setPlanPayError] = useState("");
+  const [isPayingPlan, setIsPayingPlan] = useState(false);
   const router = useRouter();
   const [orgStep, setOrgStep] = useState<"plans" | "create" | "vault" | "winners">("plans");
   const isOrgPoppingRef = useRef(false);
@@ -309,23 +313,46 @@ export default function OrganizerDashboard() {
     );
   }
 
-  async function handleActivatePlan(planId: "FREE" | "PRO_MONTHLY" | "ORG_SEASON") {
+  function handleSelectPlan(plan: PlanInfo) {
     setSubMsg("");
-    if (currentSub?.planId === planId) {
+    setPlanPayError("");
+    if (currentSub?.planId === plan.planId) {
       setOrgStep("create");
       return;
     }
-    const res = await fetch("/api/subscription", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ planId, upiRef: `UPI_${Date.now().toString().slice(-6)}` }),
-    });
-    const data = await res.json();
-    if (res.ok) {
+    setPlanUtrInput("");
+    setPendingPlan(plan);
+  }
+
+  async function handleConfirmPlanPayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pendingPlan || isPayingPlan) return;
+    const cleanUtr = planUtrInput.trim();
+    if (cleanUtr.length < 8) {
+      setPlanPayError("Please enter a valid 8–12 digit UPI UTR / Transaction ID after scanning the QR.");
+      return;
+    }
+    setIsPayingPlan(true);
+    setPlanPayError("");
+    try {
+      const res = await fetch("/api/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId: pendingPlan.planId, upiRef: cleanUtr }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPlanPayError(data.error || "Payment verification failed.");
+        return;
+      }
       setCurrentSub(data.subscription);
-      setSubMsg(`✓ ${data.message}`);
+      setSubMsg(`✓ ${data.message} (UTR: ${cleanUtr})`);
+      setPendingPlan(null);
+      setPlanUtrInput("");
       await loadOrganizerData();
       setOrgStep("create");
+    } finally {
+      setIsPayingPlan(false);
     }
   }
 
@@ -800,7 +827,7 @@ export default function OrganizerDashboard() {
                       </div>
 
                       <button
-                        onClick={() => handleActivatePlan(plan.planId)}
+                        onClick={() => handleSelectPlan(plan)}
                         className={`w-full rounded-xl py-3 text-xs font-black transition active:scale-[0.98] ${
                           isCurrent
                             ? "bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300"
@@ -819,6 +846,67 @@ export default function OrganizerDashboard() {
                   );
                 })}
               </div>
+
+              {pendingPlan && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+                  <div className="w-full max-w-md rounded-2xl border border-[#ff4655]/50 bg-[#161b22] p-5 space-y-4 shadow-2xl">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-cyan-300">
+                          Organizer Plan Checkout
+                        </span>
+                        <h3 className="text-lg font-extrabold text-white">
+                          Pay ₹{pendingPlan.priceInr} — {pendingPlan.planName}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPendingPlan(null)}
+                        className="rounded-lg bg-white/10 hover:bg-white/20 px-2.5 py-1 text-xs font-bold text-slate-200"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="flex flex-col items-center gap-2 rounded-2xl bg-white p-4">
+                      <img
+                        src="/host-entry-qr.png"
+                        alt="UK02 Official UPI QR"
+                        className="h-52 w-52 object-contain"
+                      />
+                      <span className="text-[11px] font-extrabold text-slate-800">
+                        Scan QR & Pay ₹{pendingPlan.priceInr} via any UPI App
+                      </span>
+                    </div>
+
+                    <form onSubmit={handleConfirmPlanPayment} className="space-y-3">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                          Enter UPI UTR / Transaction ID (after payment)
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={planUtrInput}
+                          onChange={(e) => setPlanUtrInput(e.target.value)}
+                          placeholder="e.g. 436198274512"
+                          className="w-full rounded-xl bg-[#0b0e14] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 outline-none"
+                        />
+                      </div>
+                      {planPayError && (
+                        <p className="text-xs font-bold text-rose-400">{planPayError}</p>
+                      )}
+                      <button
+                        type="submit"
+                        disabled={isPayingPlan}
+                        className="w-full rounded-xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:brightness-105 disabled:opacity-60 py-3 text-xs font-black text-white shadow-lg"
+                      >
+                        {isPayingPlan ? "Verifying..." : `Verify Payment & Unlock ₹${pendingPlan.priceInr} Plan →`}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
             </section>
           </div>
         )}
