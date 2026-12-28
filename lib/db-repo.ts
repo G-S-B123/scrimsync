@@ -127,7 +127,7 @@ export async function dbListSquads(): Promise<
 export async function dbRegisterSquad(
   squadName: string,
   captainUid: string,
-  extra?: { captainPhone?: string; captainQr?: string; entryUtr?: string }
+  extra?: { captainPhone?: string; captainQr?: string; entryUtr?: string; checkedIn?: boolean }
 ): Promise<SquadRecord & { captainPhone?: string; captainQr?: string; entryUtr?: string }> {
   const isMongo = await connectMongoDB();
   if (!isMongo) {
@@ -143,7 +143,7 @@ export async function dbRegisterSquad(
       slotNumber: nextSlot,
       name: squadName.trim().toUpperCase(),
       captainUid: captainUid.trim(),
-      checkedIn: true,
+      checkedIn: extra?.checkedIn ?? true,
       trustScore: 90,
     };
     scrimStore.squads.push(newSquad);
@@ -166,7 +166,7 @@ export async function dbRegisterSquad(
     captainPhone: extra?.captainPhone?.trim() || "",
     captainQr: extra?.captainQr || "",
     entryUtr: extra?.entryUtr?.trim() || "",
-    checkedIn: true,
+    checkedIn: extra?.checkedIn ?? true,
     trustScore: 90,
   };
   await SquadModel.create({

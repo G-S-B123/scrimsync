@@ -134,17 +134,17 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
       const isMongoForCount = await connectMongoDB();
-      const liveCount = isMongoForCount
-        ? await CustomTournamentModel.countDocuments()
-        : ((scrimStore as unknown as { customTournaments?: unknown[] }).customTournaments?.length || 0);
-      if (liveCount === 0) {
+      const liveTournaments = isMongoForCount
+        ? await CustomTournamentModel.find().sort({ createdAt: -1 }).lean()
+        : ((scrimStore as unknown as { customTournaments?: Array<{ entry?: string }> }).customTournaments || []);
+      if (liveTournaments.length === 0) {
         return NextResponse.json(
           { error: "Abhi koi match live nahi hai. Organizer ke match launch karne ka wait karein." },
           { status: 400 }
         );
       }
       const existing = await dbListSquads();
-      const capLimit = Number(maxSlots) || 12;
+      const capLimit = Number(maxSlots) || 999;
       if (existing.length >= capLimit) {
         return NextResponse.json(
           { error: `Match Full! Saari ${capLimit} slots book ho chuki hain.` },
@@ -167,19 +167,35 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      const activeEntry = String(liveTournaments[0]?.entry || "").trim();
+      const isPaidEntry =
+        Boolean(activeEntry) &&
+        !["₹0", "rs 0", "rs. 0", "0", "free", "free entry"].includes(activeEntry.toLowerCase()) &&
+        !activeEntry.toLowerCase().includes("free");
       const cleanUtr = entryUtr?.trim() || "";
-      if (cleanUtr && !/^[a-zA-Z0-9-]{8,40}$/.test(cleanUtr)) {
+      const isFakePattern = (u: string) =>
+        !/^\d{12}$/.test(u) ||
+        /^(\d)\1{11}$/.test(u) ||
+        "01234567890123456789".includes(u) ||
+        "98765432109876543210".includes(u);
+      if (isPaidEntry && !cleanUtr) {
         return NextResponse.json(
-          { error: "Valid UTR / UPI Transaction ID daalein (kam se kam 8 letters/digits)." },
+          { error: "Paid match ke liye 12-digit UPI UTR / Ref No. daalna zaroori hai." },
+          { status: 400 }
+        );
+      }
+      if (cleanUtr && isFakePattern(cleanUtr)) {
+        return NextResponse.json(
+          { error: "Invalid UTR! Real 12-digit UPI Reference / UTR Number daalein (random ya repeated digits allowed nahi)." },
           { status: 400 }
         );
       }
       if (
         cleanUtr &&
-        existing.some((s) => (s.entryUtr || "").trim().toLowerCase() === cleanUtr.toLowerCase())
+        existing.some((s) => (s.entryUtr || "").trim() === cleanUtr)
       ) {
         return NextResponse.json(
-          { error: "Yeh UPI Transaction ID / UTR pehle hi use ho chuka hai." },
+          { error: "Yeh 12-digit UPI UTR pehle hi use ho chuka hai. Fake/duplicate UTR par ban hoga." },
           { status: 400 }
         );
       }
@@ -194,6 +210,7 @@ export async function POST(req: NextRequest) {
         captainPhone,
         captainQr: storedCaptainQr,
         entryUtr: cleanUtr,
+        checkedIn: !isPaidEntry,
       });
       const storeRef = scrimStore as unknown as {
         squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;

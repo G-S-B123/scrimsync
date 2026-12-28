@@ -2761,11 +2761,18 @@ export default function ScrimSyncApp() {
                       )}
                       <input
                         required
+                        inputMode="numeric"
+                        minLength={12}
+                        maxLength={12}
+                        pattern="\d{12}"
                         value={entryUtr}
-                        onChange={(e) => setEntryUtr(e.target.value)}
-                        placeholder="Enter UPI Transaction ID / UTR Number"
-                        className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white"
+                        onChange={(e) => setEntryUtr(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                        placeholder="Enter 12-digit UPI UTR / Ref No."
+                        className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs font-mono-tabular text-white"
                       />
+                      <p className="text-[10px] text-amber-300/85">
+                        Organizer aapka 12-digit UTR bank app mein verify karega — galat/fake UTR par slot reject hoga aur Room ID nahi milega.
+                      </p>
                     </div>
                   )}
 
