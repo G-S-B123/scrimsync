@@ -63,23 +63,27 @@ export async function GET(req: NextRequest) {
       WinnerStateModel.findOne({ key: "current" }).lean(),
     ]);
     if (tDocs.length > 0) {
+      const cleanOpt = (v?: string) => {
+        const s = (v || "").trim();
+        return ["₹0", "rs 0", "rs. 0", "0", "none", "n/a", "na", "-"].includes(s.toLowerCase()) ? "" : s;
+      };
       customTournaments = tDocs.map((t) => ({
         id: t.tournamentId,
         title: t.title,
         mode: t.mode,
         map: t.map,
-        entry: t.entry,
-        hostUpi: t.hostUpi || "",
+        entry: cleanOpt(t.entry),
+        hostUpi: cleanOpt(t.hostUpi),
         hostQr: t.hostQr || "",
-        prize: t.prize,
+        prize: cleanOpt(t.prize),
         totalMatches: t.totalMatches,
-        firstPrize: t.firstPrize,
-        secondPrize: t.secondPrize,
-        thirdPrize: t.thirdPrize,
+        firstPrize: cleanOpt(t.firstPrize),
+        secondPrize: cleanOpt(t.secondPrize),
+        thirdPrize: cleanOpt(t.thirdPrize),
         startsIn: t.startsIn,
         status: t.status,
         slotsFilled: t.slotsFilled,
-        maxSlots: t.maxSlots,
+        maxSlots: 999,
         organizerName: t.organizerName,
       }));
     }
@@ -296,18 +300,18 @@ export async function POST(req: NextRequest) {
         title: title.trim(),
         mode: mode || "4v4 Squad",
         map: "Bermuda",
-        entry: entryFee?.trim() || "₹40",
+        entry: entryFee?.trim() || "",
         hostUpi: hostUpi?.trim() || "",
         hostQr: storedHostQr || "",
-        prize: prize?.trim() || "₹80",
+        prize: prize?.trim() || "",
         totalMatches: Number(totalMatches) || 1,
-        firstPrize: firstPrize?.trim() || "₹0",
-        secondPrize: secondPrize?.trim() || "₹0",
-        thirdPrize: thirdPrize?.trim() || "₹0",
+        firstPrize: firstPrize?.trim() || "",
+        secondPrize: secondPrize?.trim() || "",
+        thirdPrize: thirdPrize?.trim() || "",
         startsIn: sanitizeText(timeLabel, 40) || "Tonight 9:00 PM",
         status: "OPEN",
         slotsFilled: 0,
-        maxSlots: Math.min(48, Math.max(2, Number(maxSlots) || 12)),
+        maxSlots: 999,
         organizerName: sanitizeText(organizerName, 48) || "Organizer",
       };
       storeRef.customTournaments.unshift(created);

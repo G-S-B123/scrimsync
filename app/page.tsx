@@ -132,6 +132,12 @@ const SOCIAL_LINKS = [
   },
 ];
 
+function hasDisplayValue(v?: string | null): boolean {
+  const s = (v || "").trim();
+  if (!s) return false;
+  return !["₹0", "rs 0", "rs. 0", "0", "none", "n/a", "na", "-"].includes(s.toLowerCase());
+}
+
 const FEATURED_EVENTS: Array<{
   id: string;
   title: string;
@@ -293,13 +299,12 @@ export default function ScrimSyncApp() {
   const [showCreateMatch, setShowCreateMatch] = useState(false);
   const [cTitle, setCTitle] = useState("");
   const [cMode, setCMode] = useState<"4v4 Squad" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
-  const [cSlots, setCSlots] = useState(12);
   const [cMatches, setCMatches] = useState(1);
   const [cTime, setCTime] = useState("Tonight 9:00 PM");
-  const [cPrize, setCPrize] = useState("₹0");
-  const [cP1, setCP1] = useState("₹0");
-  const [cP2, setCP2] = useState("₹0");
-  const [cP3, setCP3] = useState("₹0");
+  const [cPrize, setCPrize] = useState("");
+  const [cP1, setCP1] = useState("");
+  const [cP2, setCP2] = useState("");
+  const [cP3, setCP3] = useState("");
   const [cMsg, setCMsg] = useState("");
   const [showSetWinners, setShowSetWinners] = useState(false);
   const [w1, setW1] = useState("");
@@ -1292,7 +1297,7 @@ export default function ScrimSyncApp() {
         title: cTitle,
         mode: cMode,
         timeLabel: cTime,
-        maxSlots: cSlots,
+        maxSlots: 999,
         totalMatches: cMatches,
         prize: cPrize,
         firstPrize: cP1,
@@ -2003,19 +2008,15 @@ export default function ScrimSyncApp() {
 
                 <div className="flex items-center gap-2.5 pt-1">
                   <button
-                    disabled={!primaryLiveEvent || squads.length >= primaryLiveEvent.maxSlots}
+                    disabled={!primaryLiveEvent}
                     onClick={() => primaryLiveEvent && openJoinModal(primaryLiveEvent)}
                     className={`flex-1 clip-esports-btn py-3.5 text-xs font-black uppercase tracking-wider transition ${
-                      !primaryLiveEvent || squads.length >= primaryLiveEvent.maxSlots
+                      !primaryLiveEvent
                         ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
                         : "bg-gradient-to-r from-[#00f0ff] via-cyan-300 to-[#00f0ff] hover:brightness-105 active:scale-[0.98] text-slate-950 shadow-[0_8px_24px_rgba(250,204,21,0.3)]"
                     }`}
                   >
-                    {!primaryLiveEvent
-                      ? "No Live Match 🔒"
-                      : squads.length >= primaryLiveEvent.maxSlots
-                        ? "Match Full 🔒"
-                        : "Join Custom →"}
+                    {!primaryLiveEvent ? "No Live Match 🔒" : "Join Custom →"}
                   </button>
                   <button
                     onClick={() => setActiveNav("vault")}
@@ -2135,8 +2136,13 @@ export default function ScrimSyncApp() {
             ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {filteredEvents.map((ev) => {
-                const filled = ev.id === filteredEvents[0]?.id ? squads.length : ev.slotsFilled;
-                const pct = Math.min(100, Math.round((filled / ev.maxSlots) * 100));
+                const showEntry = hasDisplayValue(ev.entry);
+                const showPrize = hasDisplayValue(ev.prize);
+                const showP1 = hasDisplayValue(ev.firstPrize);
+                const showP2 = hasDisplayValue(ev.secondPrize);
+                const showP3 = hasDisplayValue(ev.thirdPrize);
+                const infoCount = 1 + (showEntry ? 1 : 0) + (showPrize ? 1 : 0);
+                const prizeCount = (showP1 ? 1 : 0) + (showP2 ? 1 : 0) + (showP3 ? 1 : 0);
                 return (
                   <div
                     key={ev.id}
@@ -2149,15 +2155,6 @@ export default function ScrimSyncApp() {
                         {ev.map} • {ev.mode}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        {filled >= ev.maxSlots ? (
-                          <span className="rounded-lg bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[9px] font-black text-rose-300">
-                            FULL 🔒
-                          </span>
-                        ) : pct >= 75 ? (
-                          <span className="rounded-lg bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[9px] font-black text-amber-300">
-                            🔥 Filling Fast
-                          </span>
-                        ) : null}
                         <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-0.5 text-[10px] font-bold text-slate-100 font-mono-tabular">
                           <MatchCountdown fallback={ev.startsIn} />
                         </span>
@@ -2169,60 +2166,50 @@ export default function ScrimSyncApp() {
                         <h3 className="text-base font-black tracking-tight text-white uppercase">
                           {ev.title}
                         </h3>
-                        <div className="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
-                          <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
-                            <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Entry</span>
-                            <span className="text-[11px] font-black text-[#00f0ff]">{ev.entry}</span>
-                          </div>
+                        <div className={`mt-2.5 grid ${infoCount === 3 ? "grid-cols-3" : infoCount === 2 ? "grid-cols-2" : "grid-cols-1"} gap-1.5 text-center`}>
+                          {showEntry && (
+                            <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
+                              <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Entry</span>
+                              <span className="text-[11px] font-black text-[#00f0ff]">{ev.entry}</span>
+                            </div>
+                          )}
                           <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
                             <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Matches</span>
                             <span className="text-[11px] font-black text-white">{ev.totalMatches || 1}</span>
                           </div>
-                          <div className="rounded-xl bg-[#0b0e14] border border-[#facc15]/30 py-1.5 px-1">
-                            <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Prize</span>
-                            <span className="text-[11px] font-black text-[#facc15] font-mono-tabular">{ev.prize}</span>
-                          </div>
+                          {showPrize && (
+                            <div className="rounded-xl bg-[#0b0e14] border border-[#facc15]/30 py-1.5 px-1">
+                              <span className="text-[9px] font-bold uppercase text-slate-300/55 block">Prize</span>
+                              <span className="text-[11px] font-black text-[#facc15] font-mono-tabular">{ev.prize}</span>
+                            </div>
+                          )}
                         </div>
-                        {(ev.firstPrize || ev.secondPrize || ev.thirdPrize) && (
-                          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10px] font-bold font-mono-tabular">
-                            <span className="rounded-lg bg-[#facc15]/15 border border-[#facc15]/40 px-2 py-1 text-[#facc15] text-center">
-                              🥇 {ev.firstPrize || "₹0"}
-                            </span>
-                            <span className="rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 px-2 py-1 text-[#00f0ff] text-center">
-                              🥈 {ev.secondPrize || "₹0"}
-                            </span>
-                            <span className="rounded-lg bg-white/5 border border-white/15 px-2 py-1 text-slate-300 text-center">
-                              🥉 {ev.thirdPrize || "₹0"}
-                            </span>
+                        {prizeCount > 0 && (
+                          <div className={`mt-2 grid ${prizeCount === 3 ? "grid-cols-3" : prizeCount === 2 ? "grid-cols-2" : "grid-cols-1"} gap-1.5 text-[10px] font-bold font-mono-tabular`}>
+                            {showP1 && (
+                              <span className="rounded-lg bg-[#facc15]/15 border border-[#facc15]/40 px-2 py-1 text-[#facc15] text-center">
+                                🥇 {ev.firstPrize}
+                              </span>
+                            )}
+                            {showP2 && (
+                              <span className="rounded-lg bg-[#00f0ff]/10 border border-[#00f0ff]/30 px-2 py-1 text-[#00f0ff] text-center">
+                                🥈 {ev.secondPrize}
+                              </span>
+                            )}
+                            {showP3 && (
+                              <span className="rounded-lg bg-white/5 border border-white/15 px-2 py-1 text-slate-300 text-center">
+                                🥉 {ev.thirdPrize}
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="flex justify-between text-[11px] font-mono-tabular text-slate-300">
-                          <span className="uppercase text-[10px] font-bold text-slate-300/70">Slots Filled</span>
-                          <span className="text-[#00f0ff] font-black">
-                            {filled}/{ev.maxSlots}
-                          </span>
-                        </div>
-                        <div className="h-2 w-full rounded-full bg-[#0b0e14] overflow-hidden border border-white/10">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#00f0ff] via-sky-400 to-[#ff4655] shadow-[0_0_12px_rgba(250,204,21,0.5)]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-
                       <button
-                        disabled={filled >= ev.maxSlots}
                         onClick={() => openJoinModal(ev)}
-                        className={`w-full clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition ${
-                          filled >= ev.maxSlots
-                            ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
-                            : "bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
-                        }`}
+                        className="w-full clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
                       >
-                        {filled >= ev.maxSlots ? "Match Full 🔒" : "Join Match →"}
+                        Join Match →
                       </button>
                     </div>
                   </div>
@@ -2239,7 +2226,7 @@ export default function ScrimSyncApp() {
             <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-extrabold text-white">
-                  Custom Slots ({squads.length}/12)
+                  Custom Slots ({squads.length})
                 </h2>
                 <span className="rounded-full bg-[#00f0ff]/15 px-3 py-0.5 text-xs font-bold text-[#00f0ff]">
                   Bermuda
@@ -2555,7 +2542,7 @@ export default function ScrimSyncApp() {
                 placeholder="Match Name (e.g. UK Night Scrims #15)"
                 className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div>
                 <select
                   value={cMode}
                   onChange={(e) => setCMode(e.target.value as "4v4 Squad" | "2v2 Duo" | "1v1 Solo")}
@@ -2564,15 +2551,6 @@ export default function ScrimSyncApp() {
                   <option value="4v4 Squad">4v4 Squad</option>
                   <option value="2v2 Duo">2v2 Duo</option>
                   <option value="1v1 Solo">1v1 Solo</option>
-                </select>
-                <select
-                  value={cSlots}
-                  onChange={(e) => setCSlots(Number(e.target.value))}
-                  className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2 text-xs text-white"
-                >
-                  <option value={12}>12 Slots</option>
-                  <option value={24}>24 Slots</option>
-                  <option value={48}>48 Slots</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -2687,12 +2665,14 @@ export default function ScrimSyncApp() {
               </div>
             ) : (
               <form onSubmit={handleRegisterSquad} className="space-y-3">
-                <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/30 p-3.5 flex items-center justify-between text-xs">
-                  <span className="text-slate-300/80 font-bold">Entry Fee</span>
-                  <span className="font-black text-[#00f0ff] text-sm">
-                    {joiningEvent.entry}
-                  </span>
-                </div>
+                {hasDisplayValue(joiningEvent.entry) && (
+                  <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/30 p-3.5 flex items-center justify-between text-xs">
+                    <span className="text-slate-300/80 font-bold">Entry Fee</span>
+                    <span className="font-black text-[#00f0ff] text-sm">
+                      {joiningEvent.entry}
+                    </span>
+                  </div>
+                )}
 
                 <div>
                   <label className="text-xs text-slate-300/75 block mb-1">Your Squad / Player Name</label>
@@ -2753,8 +2733,8 @@ export default function ScrimSyncApp() {
                   )}
                 </div>
 
-                {!joiningEvent.entry.toLowerCase().includes("free") &&
-                  joiningEvent.entry !== "₹0" && (
+                {hasDisplayValue(joiningEvent.entry) &&
+                  !joiningEvent.entry.toLowerCase().includes("free") && (
                     <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 p-3.5 space-y-2.5">
                       <p className="text-xs font-extrabold text-[#00f0ff]">
                         Entry Fee Payment ({joiningEvent.entry})
@@ -2774,7 +2754,7 @@ export default function ScrimSyncApp() {
                           className="h-full w-full object-contain [image-rendering:pixelated]"
                         />
                       </div>
-                      {(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
+                      {hasDisplayValue(joiningEvent.hostUpi || defaultEntry.hostUpi) && (
                         <p className="text-[11px] font-mono-tabular text-slate-100 bg-[#161b22] rounded-xl px-3 py-2">
                           Pay to UPI: <strong>{joiningEvent.hostUpi || defaultEntry.hostUpi}</strong>
                         </p>
@@ -2802,8 +2782,8 @@ export default function ScrimSyncApp() {
                 >
                   {isJoiningSubmitting
                     ? "Confirming Slot..."
-                    : joiningEvent.entry.toLowerCase().includes("free") ||
-                        joiningEvent.entry === "₹0"
+                    : !hasDisplayValue(joiningEvent.entry) ||
+                        joiningEvent.entry.toLowerCase().includes("free")
                       ? "Confirm Free Entry Slot"
                       : `Confirm Entry (${joiningEvent.entry})`}
                 </button>

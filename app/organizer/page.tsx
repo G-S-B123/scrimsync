@@ -125,15 +125,14 @@ export default function OrganizerDashboard() {
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("Tonight 9:00 PM");
-  const [newMaxSlots, setNewMaxSlots] = useState(12);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
-  const [newEntryFee, setNewEntryFee] = useState("₹40");
+  const [newEntryFee, setNewEntryFee] = useState("");
   const [newHostUpi, setNewHostUpi] = useState("");
   const [newHostQr, setNewHostQr] = useState("");
-  const [newPrize, setNewPrize] = useState("₹80");
-  const [newFirstPrize, setNewFirstPrize] = useState("₹0");
-  const [newSecondPrize, setNewSecondPrize] = useState("₹0");
-  const [newThirdPrize, setNewThirdPrize] = useState("₹0");
+  const [newPrize, setNewPrize] = useState("");
+  const [newFirstPrize, setNewFirstPrize] = useState("");
+  const [newSecondPrize, setNewSecondPrize] = useState("");
+  const [newThirdPrize, setNewThirdPrize] = useState("");
   const [launchMsg, setLaunchMsg] = useState("");
   const [isLaunching, setIsLaunching] = useState(false);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
@@ -380,7 +379,7 @@ export default function OrganizerDashboard() {
           title: newTitle,
           mode: newMode,
           timeLabel: newTime,
-          maxSlots: newMaxSlots,
+          maxSlots: 999,
           totalMatches: newTotalMatches,
           entryFee: newEntryFee,
           hostUpi: newHostUpi,
@@ -975,62 +974,30 @@ export default function OrganizerDashboard() {
               </div>
             </div>
 
-            <div className="grid gap-3 grid-cols-2">
-              <div>
-                <label className="text-xs text-slate-300/70 block mb-1">Mode</label>
-                <select
-                  value={newMode}
-                  onChange={(e) => {
-                    const m = e.target.value as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo";
-                    setNewMode(m);
-                    setNewEntryFee(
-                      m === "1v1 Solo"
-                        ? "₹10"
-                        : m === "2v2 Duo"
-                          ? "₹20"
-                          : m === "3v3 Trio"
-                            ? "₹30"
-                            : "₹40"
-                    );
-                    setNewPrize(
-                      m === "1v1 Solo"
-                        ? "₹20"
-                        : m === "2v2 Duo"
-                          ? "₹40"
-                          : m === "3v3 Trio"
-                            ? "₹60"
-                            : "₹80"
-                    );
-                  }}
-                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
-                >
-                  <option value="4v4 Squad">4v4 Squad</option>
-                  <option value="3v3 Trio">3v3 Trio</option>
-                  <option value="2v2 Duo">2v2 Duo</option>
-                  <option value="1v1 Solo">1v1 Solo</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs text-slate-300/70 block mb-1">Max Slots</label>
-                <select
-                  value={newMaxSlots}
-                  onChange={(e) => setNewMaxSlots(Number(e.target.value))}
-                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
-                >
-                  <option value={12}>12 Slots</option>
-                  <option value={24}>24 Slots</option>
-                  <option value={48}>48 Slots</option>
-                </select>
-              </div>
+            <div>
+              <label className="text-xs text-slate-300/70 block mb-1">Mode</label>
+              <select
+                value={newMode}
+                onChange={(e) => {
+                  const m = e.target.value as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo";
+                  setNewMode(m);
+                }}
+                className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
+              >
+                <option value="4v4 Squad">4v4 Squad</option>
+                <option value="3v3 Trio">3v3 Trio</option>
+                <option value="2v2 Duo">2v2 Duo</option>
+                <option value="1v1 Solo">1v1 Solo</option>
+              </select>
             </div>
 
             <div className="grid gap-3 grid-cols-2">
               <div>
-                <label className="text-xs text-slate-300/70 block mb-1">Entry Fee (₹)</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Entry Fee (Optional)</label>
                 <input
                   value={newEntryFee}
                   onChange={(e) => setNewEntryFee(e.target.value)}
-                  placeholder="e.g. ₹50 ya Free Entry"
+                  placeholder="Optional (e.g. ₹40)"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 />
               </div>
@@ -1085,11 +1052,11 @@ export default function OrganizerDashboard() {
                 </select>
               </div>
               <div>
-                <label className="text-xs text-slate-300/70 block mb-1">Total Prize Pool</label>
+                <label className="text-xs text-slate-300/70 block mb-1">Total Prize Pool (Optional)</label>
                 <input
                   value={newPrize}
                   onChange={(e) => setNewPrize(e.target.value)}
-                  placeholder="e.g. ₹500 ya ₹0"
+                  placeholder="Optional (e.g. ₹500)"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
                 />
               </div>
@@ -1097,29 +1064,29 @@ export default function OrganizerDashboard() {
 
             <div className="grid gap-2 grid-cols-3">
               <div>
-                <label className="text-[11px] text-[#00f0ff]/90 block mb-1">1st Prize</label>
+                <label className="text-[11px] text-[#00f0ff]/90 block mb-1">1st Prize (Opt.)</label>
                 <input
                   value={newFirstPrize}
                   onChange={(e) => setNewFirstPrize(e.target.value)}
-                  placeholder="₹300"
+                  placeholder="Optional"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-300/80 block mb-1">2nd Prize</label>
+                <label className="text-[11px] text-slate-300/80 block mb-1">2nd Prize (Opt.)</label>
                 <input
                   value={newSecondPrize}
                   onChange={(e) => setNewSecondPrize(e.target.value)}
-                  placeholder="₹150"
+                  placeholder="Optional"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-300/70 block mb-1">3rd Prize</label>
+                <label className="text-[11px] text-slate-300/70 block mb-1">3rd Prize (Opt.)</label>
                 <input
                   value={newThirdPrize}
                   onChange={(e) => setNewThirdPrize(e.target.value)}
-                  placeholder="₹50"
+                  placeholder="Optional"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-2.5 py-2 text-xs text-white"
                 />
               </div>
