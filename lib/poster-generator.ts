@@ -271,12 +271,12 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
   ctx.fillText("OFFICIAL TOURNAMENT RULES", 108, y + 48);
 
   const rules = [
-    "• Timing: Room ID 10–15 min pehle milega • Sirf 5 min wait (No late entry/refund).",
-    "• Device: Sirf Android/iOS mobile valid • PC Emulator & unknown UID banned.",
-    "• Banned: No Grenade, No Double Vector, No Roof Camping, No Hack/Config.",
+    "• Timing & Cutoff: Form deadline ke baad entry lock • Start pe sirf 5 min wait.",
+    "• Device & 4v4: Mobile only • No Emulator, Grenade, Double Vector, Roof, Hack.",
     "• Revive/Tool: Forbidden revive ya tool pe team usi time out + No refund.",
-    "• Net/Lag: Player ke net ya device crash pe match restart nahi hoga.",
-    "• UTR & Proof: Sirf real 12-digit UTR valid • Organizer decision final.",
+    "• No Refund/Wrong QR: Room ID baad no refund • Galat QR pe repay nahi.",
+    "• Net & Proof: Player net/crash pe rematch nahi • Dispute proof 5 min mein do.",
+    "• 18+ Skill Game & UTR: 12-digit UTR verified • Organizer decision final.",
   ];
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "700 23px system-ui, -apple-system, sans-serif";

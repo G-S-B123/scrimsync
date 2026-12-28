@@ -102,6 +102,7 @@ const CustomTournamentSchema = new Schema(
     thirdPrize: { type: String, default: "₹0" },
     startsIn: { type: String, default: "Tonight 9:00 PM" },
     formDeadline: { type: String, default: "" },
+    formDeadlineIso: { type: String, default: "" },
     posterUrl: { type: String, default: "" },
     fbPostId: { type: String, default: "" },
     igMediaId: { type: String, default: "" },

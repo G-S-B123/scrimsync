@@ -9,6 +9,7 @@ import {
 import { connectMongoDB } from "@/lib/mongodb";
 import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
+import { isRegistrationClosed } from "@/lib/deadline";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
 
@@ -82,6 +83,7 @@ export async function GET(req: NextRequest) {
         thirdPrize: cleanOpt(t.thirdPrize),
         startsIn: t.startsIn,
         formDeadline: t.formDeadline || "",
+        formDeadlineIso: t.formDeadlineIso || "",
         posterUrl: t.posterUrl || "",
         status: t.status,
         slotsFilled: t.slotsFilled,
@@ -138,10 +140,18 @@ export async function POST(req: NextRequest) {
       const isMongoForCount = await connectMongoDB();
       const liveTournaments = isMongoForCount
         ? await CustomTournamentModel.find().sort({ createdAt: -1 }).lean()
-        : ((scrimStore as unknown as { customTournaments?: Array<{ entry?: string }> }).customTournaments || []);
+        : ((scrimStore as unknown as { customTournaments?: Array<{ entry?: string; formDeadline?: string; formDeadlineIso?: string }> }).customTournaments || []);
       if (liveTournaments.length === 0) {
         return NextResponse.json(
           { error: "Abhi koi match live nahi hai. Organizer ke match launch karne ka wait karein." },
+          { status: 400 }
+        );
+      }
+      if (isRegistrationClosed(liveTournaments[0]?.formDeadlineIso)) {
+        return NextResponse.json(
+          {
+            error: `Registration, Payment & UID deadline (${liveTournaments[0]?.formDeadline || "Cutoff"}) khatam ho chuki hai.`,
+          },
           { status: 400 }
         );
       }
@@ -260,6 +270,7 @@ export async function POST(req: NextRequest) {
         mode,
         timeLabel,
         formDeadline,
+        formDeadlineIso,
         maxSlots,
         totalMatches,
         entryFee,
@@ -276,6 +287,7 @@ export async function POST(req: NextRequest) {
         mode?: string;
         timeLabel?: string;
         formDeadline?: string;
+        formDeadlineIso?: string;
         maxSlots?: number;
         totalMatches?: number;
         entryFee?: string;
@@ -306,6 +318,7 @@ export async function POST(req: NextRequest) {
           thirdPrize: string;
           startsIn: string;
           formDeadline?: string;
+          formDeadlineIso?: string;
           status: string;
           slotsFilled: number;
           maxSlots: number;
@@ -334,6 +347,7 @@ export async function POST(req: NextRequest) {
         thirdPrize: thirdPrize?.trim() || "",
         startsIn: sanitizeText(timeLabel, 40) || "11:30 AM",
         formDeadline: sanitizeText(formDeadline, 40) || "",
+        formDeadlineIso: sanitizeText(formDeadlineIso, 40) || "",
         status: "OPEN",
         slotsFilled: 0,
         maxSlots: 999,
@@ -358,6 +372,7 @@ export async function POST(req: NextRequest) {
           thirdPrize: created.thirdPrize,
           startsIn: created.startsIn,
           formDeadline: created.formDeadline,
+          formDeadlineIso: created.formDeadlineIso,
           status: created.status,
           slotsFilled: created.slotsFilled,
           maxSlots: created.maxSlots,
@@ -383,6 +398,7 @@ export async function POST(req: NextRequest) {
         mode,
         timeLabel,
         formDeadline,
+        formDeadlineIso,
         totalMatches,
         entryFee,
         hostUpi,
@@ -397,6 +413,7 @@ export async function POST(req: NextRequest) {
         mode?: string;
         timeLabel?: string;
         formDeadline?: string;
+        formDeadlineIso?: string;
         totalMatches?: number;
         entryFee?: string;
         hostUpi?: string;
@@ -423,6 +440,7 @@ export async function POST(req: NextRequest) {
         thirdPrize: thirdPrize?.trim() || "",
         startsIn: sanitizeText(timeLabel, 40) || "11:30 AM",
         formDeadline: sanitizeText(formDeadline, 40) || "",
+        formDeadlineIso: sanitizeText(formDeadlineIso, 40) || "",
       };
       const storeRef = scrimStore as unknown as {
         customTournaments?: Array<Record<string, unknown>>;

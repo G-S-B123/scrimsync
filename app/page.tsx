@@ -15,6 +15,21 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
+import { isRegistrationClosed } from "@/lib/deadline";
+
+const HOST_SAFETY_RULES: Array<[string, string]> = [
+  ["1. 100% Skill Game (No Gambling):", "ScrimSync sirf skill-based Free Fire tournaments host karta hai — koi betting ya satta nahi."],
+  ["2. 18+ & Restricted States:", "Paid matches sirf 18+ ke liye hain. Assam, Odisha, Telangana, Nagaland, Sikkim aur Andhra Pradesh allowed nahi."],
+  ["3. Payment & UID Cutoff Deadline:", "Entry fee, 12-digit UTR aur UID sirf Organizer ki set deadline tak valid hain — cutoff ke baad registration auto-lock."],
+  ["4. 5-Min Max Wait:", "Match start time ke baad sirf 5 min wait hoga — late aane ya kick hone par no entry, no refund."],
+  ["5. No Refund After Room ID:", "Room ID/Pass release hone ke baad koi refund nahi milega. Refund sirf Host-side match cancel hone par hoga."],
+  ["6. Wrong QR/UPI = Player Risk:", "Prize sirf registration wale Leader QR/UPI par jayega — galat QR/UPI dene par dubara pay nahi hoga."],
+  ["7. 4v4 & Fair Play Bans:", "Mobile only — No Emulator, No Grenade, No Double Vector, No Roof Camping, No Forbidden Revive/Tool, No Hack/Teaming."],
+  ["8. Net / Call / Crash = No Rematch:", "Player ke internet, ping, call, ya phone crash par Host ki koi zimmedari nahi aur rematch nahi hoga."],
+  ["9. Fake UTR / Fraud = Permanent Ban:", "Fake/duplicate 12-digit UTR ya edited screenshot pe slot reject, Room ID block aur permanent ban."],
+  ["10. 5-Min Proof & Prize Hold:", "Complaint proof match ke 5 min ke andar screen-recording se dena hoga — verification tak prize hold rahega."],
+  ["11. Organizer Final Decision:", "Har dispute, draw, ya disqualification par Organizer / Admin ka decision final hoga. Abuse/blackmail pe permanent ban."],
+];
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
@@ -149,6 +164,7 @@ const FEATURED_EVENTS: Array<{
   entry: string;
   startsIn: string;
   formDeadline?: string;
+  formDeadlineIso?: string;
   status: string;
   slotsFilled: number;
   maxSlots: number;
@@ -1573,12 +1589,12 @@ export default function ScrimSyncApp() {
                   Close
                 </button>
               </div>
-              <div className="space-y-2.5 leading-relaxed">
-                <p><strong className="text-[#00f0ff]">1. 100% Skill-Based Esports (No Gambling):</strong> ScrimSync sirf Free Fire skill-based custom tournaments host karta hai. Yahan koi luck, satta ya gambling nahi hoti.</p>
-                <p><strong className="text-[#00f0ff]">2. 18+ Age &amp; Restricted States:</strong> Paid entry matches sirf 18+ players ke liye hain. Assam, Odisha, Telangana, Nagaland, Sikkim aur Andhra Pradesh ke users paid matches join na karein.</p>
-                <p><strong className="text-[#00f0ff]">3. Anti-Cheat &amp; Zero-Tolerance Ban:</strong> Hack, panel, config file, emulator bypass ya teaming pakde jaane par instant disqualification, entry fee forfeit aur UID permanent ban hogi.</p>
-                <p><strong className="text-[#00f0ff]">4. Fake UTR / Payment Fraud:</strong> Galat ya duplicate UTR / edited screenshot dene par slot reject hoga, Room ID revoke hoga aur account ban hoga. Refund sirf match cancel hone par milega.</p>
-                <p><strong className="text-[#00f0ff]">5. Data Security &amp; Privacy:</strong> Aapka data HTTPS/TLS aur Room Vault AES-256-GCM encryption se protected hai. Data kisi third party ko sell nahi kiya jata.</p>
+              <div className="space-y-2 leading-relaxed">
+                {HOST_SAFETY_RULES.map(([heading, body]) => (
+                  <p key={heading}>
+                    <strong className="text-[#00f0ff]">{heading}</strong> {body}
+                  </p>
+                ))}
               </div>
             </div>
           </div>
@@ -2147,6 +2163,7 @@ export default function ScrimSyncApp() {
                 const showP3 = hasDisplayValue(ev.thirdPrize);
                 const infoCount = 1 + (showEntry ? 1 : 0) + (showPrize ? 1 : 0);
                 const prizeCount = (showP1 ? 1 : 0) + (showP2 ? 1 : 0) + (showP3 ? 1 : 0);
+                const isClosed = isRegistrationClosed(ev.formDeadlineIso);
                 return (
                   <div
                     key={ev.id}
@@ -2216,10 +2233,15 @@ export default function ScrimSyncApp() {
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => openJoinModal(ev)}
-                          className="flex-1 clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+                          disabled={isClosed}
+                          onClick={() => !isClosed && openJoinModal(ev)}
+                          className={`flex-1 clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition ${
+                            isClosed
+                              ? "bg-slate-800 text-slate-400 cursor-not-allowed border border-white/10"
+                              : "bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+                          }`}
                         >
-                          Join Match →
+                          {isClosed ? "Registration Closed 🔒" : "Join Match →"}
                         </button>
                         <button
                           type="button"
@@ -2993,12 +3015,12 @@ export default function ScrimSyncApp() {
                 Close
               </button>
             </div>
-            <div className="space-y-2.5 leading-relaxed">
-              <p><strong className="text-[#00f0ff]">1. 100% Skill-Based Esports (No Gambling):</strong> ScrimSync sirf Free Fire skill-based custom tournaments host karta hai. Yahan koi luck, satta ya gambling nahi hoti.</p>
-              <p><strong className="text-[#00f0ff]">2. 18+ Age &amp; Restricted States:</strong> Paid entry matches sirf 18+ players ke liye hain. Assam, Odisha, Telangana, Nagaland, Sikkim aur Andhra Pradesh ke users paid matches join na karein.</p>
-              <p><strong className="text-[#00f0ff]">3. Anti-Cheat &amp; Zero-Tolerance Ban:</strong> Hack, panel, config file, emulator bypass ya teaming pakde jaane par instant disqualification, entry fee forfeit aur UID permanent ban hogi.</p>
-              <p><strong className="text-[#00f0ff]">4. Fake UTR / Payment Fraud:</strong> Galat ya duplicate UTR / edited screenshot dene par slot reject hoga, Room ID revoke hoga aur account ban hoga. Refund sirf match cancel hone par milega.</p>
-              <p><strong className="text-[#00f0ff]">5. Platform Safe-Harbor &amp; Privacy:</strong> ScrimSync ek tournament management platform hai. Aapka data HTTPS/TLS aur Room Vault AES-256-GCM encryption se protected hai aur kisi third party ko sell nahi kiya jata.</p>
+            <div className="space-y-2 leading-relaxed">
+              {HOST_SAFETY_RULES.map(([heading, body]) => (
+                <p key={heading}>
+                  <strong className="text-[#00f0ff]">{heading}</strong> {body}
+                </p>
+              ))}
             </div>
           </div>
         </div>

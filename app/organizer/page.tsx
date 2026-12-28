@@ -9,6 +9,7 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
+import { getTomorrow1030IstLocal } from "@/lib/deadline";
 import {
   CheckCircle2,
   Crown,
@@ -127,6 +128,10 @@ export default function OrganizerDashboard() {
   const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
   const [newTime, setNewTime] = useState("11:30 AM");
   const [newFormDeadline, setNewFormDeadline] = useState("10:30 AM");
+  const [newFormDeadlineIso, setNewFormDeadlineIso] = useState("");
+  useEffect(() => {
+    setNewFormDeadlineIso((prev) => prev || getTomorrow1030IstLocal());
+  }, []);
   const [editingTournamentId, setEditingTournamentId] = useState<string | null>(null);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
   const [newEntryFee, setNewEntryFee] = useState("");
@@ -151,6 +156,7 @@ export default function OrganizerDashboard() {
       map?: string;
       startsIn: string;
       formDeadline?: string;
+      formDeadlineIso?: string;
       entry?: string;
       prize?: string;
       totalMatches?: number;
@@ -401,6 +407,7 @@ export default function OrganizerDashboard() {
           mode: newMode,
           timeLabel: newTime,
           formDeadline: newFormDeadline,
+          formDeadlineIso: newFormDeadlineIso,
           maxSlots: 999,
           totalMatches: newTotalMatches,
           entryFee: newEntryFee,
@@ -1039,7 +1046,7 @@ export default function OrganizerDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-300/70 block mb-1">Form Closes At</label>
+                  <label className="text-xs text-slate-300/70 block mb-1">Form Closes Label</label>
                   <input
                     value={newFormDeadline}
                     onChange={(e) => setNewFormDeadline(e.target.value)}
@@ -1048,6 +1055,21 @@ export default function OrganizerDashboard() {
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#0f141d] border border-amber-400/25 p-3 space-y-1.5">
+              <label className="text-xs font-bold text-amber-300 block">
+                ⏰ Payment &amp; UID Auto-Lock Deadline (Iske baad Join band hoga)
+              </label>
+              <input
+                type="datetime-local"
+                value={newFormDeadlineIso}
+                onChange={(e) => setNewFormDeadlineIso(e.target.value)}
+                className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white"
+              />
+              <p className="text-[10px] text-slate-400">
+                Is time ke baad players UID, payment aur UTR submit nahi kar payenge.
+              </p>
             </div>
 
             <div>
@@ -1207,6 +1229,7 @@ export default function OrganizerDashboard() {
                           setNewMode((t.mode as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo") || "4v4 Squad");
                           setNewTime(t.startsIn || "11:30 AM");
                           setNewFormDeadline(t.formDeadline || "10:30 AM");
+                          setNewFormDeadlineIso(t.formDeadlineIso || getTomorrow1030IstLocal());
                           setNewEntryFee(t.entry || "");
                           setNewPrize(t.prize || "");
                           setNewTotalMatches(t.totalMatches || 1);
