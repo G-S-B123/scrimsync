@@ -125,7 +125,9 @@ export default function OrganizerDashboard() {
   >([]);
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
-  const [newTime, setNewTime] = useState("Tonight 9:00 PM");
+  const [newTime, setNewTime] = useState("11:30 AM");
+  const [newFormDeadline, setNewFormDeadline] = useState("10:30 AM");
+  const [editingTournamentId, setEditingTournamentId] = useState<string | null>(null);
   const [newTotalMatches, setNewTotalMatches] = useState(1);
   const [newEntryFee, setNewEntryFee] = useState("");
   const [newHostUpi, setNewHostUpi] = useState("");
@@ -148,6 +150,7 @@ export default function OrganizerDashboard() {
       mode: string;
       map?: string;
       startsIn: string;
+      formDeadline?: string;
       entry?: string;
       prize?: string;
       totalMatches?: number;
@@ -387,14 +390,17 @@ export default function OrganizerDashboard() {
     setLaunchMsg("");
     setIsLaunching(true);
     try {
+      const isEdit = Boolean(editingTournamentId);
       const res = await fetch("/api/tournaments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "create_tournament",
+          action: isEdit ? "update_tournament" : "create_tournament",
+          ...(isEdit ? { tournamentId: editingTournamentId } : {}),
           title: newTitle,
           mode: newMode,
           timeLabel: newTime,
+          formDeadline: newFormDeadline,
           maxSlots: 999,
           totalMatches: newTotalMatches,
           entryFee: newEntryFee,
@@ -409,8 +415,53 @@ export default function OrganizerDashboard() {
       });
       const data = await res.json();
       if (res.ok) {
+        const targetId = editingTournamentId || data?.tournament?.id;
+        const posterDataUrl = generateEsportsPosterDataUrl({
+          title: newTitle,
+          mode: newMode,
+          map: "Bermuda",
+          startsIn: newTime,
+          formDeadline: newFormDeadline,
+          entry: newEntryFee,
+          prize: newPrize,
+          totalMatches: newTotalMatches,
+          firstPrize: newFirstPrize,
+          secondPrize: newSecondPrize,
+          thirdPrize: newThirdPrize,
+          organizerName: orgName,
+        });
+        let socialNote = "";
+        if (targetId && posterDataUrl) {
+          setOrgPosterTitle(newTitle);
+          setOrgPosterUrl(posterDataUrl);
+          try {
+            const pubRes = await fetch("/api/social/publish-poster", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                tournamentId: targetId,
+                posterDataUrl,
+                title: newTitle,
+                mode: newMode,
+                startsIn: newTime,
+                formDeadline: newFormDeadline,
+              }),
+            });
+            const pubData = await pubRes.json();
+            if (pubData?.socialConfigured) {
+              socialNote = " • FB & IG Post + Story auto-updated!";
+            } else {
+              socialNote = " • Poster ready (Preview/Download below)!";
+            }
+          } catch {
+            socialNote = " • Poster ready below!";
+          }
+        }
         setNewTitle("");
-        setLaunchMsg("✓ Tournament Live ho gaya! Ab players Home screen par join kar sakte hain.");
+        setEditingTournamentId(null);
+        setLaunchMsg(
+          `${isEdit ? "✓ Live Tournament updated" : "✓ Tournament Live ho gaya"}${socialNote}`
+        );
         await loadOrganizerData();
       } else {
         setLaunchMsg(data.error || "Could not create tournament.");
@@ -972,21 +1023,30 @@ export default function OrganizerDashboard() {
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. UK Night Scrims #15"
+                  placeholder="e.g. UK Morning Scrims"
                   className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
-              <div>
-                <label className="text-xs text-slate-300/70 block mb-1">
-                  Match Time
-                </label>
-                <input
-                  required
-                  value={newTime}
-                  onChange={(e) => setNewTime(e.target.value)}
-                  placeholder="e.g. Tonight 9:00 PM"
-                  className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3.5 py-2.5 text-sm text-white"
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs text-slate-300/70 block mb-1">Match Start Time</label>
+                  <input
+                    required
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                    placeholder="11:30 AM"
+                    className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-slate-300/70 block mb-1">Form Closes At</label>
+                  <input
+                    value={newFormDeadline}
+                    onChange={(e) => setNewFormDeadline(e.target.value)}
+                    placeholder="10:30 AM"
+                    className="w-full rounded-2xl bg-[#0f141d] border border-cyan-400/20 px-3 py-2.5 text-xs text-white"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1142,6 +1202,26 @@ export default function OrganizerDashboard() {
                       <button
                         type="button"
                         onClick={() => {
+                          setEditingTournamentId(t.id);
+                          setNewTitle(t.title);
+                          setNewMode((t.mode as "4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo") || "4v4 Squad");
+                          setNewTime(t.startsIn || "11:30 AM");
+                          setNewFormDeadline(t.formDeadline || "10:30 AM");
+                          setNewEntryFee(t.entry || "");
+                          setNewPrize(t.prize || "");
+                          setNewTotalMatches(t.totalMatches || 1);
+                          setNewFirstPrize(t.firstPrize || "");
+                          setNewSecondPrize(t.secondPrize || "");
+                          setNewThirdPrize(t.thirdPrize || "");
+                          setLaunchMsg("Editing live tournament — save karte hi naya poster auto-update hoga!");
+                        }}
+                        className="rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-2 py-0.5 text-[10px] font-bold text-amber-300"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
                           setOrgPosterTitle(t.title);
                           setOrgPosterUrl(
                             generateEsportsPosterDataUrl({
@@ -1149,6 +1229,7 @@ export default function OrganizerDashboard() {
                               mode: t.mode,
                               map: t.map,
                               startsIn: t.startsIn,
+                              formDeadline: t.formDeadline,
                               entry: t.entry,
                               prize: t.prize,
                               totalMatches: t.totalMatches,

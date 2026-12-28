@@ -81,6 +81,8 @@ export async function GET(req: NextRequest) {
         secondPrize: cleanOpt(t.secondPrize),
         thirdPrize: cleanOpt(t.thirdPrize),
         startsIn: t.startsIn,
+        formDeadline: t.formDeadline || "",
+        posterUrl: t.posterUrl || "",
         status: t.status,
         slotsFilled: t.slotsFilled,
         maxSlots: 999,
@@ -253,9 +255,11 @@ export async function POST(req: NextRequest) {
 
     if (action === "create_tournament") {
       const {
+        tournamentId: editTournamentId,
         title,
         mode,
         timeLabel,
+        formDeadline,
         maxSlots,
         totalMatches,
         entryFee,
@@ -268,8 +272,10 @@ export async function POST(req: NextRequest) {
         organizerName,
       } = body as {
         title?: string;
+        tournamentId?: string;
         mode?: string;
         timeLabel?: string;
+        formDeadline?: string;
         maxSlots?: number;
         totalMatches?: number;
         entryFee?: string;
@@ -299,6 +305,7 @@ export async function POST(req: NextRequest) {
           secondPrize: string;
           thirdPrize: string;
           startsIn: string;
+          formDeadline?: string;
           status: string;
           slotsFilled: number;
           maxSlots: number;
@@ -325,7 +332,8 @@ export async function POST(req: NextRequest) {
         firstPrize: firstPrize?.trim() || "",
         secondPrize: secondPrize?.trim() || "",
         thirdPrize: thirdPrize?.trim() || "",
-        startsIn: sanitizeText(timeLabel, 40) || "Tonight 9:00 PM",
+        startsIn: sanitizeText(timeLabel, 40) || "11:30 AM",
+        formDeadline: sanitizeText(formDeadline, 40) || "",
         status: "OPEN",
         slotsFilled: 0,
         maxSlots: 999,
@@ -349,6 +357,7 @@ export async function POST(req: NextRequest) {
           secondPrize: created.secondPrize,
           thirdPrize: created.thirdPrize,
           startsIn: created.startsIn,
+          formDeadline: created.formDeadline,
           status: created.status,
           slotsFilled: created.slotsFilled,
           maxSlots: created.maxSlots,
@@ -365,6 +374,69 @@ export async function POST(req: NextRequest) {
         timestamp: new Date().toISOString(),
       });
       return NextResponse.json({ ok: true, tournament: created });
+    }
+
+    if (action === "update_tournament") {
+      const {
+        tournamentId,
+        title,
+        mode,
+        timeLabel,
+        formDeadline,
+        totalMatches,
+        entryFee,
+        hostUpi,
+        hostQr,
+        prize,
+        firstPrize,
+        secondPrize,
+        thirdPrize,
+      } = body as {
+        tournamentId?: string;
+        title?: string;
+        mode?: string;
+        timeLabel?: string;
+        formDeadline?: string;
+        totalMatches?: number;
+        entryFee?: string;
+        hostUpi?: string;
+        hostQr?: string;
+        prize?: string;
+        firstPrize?: string;
+        secondPrize?: string;
+        thirdPrize?: string;
+      };
+      if (!tournamentId || !title) {
+        return NextResponse.json({ error: "tournamentId and title required." }, { status: 400 });
+      }
+      const storedHostQr = await uploadQrToR2IfConfigured(hostQr, "hosts", title.trim());
+      const updates = {
+        title: title.trim(),
+        mode: mode || "4v4 Squad",
+        entry: entryFee?.trim() || "",
+        hostUpi: hostUpi?.trim() || "",
+        ...(storedHostQr ? { hostQr: storedHostQr } : {}),
+        prize: prize?.trim() || "",
+        totalMatches: Number(totalMatches) || 1,
+        firstPrize: firstPrize?.trim() || "",
+        secondPrize: secondPrize?.trim() || "",
+        thirdPrize: thirdPrize?.trim() || "",
+        startsIn: sanitizeText(timeLabel, 40) || "11:30 AM",
+        formDeadline: sanitizeText(formDeadline, 40) || "",
+      };
+      const storeRef = scrimStore as unknown as {
+        customTournaments?: Array<Record<string, unknown>>;
+      };
+      if (storeRef.customTournaments) {
+        storeRef.customTournaments = storeRef.customTournaments.map((t) =>
+          t.id === tournamentId ? { ...t, ...updates } : t
+        );
+      }
+      const isMongo = await connectMongoDB();
+      if (isMongo) {
+        await CustomTournamentModel.updateOne({ tournamentId }, { $set: updates });
+      }
+      return NextResponse.json({ ok: true, tournament: { id: tournamentId, ...updates } });
     }
 
     if (action === "delete_tournament") {

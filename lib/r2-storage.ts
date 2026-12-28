@@ -24,7 +24,7 @@ export function isR2Configured(): boolean {
  */
 export async function uploadQrToR2IfConfigured(
   dataUrlOrPath: string | undefined,
-  folder: "squads" | "hosts" | "winners",
+  folder: "squads" | "hosts" | "winners" | "posters",
   nameHint: string
 ): Promise<string> {
   if (!dataUrlOrPath || !dataUrlOrPath.startsWith("data:image/")) {

@@ -148,6 +148,7 @@ const FEATURED_EVENTS: Array<{
   prizeBreakdown: string;
   entry: string;
   startsIn: string;
+  formDeadline?: string;
   status: string;
   slotsFilled: number;
   maxSlots: number;
@@ -2169,6 +2170,11 @@ export default function ScrimSyncApp() {
                         <h3 className="text-base font-black tracking-tight text-white uppercase">
                           {ev.title}
                         </h3>
+                        {ev.formDeadline && (
+                          <p className="mt-1 text-[10px] font-bold text-[#00f0ff]">
+                            📝 Form Closes: {ev.formDeadline} • ⏱ 5-Min Max Wait
+                          </p>
+                        )}
                         <div className={`mt-2.5 grid ${infoCount === 3 ? "grid-cols-3" : infoCount === 2 ? "grid-cols-2" : "grid-cols-1"} gap-1.5 text-center`}>
                           {showEntry && (
                             <div className="rounded-xl bg-[#0b0e14] border border-white/10 py-1.5 px-1">
@@ -2225,6 +2231,7 @@ export default function ScrimSyncApp() {
                                 mode: ev.mode,
                                 map: ev.map,
                                 startsIn: ev.startsIn,
+                                formDeadline: ev.formDeadline,
                                 entry: ev.entry,
                                 prize: ev.prize,
                                 totalMatches: ev.totalMatches,

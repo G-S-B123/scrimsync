@@ -3,6 +3,7 @@ export interface PosterTournamentData {
   mode: string;
   map?: string;
   startsIn: string;
+  formDeadline?: string;
   entry?: string;
   prize?: string;
   totalMatches?: number;
@@ -159,7 +160,8 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
 
   // Schedule & 5-Min Grace Banner
   y += 10;
-  drawRoundedRect(ctx, 78, y, W - 156, 86, 20);
+  const hasDeadline = Boolean((t.formDeadline || "").trim());
+  drawRoundedRect(ctx, 78, y, W - 156, hasDeadline ? 104 : 86, 20);
   ctx.fillStyle = "rgba(255,255,255,0.06)";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,0.14)";
@@ -171,21 +173,26 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
   ctx.fillText("MATCH TIME", 108, y + 32);
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 30px system-ui, -apple-system, sans-serif";
-  ctx.fillText(t.startsIn || "Tonight 9:00 PM", 108, y + 68);
+  ctx.fillText(t.startsIn || "11:30 AM", 108, y + 66);
+  if (hasDeadline) {
+    ctx.fillStyle = "#00f0ff";
+    ctx.font = "800 20px system-ui, -apple-system, sans-serif";
+    ctx.fillText(`FORM CLOSES: ${t.formDeadline!.trim()}`, 108, y + 94);
+  }
 
   const graceText = "⏱ 5-MIN MAX WAIT";
   ctx.font = "900 22px system-ui, -apple-system, sans-serif";
   const gw = ctx.measureText(graceText).width + 38;
-  drawRoundedRect(ctx, W - 104 - gw, y + 19, gw, 48, 12);
+  drawRoundedRect(ctx, W - 104 - gw, y + (hasDeadline ? 28 : 19), gw, 48, 12);
   ctx.fillStyle = "rgba(255,70,85,0.2)";
   ctx.fill();
   ctx.strokeStyle = "#ff4655";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = "#fda4af";
-  ctx.fillText(graceText, W - 104 - gw + 19, y + 51);
+  ctx.fillText(graceText, W - 104 - gw + 19, y + (hasDeadline ? 60 : 51));
 
-  y += 120;
+  y += hasDeadline ? 132 : 120;
 
   // Dynamic Info Cards (ONLY show filled fields!)
   const cards: Array<{ label: string; value: string; color: string; border: string }> = [];
