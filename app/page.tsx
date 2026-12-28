@@ -28,7 +28,10 @@ const HOST_SAFETY_RULES: Array<[string, string]> = [
   ["8. Net / Call / Crash = No Rematch:", "Player ke internet, ping, call, ya phone crash par Host ki koi zimmedari nahi aur rematch nahi hoga."],
   ["9. Fake UTR / Fraud = Permanent Ban:", "Fake/duplicate 12-digit UTR ya edited screenshot pe slot reject, Room ID block aur permanent ban."],
   ["10. 5-Min Proof & Prize Hold:", "Complaint proof match ke 5 min ke andar screen-recording se dena hoga — verification tak prize hold rahega."],
-  ["11. Organizer Final Decision:", "Har dispute, draw, ya disqualification par Organizer / Admin ka decision final hoga. Abuse/blackmail pe permanent ban."],
+  ["11. Substitute / UID Mismatch:", "Bina permission player badalne ya unknown UID room mein aane par turant kick + no refund."],
+  ["12. Room ID Leak = Squad Ban:", "Room ID/Pass bahar share karne par poori squad disqualify aur permanent ban hogi."],
+  ["13. Server Crash / Reschedule:", "Match restart sirf game server crash ya 90%+ disconnect pe hoga; kam teams pe Host reschedule/cancel kar sakta hai."],
+  ["14. Organizer Final Decision:", "Har dispute, draw, ya disqualification par Organizer / Admin ka decision final hoga. Abuse/blackmail pe permanent ban."],
 ];
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
