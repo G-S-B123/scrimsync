@@ -287,19 +287,28 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
     ry += step;
   }
 
-  // Footer CTA
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+  // Footer CTA: IG Bio Download Link
+  drawRoundedRect(ctx, 78, H - 128, W - 156, 72, 16);
+  ctx.fillStyle = "rgba(0,240,255,0.1)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(0,240,255,0.35)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 20px system-ui, -apple-system, sans-serif";
   ctx.fillText(
-    `HOSTED BY ${(t.organizerName || "SCRIMSYNC").toUpperCase()}`,
-    78,
-    H - 76
+    "📲 APP LINK IN INSTAGRAM BIO (@uk_02__bloody_) — TAP TO DOWNLOAD",
+    104,
+    H - 96
   );
   ctx.fillStyle = accentA;
-  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
-  const cta = "JOIN NOW ON SCRIMSYNC";
-  const ctaW = ctx.measureText(cta).width;
-  ctx.fillText(cta, W - 78 - ctaW, H - 76);
+  ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    `HOSTED BY ${(t.organizerName || "UK02 BLOODY").toUpperCase()}  •  scrimsync-red.vercel.app/ScrimSync.apk`,
+    104,
+    H - 68
+  );
 
   return canvas.toDataURL("image/png");
 }

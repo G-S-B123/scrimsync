@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       `⏰ Match Time: ${startsIn || "11:30 AM"}`,
       formDeadline ? `📝 Form Closes: ${formDeadline}` : "",
       `⏱️ 5-Min Max Wait • Mobile Only • 12-Digit UTR Verified`,
+      `📲 App Link in IG Bio (@uk_02__bloody_): https://scrimsync-red.vercel.app/ScrimSync.apk`,
       `🎮 Join now on ScrimSync! #FreeFire #ScrimSync #Esports`,
     ]
       .filter(Boolean)
