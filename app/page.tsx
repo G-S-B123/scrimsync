@@ -14,6 +14,7 @@ import {
   signOut,
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
+import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
@@ -305,6 +306,8 @@ export default function ScrimSyncApp() {
   const [cP1, setCP1] = useState("");
   const [cP2, setCP2] = useState("");
   const [cP3, setCP3] = useState("");
+  const [posterPreviewUrl, setPosterPreviewUrl] = useState("");
+  const [posterTitle, setPosterTitle] = useState("");
   const [cMsg, setCMsg] = useState("");
   const [showSetWinners, setShowSetWinners] = useState(false);
   const [w1, setW1] = useState("");
@@ -2205,12 +2208,38 @@ export default function ScrimSyncApp() {
                         )}
                       </div>
 
-                      <button
-                        onClick={() => openJoinModal(ev)}
-                        className="w-full clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
-                      >
-                        Join Match →
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => openJoinModal(ev)}
+                          className="flex-1 clip-esports-btn py-3 text-xs font-black uppercase tracking-wider transition bg-gradient-to-r from-[#ff4655] to-rose-600 hover:brightness-110 active:scale-[0.98] text-white shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+                        >
+                          Join Match →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPosterTitle(ev.title);
+                            setPosterPreviewUrl(
+                              generateEsportsPosterDataUrl({
+                                title: ev.title,
+                                mode: ev.mode,
+                                map: ev.map,
+                                startsIn: ev.startsIn,
+                                entry: ev.entry,
+                                prize: ev.prize,
+                                totalMatches: ev.totalMatches,
+                                firstPrize: ev.firstPrize,
+                                secondPrize: ev.secondPrize,
+                                thirdPrize: ev.thirdPrize,
+                              })
+                            );
+                          }}
+                          className="rounded-xl border border-cyan-400/35 bg-[#0b0e14] hover:bg-cyan-400/15 px-3.5 py-3 text-xs font-black text-[#00f0ff] transition"
+                          title="Free Esports Poster Download"
+                        >
+                          🖼️ Poster
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -2964,6 +2993,37 @@ export default function ScrimSyncApp() {
               <p><strong className="text-[#00f0ff]">4. Fake UTR / Payment Fraud:</strong> Galat ya duplicate UTR / edited screenshot dene par slot reject hoga, Room ID revoke hoga aur account ban hoga. Refund sirf match cancel hone par milega.</p>
               <p><strong className="text-[#00f0ff]">5. Platform Safe-Harbor &amp; Privacy:</strong> ScrimSync ek tournament management platform hai. Aapka data HTTPS/TLS aur Room Vault AES-256-GCM encryption se protected hai aur kisi third party ko sell nahi kiya jata.</p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {posterPreviewUrl && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl border border-cyan-400/35 bg-[#161b22] p-4 space-y-3 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-white truncate pr-2">
+                🖼️ {posterTitle} — Free Poster
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPosterPreviewUrl("")}
+                className="rounded-xl bg-[#0b0e14] border border-cyan-400/20 px-2.5 py-1 text-xs text-slate-300"
+              >
+                ✕
+              </button>
+            </div>
+            <img
+              src={posterPreviewUrl}
+              alt="Tournament Poster"
+              className="w-full rounded-2xl border border-white/10"
+            />
+            <a
+              href={posterPreviewUrl}
+              download={`${posterTitle.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}_poster.png`}
+              className="block w-full text-center rounded-2xl bg-[#00f0ff] hover:bg-cyan-300 py-2.5 text-xs font-black text-slate-950"
+            >
+              ⬇ Download Free PNG Poster
+            </a>
           </div>
         </div>
       )}

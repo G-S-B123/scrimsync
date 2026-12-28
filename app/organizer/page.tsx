@@ -8,6 +8,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
+import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
 import {
   CheckCircle2,
   Crown,
@@ -141,8 +142,23 @@ export default function OrganizerDashboard() {
   const [pointsMsg, setPointsMsg] = useState("");
   const [isResettingLobby, setIsResettingLobby] = useState(false);
   const [liveTournaments, setLiveTournaments] = useState<
-    Array<{ id: string; title: string; mode: string; startsIn: string; maxSlots: number }>
+    Array<{
+      id: string;
+      title: string;
+      mode: string;
+      map?: string;
+      startsIn: string;
+      entry?: string;
+      prize?: string;
+      totalMatches?: number;
+      firstPrize?: string;
+      secondPrize?: string;
+      thirdPrize?: string;
+      organizerName?: string;
+    }>
   >([]);
+  const [orgPosterUrl, setOrgPosterUrl] = useState("");
+  const [orgPosterTitle, setOrgPosterTitle] = useState("");
 
   async function loadOrganizerData() {
     const [tRes, vRes, sRes, wRes] = await Promise.all([
@@ -1123,6 +1139,30 @@ export default function OrganizerDashboard() {
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOrgPosterTitle(t.title);
+                          setOrgPosterUrl(
+                            generateEsportsPosterDataUrl({
+                              title: t.title,
+                              mode: t.mode,
+                              map: t.map,
+                              startsIn: t.startsIn,
+                              entry: t.entry,
+                              prize: t.prize,
+                              totalMatches: t.totalMatches,
+                              firstPrize: t.firstPrize,
+                              secondPrize: t.secondPrize,
+                              thirdPrize: t.thirdPrize,
+                              organizerName: t.organizerName || orgName,
+                            })
+                          );
+                        }}
+                        className="rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/35 px-2 py-0.5 text-[10px] font-bold text-[#00f0ff]"
+                      >
+                        🖼️ Poster
+                      </button>
                       <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
                         LIVE
                       </span>
@@ -1144,6 +1184,28 @@ export default function OrganizerDashboard() {
               >
                 Next: Send Room ID &amp; Password →
               </button>
+              {orgPosterUrl && (
+                <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/30 p-3 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#00f0ff]">🖼️ {orgPosterTitle}</span>
+                    <button
+                      type="button"
+                      onClick={() => setOrgPosterUrl("")}
+                      className="text-xs text-slate-400 hover:text-white"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <img src={orgPosterUrl} alt="Tournament Poster" className="w-full max-w-xs mx-auto rounded-xl border border-white/10" />
+                  <a
+                    href={orgPosterUrl}
+                    download={`${orgPosterTitle.replace(/[^a-z0-9]+/gi, "_").toLowerCase()}_poster.png`}
+                    className="block w-full text-center rounded-xl bg-[#00f0ff] hover:bg-cyan-300 py-2 text-xs font-black text-slate-950"
+                  >
+                    ⬇ Download Free PNG Poster
+                  </a>
+                </div>
+              )}
             </div>
           )}
           {squads.length > 0 && (
