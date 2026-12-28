@@ -147,7 +147,7 @@ export default function OrganizerDashboard() {
 
   async function loadOrganizerData() {
     const [tRes, vRes, sRes, wRes] = await Promise.all([
-      fetch("/api/tournaments"),
+      fetch("/api/tournaments?includeQr=1"),
       fetch("/api/vault"),
       fetch("/api/subscription"),
       fetch("/api/winners?organizer=1"),

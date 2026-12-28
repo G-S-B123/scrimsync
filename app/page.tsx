@@ -514,15 +514,16 @@ export default function ScrimSyncApp() {
     }
     const onPopState = (ev: PopStateEvent) => {
       isPoppingRef.current = true;
-      if (!user) {
-        if (introStep === "login") {
+      const cur = backStateRef.current;
+      if (!cur.isLoggedIn) {
+        if (cur.introStep === "login") {
           setIntroStep("welcome");
         }
-      } else if (joiningEvent) {
+      } else if (cur.joiningEvent) {
         setJoiningEvent(null);
-      } else if (showAuthModal) {
+      } else if (cur.showAuthModal) {
         setShowAuthModal(false);
-      } else if (showClaimBox) {
+      } else if (cur.showClaimBox) {
         setShowClaimBox(false);
       } else {
         const targetNav = (ev.state as { nav?: NavKey } | null)?.nav || "home";
@@ -539,7 +540,7 @@ export default function ScrimSyncApp() {
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", installedHandler);
     };
-  }, [user, introStep, joiningEvent, showAuthModal, showClaimBox]);
+  }, []);
 
   useEffect(() => {
     if (isPoppingRef.current) return;
@@ -1014,14 +1015,35 @@ export default function ScrimSyncApp() {
     }
   }
 
+  function compressImageToDataUrl(file: File, cb: (url: string) => void) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") return;
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 480;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          cb(reader.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = () => cb(reader.result as string);
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function handleRegQrFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setNewSquadQr(reader.result);
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, (url) => setNewSquadQr(url));
   }
 
   function downloadWinnerPoster() {
@@ -1182,13 +1204,7 @@ export default function ScrimSyncApp() {
   function handleQrFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setClaimQr(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, (url) => setClaimQr(url));
   }
 
   async function handleSubmitUpiOnly(e: React.FormEvent) {
@@ -1433,7 +1449,7 @@ export default function ScrimSyncApp() {
         <img
           src="/uk-icon.svg"
           alt="ScrimSync"
-          className="h-16 w-16 animate-pulse drop-shadow-[0_0_16px_rgba(0,180,255,0.5)]"
+          className="h-16 w-16"
         />
       </div>
     );
@@ -1449,7 +1465,7 @@ export default function ScrimSyncApp() {
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="h-10 w-10 drop-shadow-[0_0_12px_rgba(0,240,255,0.5)]"
+              className="h-10 w-10"
             />
             <div>
               <span className="font-black text-base tracking-tight text-white block leading-none">
@@ -1474,7 +1490,7 @@ export default function ScrimSyncApp() {
               <span className="inline-block clip-esports-btn bg-[#00f0ff]/15 border border-[#00f0ff]/40 px-3.5 py-1 text-[10px] font-black tracking-widest text-[#00f0ff] uppercase">
                 Official Bermuda Custom Arena
               </span>
-              <h1 className="text-3xl sm:text-4xl font-black tracking-tight uppercase text-white leading-tight drop-shadow-[0_2px_14px_rgba(255,70,85,0.45)]">
+              <h1 className="text-3xl sm:text-4xl font-black tracking-tight uppercase text-white leading-tight">
                 Free Fire <span className="text-[#00f0ff]">Tournaments</span>
               </h1>
               <p className="text-xs text-slate-300/85 leading-relaxed">
@@ -1578,7 +1594,7 @@ export default function ScrimSyncApp() {
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="mx-auto h-16 w-16 drop-shadow-[0_0_14px_rgba(0,180,255,0.45)]"
+              className="mx-auto h-16 w-16"
             />
             <h1 className="text-2xl font-black tracking-tight text-white">
               Welcome to ScrimSync
@@ -1858,7 +1874,7 @@ export default function ScrimSyncApp() {
             <img
               src="/uk-icon.svg"
               alt="UK Gaming Logo"
-              className="h-9 w-9 shrink-0 drop-shadow-[0_0_10px_rgba(0,180,255,0.4)]"
+              className="h-9 w-9 shrink-0"
             />
             <span className="font-extrabold text-base tracking-tight text-white">
               ScrimSync
@@ -1962,7 +1978,7 @@ export default function ScrimSyncApp() {
                 </div>
 
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white drop-shadow-[0_2px_10px_rgba(124,58,237,0.5)]">
+                  <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase text-white">
                     {primaryLiveEvent ? primaryLiveEvent.title : dailySeriesTitle}
                   </h1>
                   <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">

@@ -22,7 +22,8 @@ function getDailySeriesNumber(): number {
   return 14 + Math.max(0, diffDays);
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const includeQr = req.nextUrl.searchParams.get("includeQr") === "1";
   const seriesTitle = `SCRIMSYNC NIGHT SERIES #${getDailySeriesNumber()}`;
   const squads = await dbListSquads();
   const contacts =
@@ -31,9 +32,9 @@ export async function GET() {
     }).squadContacts || {};
   const enrichedSquads = squads.map((s) => ({
     ...s,
-    captainPhone: s.captainPhone || contacts[s.id]?.phone || "",
-    captainQr: s.captainQr || contacts[s.id]?.qr || "",
-    entryUtr: s.entryUtr || contacts[s.id]?.utr || "",
+    captainPhone: includeQr ? (s.captainPhone || contacts[s.id]?.phone || "") : "",
+    captainQr: includeQr ? (s.captainQr || contacts[s.id]?.qr || "") : "",
+    entryUtr: includeQr ? (s.entryUtr || contacts[s.id]?.utr || "") : "",
   }));
   const standings = calculateStandings(scrimStore.results);
   const instaSlotText = formatInstaSlotList(
