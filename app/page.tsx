@@ -1926,17 +1926,26 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
-            {/* Organizer Gaming Circle Icon (Only for Admin-approved Organizers) */}
+            {/* Organizer & Admin Front Buttons */}
             {(user.role === "ORGANIZER" || user.role === "ADMIN") && (
               <a
                 href="/organizer"
                 title="Organizer Panel"
                 aria-label="Organizer Panel"
-                className="h-9 w-9 rounded-full bg-gradient-to-br from-amber-400/25 via-purple-600/30 to-[#161b22] border border-[#ff4655]/60 hover:border-amber-300 flex items-center justify-center shadow-[0_0_12px_rgba(250,204,21,0.25)] transition"
+                className="rounded-full bg-[#0f141d] border border-[#ff4655]/60 hover:border-amber-300 px-2.5 py-1.5 text-[10px] font-black text-[#00f0ff] flex items-center gap-1 shadow-[0_0_12px_rgba(250,204,21,0.2)] transition"
               >
-                <ShieldCheck className="h-4 w-4 text-[#00f0ff]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#00f0ff]" />
+                <span className="hidden sm:inline">Host</span>
               </a>
             )}
+            <a
+              href="/admin"
+              title="Admin Portal"
+              aria-label="Admin Portal"
+              className="rounded-full bg-[#0f141d] border border-amber-400/50 hover:border-amber-300 px-2.5 py-1.5 text-[10px] font-black text-amber-300 flex items-center gap-1 transition"
+            >
+              <span>🛡️ Admin</span>
+            </a>
 
             {/* Personal Avatar Circle (Short Name) */}
             <button
