@@ -423,7 +423,7 @@ export default function OrganizerDashboard() {
       const data = await res.json();
       if (res.ok) {
         const targetId = editingTournamentId || data?.tournament?.id;
-        const posterDataUrl = generateEsportsPosterDataUrl({
+        const posterDataUrl = await generateEsportsPosterDataUrl({
           title: newTitle,
           mode: newMode,
           map: "Bermuda",
@@ -1244,24 +1244,23 @@ export default function OrganizerDashboard() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           setOrgPosterTitle(t.title);
-                          setOrgPosterUrl(
-                            generateEsportsPosterDataUrl({
-                              title: t.title,
-                              mode: t.mode,
-                              map: t.map,
-                              startsIn: t.startsIn,
-                              formDeadline: t.formDeadline,
-                              entry: t.entry,
-                              prize: t.prize,
-                              totalMatches: t.totalMatches,
-                              firstPrize: t.firstPrize,
-                              secondPrize: t.secondPrize,
-                              thirdPrize: t.thirdPrize,
-                              organizerName: t.organizerName || orgName,
-                            })
-                          );
+                          const url = await generateEsportsPosterDataUrl({
+                            title: t.title,
+                            mode: t.mode,
+                            map: t.map,
+                            startsIn: t.startsIn,
+                            formDeadline: t.formDeadline,
+                            entry: t.entry,
+                            prize: t.prize,
+                            totalMatches: t.totalMatches,
+                            firstPrize: t.firstPrize,
+                            secondPrize: t.secondPrize,
+                            thirdPrize: t.thirdPrize,
+                            organizerName: t.organizerName || orgName,
+                          });
+                          setOrgPosterUrl(url);
                         }}
                         className="rounded-lg bg-cyan-400/15 hover:bg-cyan-400/25 border border-cyan-400/35 px-2 py-0.5 text-[10px] font-bold text-[#00f0ff]"
                       >

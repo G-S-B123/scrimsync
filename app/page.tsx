@@ -2248,23 +2248,22 @@ export default function ScrimSyncApp() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
                             setPosterTitle(ev.title);
-                            setPosterPreviewUrl(
-                              generateEsportsPosterDataUrl({
-                                title: ev.title,
-                                mode: ev.mode,
-                                map: ev.map,
-                                startsIn: ev.startsIn,
-                                formDeadline: ev.formDeadline,
-                                entry: ev.entry,
-                                prize: ev.prize,
-                                totalMatches: ev.totalMatches,
-                                firstPrize: ev.firstPrize,
-                                secondPrize: ev.secondPrize,
-                                thirdPrize: ev.thirdPrize,
-                              })
-                            );
+                            const url = await generateEsportsPosterDataUrl({
+                              title: ev.title,
+                              mode: ev.mode,
+                              map: ev.map,
+                              startsIn: ev.startsIn,
+                              formDeadline: ev.formDeadline,
+                              entry: ev.entry,
+                              prize: ev.prize,
+                              totalMatches: ev.totalMatches,
+                              firstPrize: ev.firstPrize,
+                              secondPrize: ev.secondPrize,
+                              thirdPrize: ev.thirdPrize,
+                            });
+                            setPosterPreviewUrl(url);
                           }}
                           className="rounded-xl border border-cyan-400/35 bg-[#0b0e14] hover:bg-cyan-400/15 px-3.5 py-3 text-xs font-black text-[#00f0ff] transition"
                           title="Free Esports Poster Download"

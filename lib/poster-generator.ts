@@ -11,12 +11,24 @@ export interface PosterTournamentData {
   secondPrize?: string;
   thirdPrize?: string;
   organizerName?: string;
+  bgSrc?: string;
+  iconSrc?: string;
 }
 
 function hasVal(v?: string | null): boolean {
   const s = (v || "").trim();
   if (!s) return false;
   return !["₹0", "rs 0", "rs. 0", "0", "none", "n/a", "na", "-"].includes(s.toLowerCase());
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
 function drawRoundedRect(
@@ -63,7 +75,9 @@ function wrapTextLines(
   return lines;
 }
 
-export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
+export async function generateEsportsPosterDataUrl(
+  t: PosterTournamentData
+): Promise<string> {
   const W = 1080;
   const H = 1350;
   const canvas = document.createElement("canvas");
@@ -71,6 +85,11 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
+
+  const [bgImg, iconImg] = await Promise.all([
+    loadImage(t.bgSrc || "/poster-bg.jpg"),
+    loadImage(t.iconSrc || "/icon.png"),
+  ]);
 
   const modeLower = (t.mode || "").toLowerCase();
   const accentA = modeLower.includes("1v1")
@@ -86,150 +105,165 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
       ? "#00f0ff"
       : "#ff4655";
 
-  // Dark esports gradient background
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#080c14");
-  bg.addColorStop(0.5, "#101726");
-  bg.addColorStop(1, "#090b12");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+  // 1. Base esports artwork background (or dark fallback)
+  if (bgImg) {
+    ctx.drawImage(bgImg, 0, 0, W, H);
+    // Left-side subtle readability scrim + bottom dark gradient
+    const leftGrad = ctx.createLinearGradient(0, 0, W * 0.62, 0);
+    leftGrad.addColorStop(0, "rgba(7, 11, 20, 0.84)");
+    leftGrad.addColorStop(0.65, "rgba(7, 11, 20, 0.35)");
+    leftGrad.addColorStop(1, "rgba(7, 11, 20, 0.0)");
+    ctx.fillStyle = leftGrad;
+    ctx.fillRect(0, 0, W, 620);
 
-  // Glowing corner radial highlights
-  const g1 = ctx.createRadialGradient(180, 180, 20, 180, 180, 520);
-  g1.addColorStop(0, `${accentA}33`);
-  g1.addColorStop(1, "transparent");
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, W, H);
-
-  const g2 = ctx.createRadialGradient(W - 140, H - 220, 20, W - 140, H - 220, 520);
-  g2.addColorStop(0, `${accentB}2b`);
-  g2.addColorStop(1, "transparent");
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle diagonal tactical grid
-  ctx.strokeStyle = "rgba(255,255,255,0.035)";
-  ctx.lineWidth = 2;
-  for (let i = -H; i < W + H; i += 64) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i + H * 0.4, H);
-    ctx.stroke();
+    const bottomGrad = ctx.createLinearGradient(0, 440, 0, H);
+    bottomGrad.addColorStop(0, "rgba(8, 12, 20, 0.0)");
+    bottomGrad.addColorStop(0.24, "rgba(8, 12, 20, 0.86)");
+    bottomGrad.addColorStop(1, "rgba(8, 12, 20, 0.98)");
+    ctx.fillStyle = bottomGrad;
+    ctx.fillRect(0, 440, W, H - 440);
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, "#080c14");
+    bg.addColorStop(1, "#090b12");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  // Outer frame
-  drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 34);
-  ctx.strokeStyle = `${accentA}55`;
+  // Outer frame + top accent bar
+  drawRoundedRect(ctx, 32, 32, W - 64, H - 64, 30);
+  ctx.strokeStyle = `${accentA}66`;
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  // Top bar
-  const topGrad = ctx.createLinearGradient(36, 36, W - 36, 36);
+  const topGrad = ctx.createLinearGradient(70, 32, W - 70, 32);
   topGrad.addColorStop(0, accentA);
   topGrad.addColorStop(0.5, "#facc15");
   topGrad.addColorStop(1, accentB);
   ctx.fillStyle = topGrad;
-  ctx.fillRect(70, 36, W - 140, 8);
+  ctx.fillRect(70, 32, W - 140, 7);
 
-  // Header brand + mode pill
+  // 2. Top Header: Real UK App Icon + Brand + Mode Pill
+  if (iconImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(106, 98, 32, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(iconImg, 74, 66, 64, 64);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(106, 98, 32, 0, Math.PI * 2);
+    ctx.strokeStyle = accentA;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
   ctx.fillStyle = "#facc15";
-  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SCRIMSYNC OFFICIAL ESPORTS", 78, 108);
+  ctx.font = "900 25px system-ui, -apple-system, sans-serif";
+  ctx.fillText("SCRIMSYNC ESPORTS", iconImg ? 154 : 74, 96);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
+  ctx.fillText("OFFICIAL FREE FIRE TOURNAMENT", iconImg ? 154 : 74, 120);
 
   const modeBadge = `${(t.map || "BERMUDA").toUpperCase()} • ${(t.mode || "4v4 SQUAD").toUpperCase()}`;
-  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
-  const badgeW = ctx.measureText(modeBadge).width + 44;
-  drawRoundedRect(ctx, W - 78 - badgeW, 74, badgeW, 48, 14);
-  ctx.fillStyle = "rgba(0,240,255,0.12)";
+  ctx.font = "800 21px system-ui, -apple-system, sans-serif";
+  const badgeW = ctx.measureText(modeBadge).width + 40;
+  drawRoundedRect(ctx, W - 70 - badgeW, 70, badgeW, 48, 14);
+  ctx.fillStyle = "rgba(8,12,20,0.78)";
   ctx.fill();
   ctx.strokeStyle = accentA;
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = accentA;
-  ctx.fillText(modeBadge, W - 78 - badgeW + 22, 106);
+  ctx.fillText(modeBadge, W - 70 - badgeW + 20, 101);
 
-  // Big Tournament Title
+  // 3. Tournament Title (Left-aligned in upper-left so artwork fighters shine on the right!)
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.9)";
+  ctx.shadowBlur = 18;
   ctx.fillStyle = "#ffffff";
-  ctx.font = "900 66px system-ui, -apple-system, sans-serif";
-  const titleLines = wrapTextLines(ctx, (t.title || "FREE FIRE TOURNAMENT").toUpperCase(), W - 156, 2);
-  let y = 215;
+  ctx.font = "900 62px system-ui, -apple-system, sans-serif";
+  const titleLines = wrapTextLines(ctx, (t.title || "FREE FIRE TOURNAMENT").toUpperCase(), 500, 3);
+  let ty = 225;
   for (const line of titleLines) {
-    ctx.fillText(line, 78, y);
-    y += 76;
+    ctx.fillText(line, 74, ty);
+    ty += 70;
   }
+  ctx.restore();
 
-  // Schedule & 5-Min Grace Banner
-  y += 10;
+  // 4. Match Time + Form Closes + 5-Min Max Wait Bar
+  let y = 515;
   const hasDeadline = Boolean((t.formDeadline || "").trim());
-  drawRoundedRect(ctx, 78, y, W - 156, hasDeadline ? 104 : 86, 20);
-  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  drawRoundedRect(ctx, 70, y, W - 140, hasDeadline ? 104 : 86, 20);
+  ctx.fillStyle = "rgba(13, 19, 31, 0.88)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("MATCH TIME", 108, y + 32);
+  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
+  ctx.fillText("MATCH TIME", 98, y + 31);
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 30px system-ui, -apple-system, sans-serif";
-  ctx.fillText(t.startsIn || "11:30 AM", 108, y + 66);
+  ctx.fillText(t.startsIn || "11:30 AM", 98, y + 64);
   if (hasDeadline) {
     ctx.fillStyle = "#00f0ff";
     ctx.font = "800 20px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`FORM CLOSES: ${t.formDeadline!.trim()}`, 108, y + 94);
+    ctx.fillText(`FORM CLOSES: ${t.formDeadline!.trim()}`, 98, y + 92);
   }
 
   const graceText = "⏱ 5-MIN MAX WAIT";
-  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
-  const gw = ctx.measureText(graceText).width + 38;
-  drawRoundedRect(ctx, W - 104 - gw, y + (hasDeadline ? 28 : 19), gw, 48, 12);
-  ctx.fillStyle = "rgba(255,70,85,0.2)";
+  ctx.font = "900 21px system-ui, -apple-system, sans-serif";
+  const gw = ctx.measureText(graceText).width + 36;
+  drawRoundedRect(ctx, W - 96 - gw, y + (hasDeadline ? 28 : 19), gw, 48, 12);
+  ctx.fillStyle = "rgba(255,70,85,0.24)";
   ctx.fill();
   ctx.strokeStyle = "#ff4655";
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = "#fda4af";
-  ctx.fillText(graceText, W - 104 - gw + 19, y + (hasDeadline ? 60 : 51));
+  ctx.fillText(graceText, W - 96 - gw + 18, y + (hasDeadline ? 59 : 50));
 
-  y += hasDeadline ? 132 : 120;
+  y += hasDeadline ? 124 : 106;
 
-  // Dynamic Info Cards (ONLY show filled fields!)
+  // 5. Dynamic Info Cards (ONLY filled fields!)
   const cards: Array<{ label: string; value: string; color: string; border: string }> = [];
   if (hasVal(t.entry)) {
-    cards.push({ label: "ENTRY FEE", value: t.entry!.trim(), color: "#00f0ff", border: "rgba(0,240,255,0.4)" });
+    cards.push({ label: "ENTRY FEE", value: t.entry!.trim(), color: "#00f0ff", border: "rgba(0,240,255,0.45)" });
   }
   cards.push({
     label: "MATCHES",
     value: `${t.totalMatches || 1} ${(t.totalMatches || 1) === 1 ? "Match" : "Matches"}`,
     color: "#ffffff",
-    border: "rgba(255,255,255,0.18)",
+    border: "rgba(255,255,255,0.2)",
   });
   if (hasVal(t.prize)) {
-    cards.push({ label: "PRIZE POOL", value: t.prize!.trim(), color: "#facc15", border: "rgba(250,204,21,0.45)" });
+    cards.push({ label: "PRIZE POOL", value: t.prize!.trim(), color: "#facc15", border: "rgba(250,204,21,0.5)" });
   }
 
-  const gap = 20;
-  const cardW = (W - 156 - gap * (cards.length - 1)) / cards.length;
+  const gap = 18;
+  const cardW = (W - 140 - gap * (cards.length - 1)) / cards.length;
   cards.forEach((c, idx) => {
-    const cx = 78 + idx * (cardW + gap);
-    drawRoundedRect(ctx, cx, y, cardW, 130, 22);
-    ctx.fillStyle = "#0d131f";
+    const cx = 70 + idx * (cardW + gap);
+    drawRoundedRect(ctx, cx, y, cardW, 118, 20);
+    ctx.fillStyle = "rgba(13, 19, 31, 0.94)";
     ctx.fill();
     ctx.strokeStyle = c.border;
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "800 20px system-ui, -apple-system, sans-serif";
-    ctx.fillText(c.label, cx + 28, y + 45);
+    ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+    ctx.fillText(c.label, cx + 24, y + 40);
     ctx.fillStyle = c.color;
-    ctx.font = "900 42px system-ui, -apple-system, sans-serif";
-    ctx.fillText(c.value, cx + 28, y + 100);
+    ctx.font = "900 40px system-ui, -apple-system, sans-serif";
+    ctx.fillText(c.value, cx + 24, y + 92);
   });
 
-  y += 156;
+  y += 136;
 
-  // Dynamic 1st / 2nd / 3rd Prize Pills (ONLY show filled ones!)
+  // 6. Optional 1st / 2nd / 3rd Prize Pills
   const prizes: Array<{ label: string; value: string; color: string; bg: string }> = [];
   if (hasVal(t.firstPrize)) {
     prizes.push({ label: "🥇 1ST", value: t.firstPrize!.trim(), color: "#facc15", bg: "rgba(250,204,21,0.14)" });
@@ -241,34 +275,34 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
     prizes.push({ label: "🥉 3RD", value: t.thirdPrize!.trim(), color: "#e2e8f0", bg: "rgba(255,255,255,0.08)" });
   }
   if (prizes.length > 0) {
-    const pw = (W - 156 - gap * (prizes.length - 1)) / prizes.length;
+    const pw = (W - 140 - gap * (prizes.length - 1)) / prizes.length;
     prizes.forEach((p, idx) => {
-      const px = 78 + idx * (pw + gap);
-      drawRoundedRect(ctx, px, y, pw, 86, 18);
+      const px = 70 + idx * (pw + gap);
+      drawRoundedRect(ctx, px, y, pw, 74, 16);
       ctx.fillStyle = p.bg;
       ctx.fill();
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = p.color;
-      ctx.font = "900 28px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`${p.label}: ${p.value}`, px + 24, y + 53);
+      ctx.font = "900 26px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`${p.label}: ${p.value}`, px + 22, y + 47);
     });
-    y += 116;
+    y += 94;
   }
 
-  // Crisp 1-Line 4v4 Esports Rulebook Box
-  const ruleBoxH = H - y - 150;
-  drawRoundedRect(ctx, 78, y, W - 156, ruleBoxH, 24);
-  ctx.fillStyle = "rgba(13,19,31,0.92)";
+  // 7. Crisp 1-Line Rules Box
+  const ruleBoxH = H - y - 146;
+  drawRoundedRect(ctx, 70, y, W - 140, ruleBoxH, 22);
+  ctx.fillStyle = "rgba(11, 16, 26, 0.94)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,70,85,0.35)";
+  ctx.strokeStyle = "rgba(255,70,85,0.38)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.fillStyle = "#ff4655";
-  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText("OFFICIAL TOURNAMENT RULES", 108, y + 48);
+  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("OFFICIAL TOURNAMENT RULES", 98, y + 42);
 
   const rules = [
     "• Timing & Cutoff: Form deadline ke baad entry lock • Start pe sirf 5 min wait.",
@@ -279,35 +313,46 @@ export function generateEsportsPosterDataUrl(t: PosterTournamentData): string {
     "• 18+ Skill Game & UTR: 12-digit UTR verified • Organizer decision final.",
   ];
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "700 23px system-ui, -apple-system, sans-serif";
-  let ry = y + 96;
-  const step = Math.min(48, Math.floor((ruleBoxH - 115) / rules.length));
+  ctx.font = "700 21px system-ui, -apple-system, sans-serif";
+  let ry = y + 84;
+  const step = Math.min(44, Math.floor((ruleBoxH - 96) / rules.length));
   for (const r of rules) {
-    ctx.fillText(r, 108, ry);
+    ctx.fillText(r, 98, ry);
     ry += step;
   }
 
-  // Footer CTA: IG Bio Download Link
-  drawRoundedRect(ctx, 78, H - 128, W - 156, 72, 16);
-  ctx.fillStyle = "rgba(0,240,255,0.1)";
+  // 8. Footer CTA with App Icon
+  drawRoundedRect(ctx, 70, H - 126, W - 140, 72, 16);
+  ctx.fillStyle = "rgba(0,240,255,0.12)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,240,255,0.35)";
+  ctx.strokeStyle = "rgba(0,240,255,0.4)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
+  if (iconImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(108, H - 90, 22, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(iconImg, 86, H - 112, 44, 44);
+    ctx.restore();
+  }
+
+  const fx = iconImg ? 144 : 96;
   ctx.fillStyle = "#ffffff";
   ctx.font = "800 20px system-ui, -apple-system, sans-serif";
   ctx.fillText(
     "📲 APP LINK IN INSTAGRAM BIO (@uk_02__bloody_) — TAP TO DOWNLOAD",
-    104,
-    H - 96
+    fx,
+    H - 95
   );
   ctx.fillStyle = accentA;
   ctx.font = "800 18px system-ui, -apple-system, sans-serif";
   ctx.fillText(
     `HOSTED BY ${(t.organizerName || "UK02 BLOODY").toUpperCase()}  •  scrimsync-red.vercel.app/ScrimSync.apk`,
-    104,
-    H - 68
+    fx,
+    H - 67
   );
 
   return canvas.toDataURL("image/png");
