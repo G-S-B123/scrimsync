@@ -340,7 +340,7 @@ export default function ScrimSyncApp() {
   const [authorizedSquadIds, setAuthorizedSquadIds] = useState<string[]>([]);
   const [roomIdInput, setRoomIdInput] = useState("88492014");
   const [roomPassInput, setRoomPassInput] = useState("FF2026");
-  const [selectedPlayerSquadId, setSelectedPlayerSquadId] = useState("sq-1");
+  const [selectedPlayerSquadId, setSelectedPlayerSquadId] = useState("");
   const [vaultReveal, setVaultReveal] = useState<{
     roomId?: string;
     password?: string;
@@ -1044,6 +1044,7 @@ export default function ScrimSyncApp() {
           tournamentTitle: joiningEvent?.title || "ScrimSync Custom",
         };
         setMyRegistration(submittedReg);
+        if (submittedReg.squadId) setSelectedPlayerSquadId(submittedReg.squadId);
         try {
           localStorage.setItem("scrimsync_my_reg", JSON.stringify(submittedReg));
         } catch {
@@ -1196,7 +1197,9 @@ export default function ScrimSyncApp() {
 
   useEffect(() => {
     if (activeNav !== "vault" || !user) return;
-    const targetSquadId = selectedPlayerSquadId || squads[0]?.id;
+    const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
+    const matched = activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null;
+    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || squads[0]?.id;
     if (!targetSquadId) {
       setVaultReveal(null);
       return;
@@ -1229,7 +1232,9 @@ export default function ScrimSyncApp() {
       setShowAuthModal(true);
       return;
     }
-    const targetSquadId = selectedPlayerSquadId || squads[0]?.id;
+    const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
+    const matched = activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null;
+    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || squads[0]?.id;
     if (!targetSquadId) {
       setVaultReveal({ error: "Pehle Home ya Custom se apni Squad register karein." });
       return;
