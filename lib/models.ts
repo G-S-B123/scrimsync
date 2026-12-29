@@ -89,6 +89,7 @@ export const SubscriptionModel =
 const CustomTournamentSchema = new Schema(
   {
     tournamentId: { type: String, required: true, unique: true },
+    leagueType: { type: String, default: "SMALL_LEAGUE" },
     title: { type: String, required: true },
     mode: { type: String, default: "4v4 Squad" },
     map: { type: String, default: "Bermuda" },
@@ -110,6 +111,10 @@ const CustomTournamentSchema = new Schema(
     slotsFilled: { type: Number, default: 0 },
     maxSlots: { type: Number, default: 12 },
     organizerName: { type: String, default: "Organizer" },
+    winnerTeam: { type: String, default: "" },
+    prizePoolPaid: { type: String, default: "" },
+    resultScreenshot: { type: String, default: "" },
+    completedAt: { type: String, default: "" },
   },
   { timestamps: true }
 );

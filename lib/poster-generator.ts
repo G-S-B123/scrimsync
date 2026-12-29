@@ -329,3 +329,142 @@ export async function generateEsportsPosterDataUrl(
 
   return canvas.toDataURL("image/png");
 }
+
+export interface WinnerPosterData {
+  tournamentTitle: string;
+  winnerTeam: string;
+  teamColor: "BLUE" | "RED";
+  prizePool: string;
+  payoutUtr?: string;
+  organizerName?: string;
+}
+
+export async function generateWinnerPosterDataUrl(data: WinnerPosterData): Promise<string> {
+  const W = 1080;
+  const H = 1080;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+
+  const isBlue = data.teamColor === "BLUE";
+  const primary = isBlue ? "#00d4ff" : "#ff4655";
+  const secondary = isBlue ? "#2563eb" : "#b91c1c";
+  const badgeBg = isBlue ? "rgba(0, 212, 255, 0.20)" : "rgba(255, 70, 85, 0.22)";
+
+  const [bgImg, iconImg] = await Promise.all([
+    loadImage("/uk-banner.jpg"),
+    loadImage("/uk-icon.png"),
+  ]);
+
+  ctx.fillStyle = "#080b12";
+  ctx.fillRect(0, 0, W, H);
+
+  if (bgImg) {
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    const scale = Math.max(W / bgImg.width, H / bgImg.height);
+    const dw = bgImg.width * scale;
+    const dh = bgImg.height * scale;
+    ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+
+  const grad = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.42, 620);
+  grad.addColorStop(0, isBlue ? "rgba(37, 99, 235, 0.42)" : "rgba(185, 28, 28, 0.42)");
+  grad.addColorStop(1, "rgba(8, 11, 18, 0.94)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(26, 26, W - 52, H - 52);
+
+  // Header Badge
+  drawSkewedRibbon(ctx, 290, 74, 500, 56, 14);
+  ctx.fillStyle = secondary;
+  ctx.fill();
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("🏆 OFFICIAL MATCH CHAMPION", W / 2, 110);
+
+  // Tournament Title
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "800 30px system-ui, -apple-system, sans-serif";
+  ctx.fillText(data.tournamentTitle.toUpperCase().slice(0, 44), W / 2, 190);
+
+  // Team Side Pill
+  drawSkewedRibbon(ctx, 320, 240, 440, 54, 12);
+  ctx.fillStyle = badgeBg;
+  ctx.fill();
+  ctx.strokeStyle = primary;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = primary;
+  ctx.font = "900 25px system-ui, -apple-system, sans-serif";
+  ctx.fillText(isBlue ? "🔵 BLUE TEAM WINNER" : "🔴 RED TEAM WINNER", W / 2, 276);
+
+  // Trophy + Winner Team Name
+  ctx.fillStyle = "#facc15";
+  ctx.font = "900 120px system-ui, -apple-system, sans-serif";
+  ctx.fillText("🏆", W / 2, 435);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 68px system-ui, -apple-system, sans-serif";
+  ctx.fillText((data.winnerTeam || "CHAMPION").toUpperCase().slice(0, 22), W / 2, 540);
+
+  // Prize Pool Box
+  drawSkewedRibbon(ctx, 210, 600, 660, 125, 16);
+  ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+  ctx.fill();
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("TOTAL PRIZE WON", W / 2, 644);
+  ctx.fillStyle = "#facc15";
+  ctx.font = "900 56px system-ui, -apple-system, sans-serif";
+  ctx.fillText(data.prizePool || "₹0", W / 2, 706);
+
+  // Verified Payout Status
+  drawSkewedRibbon(ctx, 240, 770, 600, 68, 12);
+  ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+  ctx.fill();
+  ctx.strokeStyle = "#34d399";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = "#6ee7b7";
+  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    data.payoutUtr ? `✓ PRIZE PAID  •  UTR: ${data.payoutUtr}` : "✓ VERIFIED TOURNAMENT RESULT",
+    W / 2,
+    812
+  );
+
+  // Footer
+  ctx.textAlign = "left";
+  if (iconImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(104, H - 84, 28, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+    ctx.drawImage(iconImg, 76, H - 112, 56, 56);
+    ctx.restore();
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`HOSTED BY ${(data.organizerName || "UK_02_BLOODY").toUpperCase()}`, 152, H - 86);
+  ctx.fillStyle = primary;
+  ctx.font = "800 20px system-ui, -apple-system, sans-serif";
+  ctx.fillText("SCRIMSYNC ESPORTS • PLAY FAIR • WIN REAL", 152, H - 56);
+
+  return canvas.toDataURL("image/png");
+}

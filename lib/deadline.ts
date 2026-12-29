@@ -61,9 +61,13 @@ export function isTournamentExpired(
   return Date.now() > start.getTime() + 2 * 60 * 60 * 1000;
 }
 
-export function getFiveMinBeforeMatchIso(startsIn?: string | null): string {
+export function getPreMatchReleaseIso(startsIn?: string | null, minutesBefore = 20): string {
   const start = parseMatchStartIst(startsIn);
   if (!start) return new Date().toISOString();
-  const releaseMs = Math.max(Date.now(), start.getTime() - 5 * 60 * 1000);
+  const releaseMs = Math.max(Date.now(), start.getTime() - minutesBefore * 60 * 1000);
   return new Date(releaseMs).toISOString();
+}
+
+export function getFiveMinBeforeMatchIso(startsIn?: string | null): string {
+  return getPreMatchReleaseIso(startsIn, 20);
 }

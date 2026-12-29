@@ -25,6 +25,7 @@ function getDailySeriesNumber(): number {
 
 export async function GET(req: NextRequest) {
   const includeQr = req.nextUrl.searchParams.get("includeQr") === "1";
+  const includeCompleted = req.nextUrl.searchParams.get("includeCompleted") === "1";
   const reqUid = req.nextUrl.searchParams.get("uid")?.trim() || "";
   const seriesTitle = `SCRIMSYNC NIGHT SERIES #${getDailySeriesNumber()}`;
   const squads = await dbListSquads();
@@ -74,7 +75,12 @@ export async function GET(req: NextRequest) {
         return ["₹0", "rs 0", "rs. 0", "0", "none", "n/a", "na", "-"].includes(s.toLowerCase()) ? "" : s;
       };
       customTournaments = tDocs
-        .filter((t) => !isTournamentExpired(t.startsIn, (t as { createdAt?: Date }).createdAt))
+        .filter((t) => {
+          const isDone = String(t.status || "").toUpperCase() === "COMPLETED";
+          if (!includeCompleted && isDone) return false;
+          if (!includeCompleted && isTournamentExpired(t.startsIn, (t as { createdAt?: Date }).createdAt)) return false;
+          return true;
+        })
         .map((t) => ({
         id: t.tournamentId,
         title: t.title,
@@ -93,10 +99,19 @@ export async function GET(req: NextRequest) {
         formDeadlineIso: t.formDeadlineIso || "",
         posterUrl: t.posterUrl || "",
         status: t.status,
+        leagueType: (t as { leagueType?: string }).leagueType || "SMALL_LEAGUE",
         slotsFilled: t.slotsFilled,
-        maxSlots: 999,
+        maxSlots: t.maxSlots || (String(t.mode || "").includes("1v1") ? 48 : 12),
         organizerName: t.organizerName,
+        winnerTeam: (t as { winnerTeam?: string }).winnerTeam || "",
+        prizePoolPaid: (t as { prizePoolPaid?: string }).prizePoolPaid || "",
+        resultScreenshot: (t as { resultScreenshot?: string }).resultScreenshot || "",
+        completedAt: (t as { completedAt?: string }).completedAt || "",
       }));
+    } else if (!includeCompleted && Array.isArray(customTournaments)) {
+      customTournaments = customTournaments.filter(
+        (t) => String((t as { status?: string }).status || "").toUpperCase() !== "COMPLETED"
+      );
     }
     if (wDoc?.defaultEntry) {
       defaultEntry = wDoc.defaultEntry;
@@ -145,9 +160,12 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Squad name and Captain UID required." }, { status: 400 });
       }
       const isMongoForCount = await connectMongoDB();
-      const liveTournaments = isMongoForCount
+      const rawTournaments = isMongoForCount
         ? await CustomTournamentModel.find().sort({ createdAt: -1 }).lean()
-        : ((scrimStore as unknown as { customTournaments?: Array<{ entry?: string; formDeadline?: string; formDeadlineIso?: string }> }).customTournaments || []);
+        : ((scrimStore as unknown as { customTournaments?: Array<{ entry?: string; formDeadline?: string; formDeadlineIso?: string; status?: string; maxSlots?: number; mode?: string }> }).customTournaments || []);
+      const liveTournaments = rawTournaments.filter(
+        (t) => String(t.status || "").toUpperCase() !== "COMPLETED"
+      );
       if (liveTournaments.length === 0) {
         return NextResponse.json(
           { error: "Abhi koi match live nahi hai. Organizer ke match launch karne ka wait karein." },
@@ -163,17 +181,30 @@ export async function POST(req: NextRequest) {
         );
       }
       const existing = await dbListSquads();
-      const capLimit = Number(maxSlots) || 999;
+      const activeMax =
+        Number(liveTournaments[0]?.maxSlots) ||
+        Number(maxSlots) ||
+        (String(liveTournaments[0]?.mode || "").includes("1v1") ? 48 : 12);
+      const capLimit = activeMax;
       if (existing.length >= capLimit) {
         return NextResponse.json(
-          { error: `Match Full! Saari ${capLimit} slots book ho chuki hain.` },
-          { status: 400 }
+          { error: `Lobby Full! Saari ${capLimit} slots book ho chuki hain.` },
+          { status: 409 }
         );
       }
       if (existing.some((s) => s.captainUid.trim() === captainUid.trim())) {
         return NextResponse.json(
           { error: "Yeh Leader Free Fire UID pehle se registered hai." },
-          { status: 400 }
+          { status: 409 }
+        );
+      }
+      if (
+        captainPhone &&
+        existing.some((s) => (s.captainPhone || "").trim() === captainPhone.trim())
+      ) {
+        return NextResponse.json(
+          { error: "Is Phone / WhatsApp number se ek squad pehle se registered hai." },
+          { status: 409 }
         );
       }
       if (
@@ -285,6 +316,7 @@ export async function POST(req: NextRequest) {
     if (action === "create_tournament") {
       const {
         tournamentId: editTournamentId,
+        leagueType,
         title,
         mode,
         timeLabel,
@@ -302,6 +334,7 @@ export async function POST(req: NextRequest) {
         organizerName,
       } = body as {
         title?: string;
+        leagueType?: "SMALL_LEAGUE" | "GRAND_LEAGUE";
         tournamentId?: string;
         mode?: string;
         timeLabel?: string;
@@ -351,8 +384,18 @@ export async function POST(req: NextRequest) {
         "hosts",
         title.trim()
       );
+      const cleanLeague = leagueType === "GRAND_LEAGUE" ? "GRAND_LEAGUE" : "SMALL_LEAGUE";
+      const resolvedMaxSlots =
+        Number(maxSlots) && Number(maxSlots) < 999
+          ? Number(maxSlots)
+          : cleanLeague === "SMALL_LEAGUE"
+            ? 2
+            : String(mode || "").includes("1v1")
+              ? 48
+              : 12;
       const created = {
         id: `org_${Date.now()}`,
+        leagueType: cleanLeague,
         title: title.trim(),
         mode: mode || "4v4 Squad",
         map: "Bermuda",
@@ -369,7 +412,7 @@ export async function POST(req: NextRequest) {
         formDeadlineIso: sanitizeText(formDeadlineIso, 40) || "",
         status: "OPEN",
         slotsFilled: 0,
-        maxSlots: 999,
+        maxSlots: resolvedMaxSlots,
         organizerName: sanitizeText(organizerName, 48) || "Organizer",
       };
       storeRef.customTournaments.unshift(created);
@@ -378,6 +421,7 @@ export async function POST(req: NextRequest) {
       if (isMongo) {
         await CustomTournamentModel.create({
           tournamentId: created.id,
+          leagueType: created.leagueType,
           title: created.title,
           mode: created.mode,
           map: created.map,

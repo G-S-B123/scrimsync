@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { WinnerStateModel } from "@/lib/models";
+import { CustomTournamentModel, WinnerStateModel } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
 import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
@@ -12,7 +12,12 @@ export interface WinnerSlot {
 }
 
 export interface WinnerAnnouncement {
+  tournamentId?: string;
   tournamentTitle: string;
+  winnerTeamColor?: "BLUE" | "RED";
+  winnerPosterUrl?: string;
+  totalPrizePool?: string;
+  resultScreenshot?: string;
   first: WinnerSlot;
   second: WinnerSlot;
   third: WinnerSlot;
@@ -27,6 +32,7 @@ export interface PrizeClaim {
   qrImage: string;
   status: "PENDING" | "PAID";
   utr?: string;
+  paymentProofScreenshot?: string;
   submittedAt: string;
 }
 
@@ -103,8 +109,13 @@ export async function POST(req: NextRequest) {
     const state = await loadWinnersState();
 
     if (action === "announce") {
-      const { tournamentTitle, first, second, third } = body as {
+      const { tournamentId, tournamentTitle, winnerTeamColor, winnerPosterUrl, totalPrizePool, resultScreenshot, first, second, third } = body as {
+        tournamentId?: string;
         tournamentTitle?: string;
+        winnerTeamColor?: "BLUE" | "RED";
+        winnerPosterUrl?: string;
+        totalPrizePool?: string;
+        resultScreenshot?: string;
         first?: WinnerSlot;
         second?: WinnerSlot;
         third?: WinnerSlot;
@@ -115,8 +126,23 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+      const cleanTitle = sanitizeText(tournamentTitle, 80) || "ScrimSync Night Series #14";
+      const cleanPrizePool = sanitizeText(totalPrizePool, 30) || sanitizeText(first.prize, 20) || "₹0";
+      const storedScreenshot = resultScreenshot
+        ? await uploadQrToR2IfConfigured(resultScreenshot, "winners", `result-${cleanTitle}`)
+        : "";
+      const storedPoster = winnerPosterUrl
+        ? await uploadQrToR2IfConfigured(winnerPosterUrl, "posters", `winner-${cleanTitle}`)
+        : "";
+      const nowIso = new Date().toISOString();
+
       state.winnerAnnouncement = {
-        tournamentTitle: sanitizeText(tournamentTitle, 80) || "ScrimSync Night Series #14",
+        tournamentId: sanitizeText(tournamentId, 60) || "",
+        tournamentTitle: cleanTitle,
+        winnerTeamColor: winnerTeamColor === "RED" ? "RED" : "BLUE",
+        winnerPosterUrl: storedPoster || winnerPosterUrl || "",
+        totalPrizePool: cleanPrizePool,
+        resultScreenshot: storedScreenshot || resultScreenshot || "",
         first: { squadName: sanitizeText(first.squadName, 50), prize: sanitizeText(first.prize, 20) || "₹0" },
         second: {
           squadName: sanitizeText(second?.squadName, 50) || "TBD",
@@ -126,7 +152,7 @@ export async function POST(req: NextRequest) {
           squadName: sanitizeText(third?.squadName, 50) || "TBD",
           prize: sanitizeText(third?.prize, 20) || "₹0",
         },
-        announcedAt: new Date().toISOString(),
+        announcedAt: nowIso,
       };
       state.claimKeys = {
         "1st": makeKey("WIN1"),
@@ -135,6 +161,39 @@ export async function POST(req: NextRequest) {
       };
       state.prizeClaims = [];
       await saveWinnersState(state);
+
+      // Automatically close the tournament so it no longer shows as LIVE
+      const storeRef = scrimStore as unknown as {
+        customTournaments?: Array<Record<string, unknown>>;
+      };
+      if (storeRef.customTournaments) {
+        storeRef.customTournaments = storeRef.customTournaments.map((t) => {
+          const matches = tournamentId ? t.id === tournamentId : t.title === cleanTitle;
+          if (!matches) return t;
+          return {
+            ...t,
+            status: "COMPLETED",
+            winnerTeam: state.winnerAnnouncement?.first.squadName || "",
+            prizePoolPaid: cleanPrizePool,
+            resultScreenshot: state.winnerAnnouncement?.resultScreenshot || "",
+            completedAt: nowIso,
+          };
+        });
+      }
+      const isMongo = await connectMongoDB();
+      if (isMongo) {
+        const filter = tournamentId ? { tournamentId } : { title: cleanTitle };
+        await CustomTournamentModel.updateMany(filter, {
+          $set: {
+            status: "COMPLETED",
+            winnerTeam: state.winnerAnnouncement.first.squadName,
+            prizePoolPaid: cleanPrizePool,
+            resultScreenshot: state.winnerAnnouncement.resultScreenshot || "",
+            completedAt: nowIso,
+          },
+        });
+      }
+
       return NextResponse.json({
         ok: true,
         announcement: state.winnerAnnouncement,
@@ -226,12 +285,57 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "mark_paid") {
-      const { rank, utr } = body as { rank?: "1st" | "2nd" | "3rd"; utr?: string };
-      state.prizeClaims = state.prizeClaims.map((c) =>
-        c.rank === rank
-          ? { ...c, status: "PAID", utr: utr?.trim() || `UPI_${Date.now().toString().slice(-6)}` }
-          : c
-      );
+      const { rank, utr, paymentProofScreenshot, squadName } = body as {
+        rank?: "1st" | "2nd" | "3rd";
+        utr?: string;
+        paymentProofScreenshot?: string;
+        squadName?: string;
+      };
+      if (!rank) {
+        return NextResponse.json({ error: "Rank required." }, { status: 400 });
+      }
+      const cleanUtr = sanitizeText(utr, 40) || `UPI_${Date.now().toString().slice(-6)}`;
+      const storedProof = paymentProofScreenshot
+        ? await uploadQrToR2IfConfigured(paymentProofScreenshot, "winners", `payout-${rank}-${cleanUtr}`)
+        : "";
+      const existing = state.prizeClaims.find((c) => c.rank === rank);
+      if (existing) {
+        state.prizeClaims = state.prizeClaims.map((c) =>
+          c.rank === rank
+            ? {
+                ...c,
+                status: "PAID",
+                utr: cleanUtr,
+                ...(storedProof || paymentProofScreenshot
+                  ? { paymentProofScreenshot: storedProof || paymentProofScreenshot }
+                  : {}),
+              }
+            : c
+        );
+      } else {
+        const defaultName =
+          squadName?.trim() ||
+          (rank === "1st"
+            ? state.winnerAnnouncement?.first.squadName
+            : rank === "2nd"
+              ? state.winnerAnnouncement?.second.squadName
+              : state.winnerAnnouncement?.third.squadName) ||
+          `${rank} Winner`;
+        state.prizeClaims = [
+          ...state.prizeClaims,
+          {
+            rank,
+            squadName: defaultName,
+            leaderEmail: "",
+            upiId: "",
+            qrImage: "",
+            status: "PAID",
+            utr: cleanUtr,
+            paymentProofScreenshot: storedProof || paymentProofScreenshot || "",
+            submittedAt: new Date().toISOString(),
+          },
+        ];
+      }
       await saveWinnersState(state);
       return NextResponse.json({ ok: true, claims: state.prizeClaims });
     }

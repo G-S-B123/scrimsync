@@ -123,6 +123,15 @@ export async function PUT(req: NextRequest) {
 
     const [vault, squads] = await Promise.all([dbGetVault(), dbListSquads()]);
     const squad = squads.find((s) => s.id === squadId);
+    if (!squad || !squad.checkedIn) {
+      return NextResponse.json(
+        {
+          allowed: false,
+          error: "⏳ Aapka UTR abhi Organizer ne approve nahi kiya hai — approve hote hi match se 15–20 min pehle Room ID unlock hoga.",
+        },
+        { status: 403 }
+      );
+    }
 
     const check = canRevealVault({
       user,

@@ -8,7 +8,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { GoogleAuthProvider, signInWithCredential, signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
-import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
+import { generateEsportsPosterDataUrl, generateWinnerPosterDataUrl } from "@/lib/poster-generator";
 import { getTomorrow1030IstLocal } from "@/lib/deadline";
 import {
   CheckCircle2,
@@ -106,7 +106,15 @@ export default function OrganizerDashboard() {
   const [winner2Prize, setWinner2Prize] = useState("₹0");
   const [winner3, setWinner3] = useState("");
   const [winner3Prize, setWinner3Prize] = useState("₹0");
+  const [winnerTotalPrizePool, setWinnerTotalPrizePool] = useState("");
+  const [winnerScreenshot, setWinnerScreenshot] = useState("");
+  const [winnerTeamColor, setWinnerTeamColor] = useState<"BLUE" | "RED">("BLUE");
+  const [winnerPosterUrl, setWinnerPosterUrl] = useState("");
+  const [selectedTournamentId, setSelectedTournamentId] = useState("");
+  const [activeLeague, setActiveLeague] = useState<"SMALL_LEAGUE" | "GRAND_LEAGUE">("SMALL_LEAGUE");
   const [winnerMsg, setWinnerMsg] = useState("");
+  const [directPayoutRank, setDirectPayoutRank] = useState<"1st" | "2nd" | "3rd">("1st");
+  const [directPayoutMsg, setDirectPayoutMsg] = useState("");
   const [claimKeys, setClaimKeys] = useState<Record<"1st" | "2nd" | "3rd", string> | null>(null);
   const [copiedKeyRank, setCopiedKeyRank] = useState("");
   const [orgClaimRank, setOrgClaimRank] = useState<"1st" | "2nd" | "3rd">("1st");
@@ -114,6 +122,8 @@ export default function OrganizerDashboard() {
   const [orgUpiMsg, setOrgUpiMsg] = useState("");
   const [orgQrInput, setOrgQrInput] = useState("");
   const [orgQrMsg, setOrgQrMsg] = useState("");
+  const [payoutUtrInputs, setPayoutUtrInputs] = useState<Record<string, string>>({});
+  const [payoutProofInputs, setPayoutProofInputs] = useState<Record<string, string>>({});
   const [winnerClaims, setWinnerClaims] = useState<
     Array<{
       rank: "1st" | "2nd" | "3rd";
@@ -122,6 +132,7 @@ export default function OrganizerDashboard() {
       qrImage: string;
       status: "PENDING" | "PAID";
       utr?: string;
+      paymentProofScreenshot?: string;
     }>
   >([]);
   const [newTitle, setNewTitle] = useState("");
@@ -151,6 +162,7 @@ export default function OrganizerDashboard() {
   const [liveTournaments, setLiveTournaments] = useState<
     Array<{
       id: string;
+      leagueType?: "SMALL_LEAGUE" | "GRAND_LEAGUE";
       title: string;
       mode: string;
       map?: string;
@@ -164,6 +176,10 @@ export default function OrganizerDashboard() {
       secondPrize?: string;
       thirdPrize?: string;
       organizerName?: string;
+      status?: string;
+      winnerTeam?: string;
+      prizePoolPaid?: string;
+      resultScreenshot?: string;
     }>
   >([]);
   const [orgPosterUrl, setOrgPosterUrl] = useState("");
@@ -171,7 +187,7 @@ export default function OrganizerDashboard() {
 
   async function loadOrganizerData() {
     const [tRes, vRes, sRes, wRes] = await Promise.all([
-      fetch("/api/tournaments?includeQr=1"),
+      fetch("/api/tournaments?includeQr=1&includeCompleted=1"),
       fetch("/api/vault"),
       fetch("/api/subscription"),
       fetch("/api/winners?organizer=1"),
@@ -403,12 +419,13 @@ export default function OrganizerDashboard() {
         body: JSON.stringify({
           action: isEdit ? "update_tournament" : "create_tournament",
           ...(isEdit ? { tournamentId: editingTournamentId } : {}),
+          leagueType: activeLeague,
           title: newTitle,
           mode: newMode,
           timeLabel: newTime,
           formDeadline: newFormDeadline,
           formDeadlineIso: newFormDeadlineIso,
-          maxSlots: 999,
+          maxSlots: activeLeague === "SMALL_LEAGUE" ? 2 : newMode === "1v1 Solo" ? 48 : 12,
           totalMatches: newTotalMatches,
           entryFee: newEntryFee,
           hostUpi: newHostUpi,
@@ -508,18 +525,47 @@ export default function OrganizerDashboard() {
     }
   }
 
+  function handleWinnerScreenshotFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setWinnerScreenshot(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleAnnounceWinners(e: React.FormEvent) {
     e.preventDefault();
     if (isAnnouncing) return;
     setWinnerMsg("");
     setIsAnnouncing(true);
+    const activeT =
+      liveTournaments.find((t) => t.id === selectedTournamentId) ||
+      liveTournaments.find((t) => t.status !== "COMPLETED") ||
+      liveTournaments[0];
     try {
+      const posterDataUrl = await generateWinnerPosterDataUrl({
+        tournamentTitle: activeT?.title || tournamentTitle,
+        winnerTeam: winner1,
+        teamColor: winnerTeamColor,
+        prizePool: winnerTotalPrizePool || activeT?.prize || winner1Prize,
+        payoutUtr: payoutUtrInputs["1st"]?.trim() || "",
+        organizerName: activeT?.organizerName || orgName,
+      });
+      if (posterDataUrl) setWinnerPosterUrl(posterDataUrl);
+
       const res = await fetch("/api/winners", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "announce",
-          tournamentTitle: liveTournaments[0]?.title || tournamentTitle,
+          tournamentId: activeT?.id || "",
+          tournamentTitle: activeT?.title || tournamentTitle,
+          winnerTeamColor,
+          winnerPosterUrl: posterDataUrl,
+          totalPrizePool: winnerTotalPrizePool || activeT?.prize || winner1Prize,
+          resultScreenshot: winnerScreenshot,
           first: { squadName: winner1, prize: winner1Prize },
           second: { squadName: winner2, prize: winner2Prize },
           third: { squadName: winner3, prize: winner3Prize },
@@ -528,7 +574,7 @@ export default function OrganizerDashboard() {
       const data = await res.json();
       if (res.ok) {
         if (data.claimKeys) setClaimKeys(data.claimKeys);
-        setWinnerMsg("🏆 Winners announce ho gaye! Neeche 1st, 2nd, 3rd ke Secret Keys unke Leaders ko bhej dein.");
+        setWinnerMsg("🏆 Winner Poster ready hai! Winners + Screenshot + Prize Pool announce ho gaye aur tournament CLOSE ho gaya.");
         await loadOrganizerData();
       } else {
         setWinnerMsg(data.error || "Failed to announce winners.");
@@ -608,13 +654,32 @@ export default function OrganizerDashboard() {
     }
   }
 
+  function handlePayoutProofFile(rank: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPayoutProofInputs((prev) => ({ ...prev, [rank]: reader.result as string }));
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleMarkPaid(rank: "1st" | "2nd" | "3rd") {
+    setDirectPayoutMsg("");
     const res = await fetch("/api/winners", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "mark_paid", rank }),
+      body: JSON.stringify({
+        action: "mark_paid",
+        rank,
+        utr: payoutUtrInputs[rank]?.trim() || "",
+        paymentProofScreenshot: payoutProofInputs[rank] || "",
+      }),
     });
     if (res.ok) {
+      setDirectPayoutMsg(`✓ ${rank} Winner ka UTR & Payment Screenshot Proof save ho gaya!`);
       await loadOrganizerData();
     }
   }
@@ -633,7 +698,7 @@ export default function OrganizerDashboard() {
       }),
     });
     if (res.ok) {
-      setSaveMsg("✓ Room ID & Password AES-256 encrypted! Approved squads ko match se 5 minute pehle automatically mil jayega.");
+      setSaveMsg("✓ Room ID & Password AES-256 encrypted! Team Leaders ko match se 15–20 minute pehle Receipt tab mein unlock ho jayega.");
       await loadOrganizerData();
     }
   }
@@ -984,6 +1049,48 @@ export default function OrganizerDashboard() {
           </div>
         )}
 
+        {/* 2-SLIDE LEAGUE SWITCHER: SMALL LEAGUE vs GRAND LEAGUE */}
+        <div className="rounded-3xl border border-cyan-400/25 bg-[#161b22] p-3 grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveLeague("SMALL_LEAGUE");
+              if (orgStep === "plans") setOrgStep("create");
+            }}
+            className={`rounded-2xl p-3 text-left border transition ${
+              activeLeague === "SMALL_LEAGUE"
+                ? "bg-gradient-to-r from-[#00d4ff]/20 to-blue-600/20 border-[#00d4ff] ring-1 ring-[#00d4ff]/40"
+                : "bg-[#0f141d] border-white/10 hover:border-white/25"
+            }`}
+          >
+            <span className="text-xs font-black text-white block">
+              ⚔️ Small League
+            </span>
+            <span className="text-[10px] text-slate-300/75 block mt-0.5">
+              2 Teams Match • Room ID/Pass, Payment &amp; Winner
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveLeague("GRAND_LEAGUE");
+              if (orgStep === "plans") setOrgStep("create");
+            }}
+            className={`rounded-2xl p-3 text-left border transition ${
+              activeLeague === "GRAND_LEAGUE"
+                ? "bg-gradient-to-r from-[#ff4655]/20 to-amber-500/20 border-[#ff4655] ring-1 ring-[#ff4655]/40"
+                : "bg-[#0f141d] border-white/10 hover:border-white/25"
+            }`}
+          >
+            <span className="text-xs font-black text-white block">
+              🏟️ Grand League
+            </span>
+            <span className="text-[10px] text-slate-300/75 block mt-0.5">
+              Multi-Team Lobby • Room ID/Pass, Payment &amp; Winner
+            </span>
+          </button>
+        </div>
+
         {/* SCREEN 2: CREATE & LAUNCH TOURNAMENT */}
         {orgStep === "create" && (
           <section className="relative overflow-hidden rounded-2xl border border-white/10 ring-1 ring-amber-400/25 bg-[#161b22] p-5 space-y-4 shadow-xl">
@@ -1205,22 +1312,75 @@ export default function OrganizerDashboard() {
             </button>
           </form>
 
-          {liveTournaments.length > 0 && (
+          {liveTournaments.filter((t) => (t.leagueType || "SMALL_LEAGUE") === activeLeague).length > 0 && (
             <div className="pt-2 border-t border-white/10 space-y-2">
-              <p className="text-xs font-bold text-slate-300/80">Your Live Tournaments (Home Screen par Live)</p>
+              <p className="text-xs font-bold text-slate-300/80">
+                {activeLeague === "SMALL_LEAGUE" ? "⚔️ Small League" : "🏟️ Grand League"} — Organized Matches (Room ID, Prize &amp; Status)
+              </p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {liveTournaments.map((t) => (
+                {liveTournaments
+                  .filter((t) => (t.leagueType || "SMALL_LEAGUE") === activeLeague)
+                  .map((t) => {
+                  const isCompleted = String(t.status || "").toUpperCase() === "COMPLETED";
+                  return (
                   <div
                     key={t.id}
-                    className="rounded-2xl bg-[#0f141d] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    className={`rounded-2xl bg-[#0f141d] border px-3.5 py-2.5 space-y-2 text-xs ${
+                      isCompleted ? "border-amber-400/30" : "border-white/10"
+                    }`}
                   >
-                    <div className="min-w-0">
-                      <span className="font-bold text-white block truncate">{t.title}</span>
-                      <span className="text-[11px] text-slate-300/60">
-                        {t.mode} • {t.startsIn}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-bold text-white block truncate">{t.title}</span>
+                        <span className="text-[11px] text-slate-300/60">
+                          {t.mode} • {t.startsIn} {t.prize ? `• Pool ${t.prize}` : ""}
+                        </span>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${
+                          isCompleted
+                            ? "bg-amber-500/15 text-amber-300 border border-amber-400/30"
+                            : "bg-emerald-500/15 text-emerald-300"
+                        }`}
+                      >
+                        {isCompleted ? "🏆 COMPLETED" : "LIVE"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    {isCompleted && t.winnerTeam && (
+                      <div className="rounded-xl bg-[#161b22] border border-amber-400/20 px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2">
+                        <span className="text-amber-300 font-bold truncate">
+                          🏆 {t.winnerTeam} {t.prizePoolPaid ? `• ${t.prizePoolPaid}` : ""}
+                        </span>
+                        {t.resultScreenshot && (
+                          <img src={t.resultScreenshot} alt="Match Result" className="h-7 w-12 rounded object-cover border border-white/15 shrink-0" />
+                        )}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTournamentId(t.id);
+                          setOrgStep("vault");
+                        }}
+                        className="rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-400/35 px-2 py-0.5 text-[10px] font-bold text-purple-200"
+                      >
+                        🔑 Room ID/Pass
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTournamentId(t.id);
+                          setWinnerTotalPrizePool(t.prize || "");
+                          if (t.firstPrize) setWinner1Prize(t.firstPrize);
+                          if (t.secondPrize) setWinner2Prize(t.secondPrize);
+                          if (t.thirdPrize) setWinner3Prize(t.thirdPrize);
+                          setOrgStep("winners");
+                        }}
+                        className="rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
+                      >
+                        🏆 Winner &amp; Prize
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1236,7 +1396,7 @@ export default function OrganizerDashboard() {
                           setNewFirstPrize(t.firstPrize || "");
                           setNewSecondPrize(t.secondPrize || "");
                           setNewThirdPrize(t.thirdPrize || "");
-                          setLaunchMsg("Editing live tournament — save karte hi naya poster auto-update hoga!");
+                          setLaunchMsg("Editing tournament — save karte hi naya poster auto-update hoga!");
                         }}
                         className="rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 px-2 py-0.5 text-[10px] font-bold text-amber-300"
                       >
@@ -1266,9 +1426,6 @@ export default function OrganizerDashboard() {
                       >
                         🖼️ Poster
                       </button>
-                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                        LIVE
-                      </span>
                       <button
                         type="button"
                         onClick={() => handleDeleteTournament(t.id)}
@@ -1278,7 +1435,8 @@ export default function OrganizerDashboard() {
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
               <button
                 type="button"
@@ -1630,12 +1788,95 @@ export default function OrganizerDashboard() {
                 </div>
               )}
 
+              <div className="grid gap-3 sm:grid-cols-2 rounded-2xl bg-[#0f141d] border border-amber-400/25 p-3.5">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-200 block mb-1.5">
+                    🎨 Winner Team Side (Poster Theme)
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setWinnerTeamColor("BLUE")}
+                      className={`rounded-xl py-2 text-xs font-black border transition ${
+                        winnerTeamColor === "BLUE"
+                          ? "bg-blue-500/25 border-[#00d4ff] text-[#00d4ff]"
+                          : "bg-[#161b22] border-white/10 text-slate-300"
+                      }`}
+                    >
+                      🔵 Blue Team
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWinnerTeamColor("RED")}
+                      className={`rounded-xl py-2 text-xs font-black border transition ${
+                        winnerTeamColor === "RED"
+                          ? "bg-rose-500/25 border-[#ff4655] text-[#ff4655]"
+                          : "bg-[#161b22] border-white/10 text-slate-300"
+                      }`}
+                    >
+                      🔴 Red Team
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-amber-300 block mb-1">
+                    💰 Total Prize Pool (₹)
+                  </label>
+                  <input
+                    value={winnerTotalPrizePool}
+                    onChange={(e) => setWinnerTotalPrizePool(e.target.value)}
+                    placeholder="e.g. ₹500 Prize Pool"
+                    className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-2 text-xs text-white font-bold"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] font-bold text-[#00f0ff] block mb-1">
+                    📸 Custom Match Result Screenshot
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleWinnerScreenshotFile}
+                    className="w-full text-[11px] text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-cyan-400/20 file:px-2.5 file:py-1 file:text-[11px] file:font-bold file:text-[#00f0ff]"
+                  />
+                  {winnerScreenshot && (
+                    <img
+                      src={winnerScreenshot}
+                      alt="Match Result Preview"
+                      className="mt-2 h-24 w-full rounded-xl object-contain bg-black/40 border border-white/15"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {winnerPosterUrl && (
+                <div className="rounded-2xl bg-[#0f141d] border border-[#00f0ff]/35 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-[#00f0ff]">
+                      🏆 Ready Winner Poster ({winnerTeamColor} TEAM)
+                    </span>
+                    <a
+                      href={winnerPosterUrl}
+                      download={`winner-poster-${winner1 || "champion"}.png`}
+                      className="rounded-xl bg-[#00f0ff] hover:bg-cyan-300 px-3 py-1 text-[11px] font-black text-slate-950"
+                    >
+                      Download Poster ↓
+                    </a>
+                  </div>
+                  <img
+                    src={winnerPosterUrl}
+                    alt="Generated Winner Poster"
+                    className="w-full max-w-sm mx-auto rounded-2xl border border-white/15"
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isAnnouncing}
                 className="w-full rounded-2xl bg-gradient-to-r from-[#ff4655] to-rose-500 hover:from-amber-300 hover:to-yellow-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-black py-3 text-xs shadow-lg transition"
               >
-                {isAnnouncing ? "Announcing Winners..." : "Announce Winners Live 🏆"}
+                {isAnnouncing ? "Announcing & Closing Tournament..." : "Announce Winners + Screenshot & Close Match 🏆"}
               </button>
 
               {claimKeys && (
@@ -1752,6 +1993,72 @@ export default function OrganizerDashboard() {
               )}
             </div>
 
+            {/* Direct Prize Payment Proof (UTR + Payment Screenshot) */}
+            <div className="rounded-3xl border border-emerald-400/30 bg-[#161b22] p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-emerald-300">
+                    💸 Winner Prize Payment Proof (UTR + Screenshot)
+                  </h3>
+                  <p className="text-[11px] text-slate-300/70 mt-0.5">
+                    Winner ko prize bhejne ke baad UTR aur Payment Screenshot yahan daalein — Home screen par proof live dikhega.
+                  </p>
+                </div>
+                <select
+                  value={directPayoutRank}
+                  onChange={(e) => setDirectPayoutRank(e.target.value as "1st" | "2nd" | "3rd")}
+                  className="rounded-xl bg-[#0f141d] border border-cyan-400/25 px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  <option value="1st">1st Winner</option>
+                  <option value="2nd">2nd Winner</option>
+                  <option value="3rd">3rd Winner</option>
+                </select>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-200 block mb-1">
+                    1. Payout UTR / Ref No.
+                  </label>
+                  <input
+                    value={payoutUtrInputs[directPayoutRank] || ""}
+                    onChange={(e) =>
+                      setPayoutUtrInputs((prev) => ({ ...prev, [directPayoutRank]: e.target.value }))
+                    }
+                    placeholder="12-digit UPI UTR Number"
+                    className="w-full rounded-xl bg-[#0f141d] border border-cyan-400/25 px-3 py-2 text-xs text-white font-mono-tabular"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-200 block mb-1">
+                    2. Payment Proof Screenshot
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handlePayoutProofFile(directPayoutRank, e)}
+                    className="w-full text-[11px] text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-2.5 file:py-1 file:text-[11px] file:font-bold file:text-emerald-300"
+                  />
+                </div>
+              </div>
+              {payoutProofInputs[directPayoutRank] && (
+                <img
+                  src={payoutProofInputs[directPayoutRank]}
+                  alt="Payment Proof Preview"
+                  className="h-32 rounded-xl object-contain bg-black/40 border border-white/15 p-1"
+                />
+              )}
+              {directPayoutMsg && (
+                <p className="text-xs font-bold text-emerald-300">{directPayoutMsg}</p>
+              )}
+              <button
+                type="button"
+                onClick={() => handleMarkPaid(directPayoutRank)}
+                className="w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 py-2.5 text-xs font-black text-slate-950"
+              >
+                Save UTR + Payment Proof &amp; Mark {directPayoutRank} Paid ✓
+              </button>
+            </div>
+
             {/* Clean Read-Only Winner UPI & QR Inbox (Submitted from Home Page) */}
             <div className="rounded-3xl border border-cyan-400/20 bg-[#161b22] p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -1803,14 +2110,37 @@ export default function OrganizerDashboard() {
                           className="h-36 w-36 object-contain rounded-xl bg-white p-1"
                         />
                       )}
+                      {c.paymentProofScreenshot && (
+                        <img
+                          src={c.paymentProofScreenshot}
+                          alt={`${c.squadName} Payment Proof`}
+                          className="h-36 w-full object-contain rounded-xl bg-black/40 border border-emerald-400/30 p-1"
+                        />
+                      )}
                       {c.status !== "PAID" && (
-                        <button
-                          type="button"
-                          onClick={() => handleMarkPaid(c.rank)}
-                          className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 text-xs font-black text-slate-950"
-                        >
-                          Mark Prize Paid ✓
-                        </button>
+                        <div className="space-y-2">
+                          <input
+                            value={payoutUtrInputs[c.rank] || ""}
+                            onChange={(e) =>
+                              setPayoutUtrInputs((prev) => ({ ...prev, [c.rank]: e.target.value }))
+                            }
+                            placeholder="Payout UTR / Ref No."
+                            className="w-full rounded-xl bg-[#161b22] border border-cyan-400/20 px-3 py-1.5 text-[11px] text-white font-mono-tabular"
+                          />
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handlePayoutProofFile(c.rank, e)}
+                            className="w-full text-[10px] text-slate-300 file:mr-2 file:rounded-lg file:border-0 file:bg-emerald-500/20 file:px-2 file:py-1 file:text-[10px] file:font-bold file:text-emerald-300"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleMarkPaid(c.rank)}
+                            className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 text-xs font-black text-slate-950"
+                          >
+                            Mark Prize Paid ✓
+                          </button>
+                        </div>
                       )}
                     </div>
                   ))}

@@ -296,13 +296,18 @@ export default function ScrimSyncApp() {
   const [copyToast, setCopyToast] = useState("");
   const [defaultEntry, setDefaultEntry] = useState<{ hostUpi?: string; hostQr?: string }>({});
   const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
+    tournamentId?: string;
     tournamentTitle: string;
+    winnerTeamColor?: "BLUE" | "RED";
+    winnerPosterUrl?: string;
+    totalPrizePool?: string;
+    resultScreenshot?: string;
     first: { squadName: string; prize: string };
     second: { squadName: string; prize: string };
     third: { squadName: string; prize: string };
   } | null>(null);
   const [prizeClaims, setPrizeClaims] = useState<
-    Array<{ rank: "1st" | "2nd" | "3rd"; status: "PENDING" | "PAID"; utr?: string }>
+    Array<{ rank: "1st" | "2nd" | "3rd"; status: "PENDING" | "PAID"; utr?: string; paymentProofScreenshot?: string }>
   >([]);
   const [claimRank, setClaimRank] = useState<"1st" | "2nd" | "3rd">("1st");
   const [claimSquad, setClaimSquad] = useState("");
@@ -1748,7 +1753,28 @@ export default function ScrimSyncApp() {
               <h2 className="text-base font-extrabold text-white mt-1.5">
                 {winnerAnnouncement.tournamentTitle}
               </h2>
-              <p className="text-[11px] text-slate-300/75 mt-0.5">
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                {winnerAnnouncement.winnerTeamColor && (
+                  <span
+                    className={`rounded-lg px-2 py-0.5 text-[11px] font-black border ${
+                      winnerAnnouncement.winnerTeamColor === "BLUE"
+                        ? "bg-blue-500/20 border-[#00d4ff]/45 text-[#00d4ff]"
+                        : "bg-rose-500/20 border-[#ff4655]/45 text-[#ff4655]"
+                    }`}
+                  >
+                    {winnerAnnouncement.winnerTeamColor === "BLUE" ? "🔵 BLUE TEAM" : "🔴 RED TEAM"}
+                  </span>
+                )}
+                <span className="rounded-lg bg-amber-400/15 border border-amber-400/35 px-2 py-0.5 text-[11px] font-black text-amber-300">
+                  🏆 Winner: {winnerAnnouncement.first.squadName}
+                </span>
+                {(winnerAnnouncement.totalPrizePool || winnerAnnouncement.first.prize) && (
+                  <span className="rounded-lg bg-emerald-500/15 border border-emerald-400/35 px-2 py-0.5 text-[11px] font-black text-emerald-300">
+                    💰 Prize Pool: {winnerAnnouncement.totalPrizePool || winnerAnnouncement.first.prize}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-300/75 mt-1">
                 Apni jeeti hui rank par tap karke Secret Key daalein aur prize claim karein
               </p>
             </div>
@@ -1771,7 +1797,8 @@ export default function ScrimSyncApp() {
               ]
             ).map((item) => {
               const isSelected = showClaimBox && claimRank === item.r;
-              const isPaid = prizeClaims.find((c) => c.rank === item.r)?.status === "PAID";
+              const claimObj = prizeClaims.find((c) => c.rank === item.r);
+              const isPaid = claimObj?.status === "PAID";
               return (
                 <button
                   key={item.r}
@@ -1798,12 +1825,71 @@ export default function ScrimSyncApp() {
                     {item.slot.prize}
                   </span>
                   <span className="inline-block rounded-full bg-[#ff4655]/30 px-2 py-0.5 text-[9px] font-bold text-slate-100">
-                    {isPaid ? "Paid ✓" : "Claim →"}
+                    {isPaid ? (claimObj?.utr ? `Paid ✓ (${claimObj.utr})` : "Paid ✓") : "Claim →"}
                   </span>
                 </button>
               );
             })}
           </div>
+          {winnerAnnouncement.winnerPosterUrl && (
+            <div className="rounded-2xl bg-[#0f141d] border border-[#facc15]/35 p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#facc15]">
+                  🏆 Official Winner Poster
+                </span>
+                <a
+                  href={winnerAnnouncement.winnerPosterUrl}
+                  download="winner-poster.png"
+                  className="rounded-lg bg-[#facc15] px-2.5 py-0.5 text-[10px] font-black text-slate-950"
+                >
+                  Save Poster ↓
+                </a>
+              </div>
+              <img
+                src={winnerAnnouncement.winnerPosterUrl}
+                alt="Official Winner Poster"
+                className="w-full max-w-xs mx-auto rounded-xl border border-white/15"
+              />
+            </div>
+          )}
+          {winnerAnnouncement.resultScreenshot && (
+            <div className="rounded-2xl bg-[#0f141d] border border-cyan-400/25 p-2.5 space-y-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#00f0ff] block">
+                📸 Official Custom Match Result Screenshot
+              </span>
+              <img
+                src={winnerAnnouncement.resultScreenshot}
+                alt="Custom Match Result Screenshot"
+                className="w-full max-h-64 rounded-xl object-contain bg-black/50 border border-white/10"
+              />
+            </div>
+          )}
+          {prizeClaims.some((c) => c.status === "PAID") && (
+            <div className="rounded-2xl bg-emerald-500/10 border border-emerald-400/35 p-3 space-y-2">
+              <span className="text-[10px] font-black uppercase tracking-wider text-emerald-300 block">
+                💸 Official Prize Payment Proof (Verified)
+              </span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {prizeClaims
+                  .filter((c) => c.status === "PAID")
+                  .map((c) => (
+                    <div key={c.rank} className="rounded-xl bg-[#0f141d] border border-emerald-400/25 p-2.5 space-y-1.5 text-[11px]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-black text-white">{c.rank} Winner Paid ✓</span>
+                        {c.utr && <span className="font-mono-tabular text-emerald-300 font-bold">UTR: {c.utr}</span>}
+                      </div>
+                      {c.paymentProofScreenshot && (
+                        <img
+                          src={c.paymentProofScreenshot}
+                          alt={`${c.rank} Payment Proof`}
+                          className="w-full max-h-40 rounded-lg object-contain bg-black/40 border border-white/10"
+                        />
+                      )}
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -2086,7 +2172,7 @@ export default function ScrimSyncApp() {
                     className="clip-esports-btn border border-cyan-400/35 bg-white/10 hover:bg-rose-500/25 active:scale-[0.98] px-5 py-3.5 text-xs font-extrabold uppercase tracking-wide text-slate-100 transition flex items-center gap-1.5"
                   >
                     <Lock className="h-3.5 w-3.5 text-[#00f0ff]" />
-                    Room ID
+                    Receipt
                   </button>
                 </div>
 
@@ -2154,13 +2240,28 @@ export default function ScrimSyncApp() {
                       onClick={() => setActiveNav("vault")}
                       className="rounded-lg bg-[#ff4655] hover:bg-rose-500 px-2.5 py-1 text-[10px] font-black text-white transition"
                     >
-                      Room ID →
+                      Receipt →
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl bg-[#0b0e14]/85 border border-white/10 p-2.5 text-[11px]">
                     <div>
                       <span className="text-[9px] uppercase text-slate-400 block">Leader UID</span>
                       <span className="font-mono-tabular font-bold text-white">{displayUid}</span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] uppercase text-slate-400 block">Team Leader Code</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const code = `TL-${String(displaySlot).padStart(2, "0")}-${displayUid.slice(-4)}`;
+                          navigator.clipboard?.writeText(code);
+                          setCopyToast(`Team Leader Code copied: ${code}`);
+                          setTimeout(() => setCopyToast(""), 2500);
+                        }}
+                        className="font-mono-tabular font-black text-[#facc15] hover:underline"
+                      >
+                        TL-{String(displaySlot).padStart(2, "0")}-{displayUid.slice(-4)} 📋
+                      </button>
                     </div>
                     {displayPhone && (
                       <div>
@@ -2201,8 +2302,8 @@ export default function ScrimSyncApp() {
                     <div className="rounded-xl bg-[#0b0e14]/80 border border-white/10 px-3 py-2 text-[10px] text-slate-300/80 flex items-center justify-between gap-2">
                       <span>
                         {isApproved
-                          ? "🔑 Approved! Match start se 5–10 min pehle Room ID & Password yahin + Room ID tab mein aa jayega."
-                          : "⏳ Payment UTR verify hote hi Room ID unlock hoga (match se 5–10 min pehle)."}
+                          ? "🔑 Approved! Match start se 15–20 min pehle Custom Room ID & Password Receipt tab mein unlock ho jayega."
+                          : "⏳ Payment UTR verify hote hi Receipt tab mein Room ID 15–20 min pehle unlock hoga."}
                       </span>
                     </div>
                   )}
@@ -2389,65 +2490,141 @@ export default function ScrimSyncApp() {
                 </span>
               </div>
 
-              {/* 12-Slot Visual Esports Lobby Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {Array.from({ length: 12 }, (_, idx) => {
-                  const slotNo = idx + 1;
-                  const sq = squads.find((s) => s.slotNumber === slotNo) || squads[idx];
-                  if (sq) {
-                    return (
-                      <div
-                        key={sq.id}
-                        className={`rounded-2xl border p-3 text-xs space-y-1.5 ${
-                          sq.checkedIn
-                            ? "bg-emerald-500/10 border-emerald-500/35"
-                            : "bg-[#0f141d] border-cyan-400/25"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-mono-tabular font-black text-[#00f0ff]">
-                            #{String(slotNo).padStart(2, "0")}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[9px] font-black ${
-                              sq.checkedIn
-                                ? "bg-emerald-500/20 text-emerald-300"
-                                : "bg-amber-500/20 text-amber-300"
-                            }`}
-                          >
-                            {sq.checkedIn ? "Approved ✓" : "Pending"}
-                          </span>
-                        </div>
-                        <p className="font-extrabold text-white truncate">{sq.name}</p>
-                        <p className="font-mono-tabular text-[10px] text-slate-300/70 truncate">
-                          UID: {sq.captainUid}
-                        </p>
-                      </div>
-                    );
-                  }
+              {/* Progressive 2-Team Match Slots (Ek slot mein 2 teams; 2/2 full hone par hi agla slot unlock hoga) */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {Array.from({ length: 6 }, (_, matchIdx) => {
+                  const slotNo = matchIdx + 1;
+                  const teamA = squads[matchIdx * 2];
+                  const teamB = squads[matchIdx * 2 + 1];
+                  const isPrevFull =
+                    matchIdx === 0 ||
+                    Boolean(squads[(matchIdx - 1) * 2] && squads[(matchIdx - 1) * 2 + 1]);
+                  const isFull = Boolean(teamA && teamB);
+                  const isUnlocked = isPrevFull;
+                  const filledCount = (teamA ? 1 : 0) + (teamB ? 1 : 0);
+
                   return (
-                    <button
-                      key={`empty-${slotNo}`}
-                      type="button"
-                      disabled={!primaryLiveEvent}
-                      onClick={() => primaryLiveEvent && openJoinModal(primaryLiveEvent)}
-                      className="rounded-2xl border border-dashed border-white/15 hover:border-[#00f0ff]/50 disabled:opacity-50 disabled:cursor-not-allowed bg-[#0b0e14]/70 p-3 text-left space-y-1 transition group"
+                    <div
+                      key={`match-slot-${slotNo}`}
+                      className={`rounded-2xl border p-3.5 space-y-2.5 transition ${
+                        !isUnlocked
+                          ? "bg-[#0b0e14]/60 border-white/10 opacity-60"
+                          : isFull
+                            ? "bg-emerald-500/10 border-emerald-500/35"
+                            : "bg-[#0f141d] border-[#00f0ff]/40 ring-1 ring-[#00f0ff]/20"
+                      }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono-tabular font-black text-slate-500 group-hover:text-[#00f0ff]">
-                          #{String(slotNo).padStart(2, "0")}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono-tabular text-xs font-black text-white">
+                          ⚔️ Match Slot #{slotNo}
                         </span>
-                        <span className="text-[9px] font-bold text-slate-500 group-hover:text-[#00f0ff]">
-                          {primaryLiveEvent ? "+ Book" : "Locked"}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[9px] font-black ${
+                            !isUnlocked
+                              ? "bg-slate-700/40 text-slate-400"
+                              : isFull
+                                ? "bg-emerald-500/20 text-emerald-300"
+                                : "bg-[#00f0ff]/15 text-[#00f0ff]"
+                          }`}
+                        >
+                          {!isUnlocked
+                            ? "🔒 LOCKED"
+                            : isFull
+                              ? "✅ FULL (2/2)"
+                              : `🟢 OPEN (${filledCount}/2)`}
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-slate-400 group-hover:text-white">
-                        {primaryLiveEvent ? "Open Slot" : "No Live Match"}
-                      </p>
-                      <p className="text-[10px] text-slate-500">
-                        {primaryLiveEvent ? "Tap to join" : "Wait for Organizer"}
-                      </p>
-                    </button>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        {/* Team A (Blue Side) */}
+                        {teamA ? (
+                          <div className="rounded-xl bg-[#161b22] border border-blue-400/35 p-2.5 space-y-1">
+                            <span className="text-[9px] font-black text-[#00d4ff] block">
+                              🔵 TEAM A
+                            </span>
+                            <p className="font-extrabold text-white truncate">{teamA.name}</p>
+                            <p className="font-mono-tabular text-[10px] text-slate-300/70 truncate">
+                              UID: {teamA.captainUid}
+                            </p>
+                            <span
+                              className={`inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                                teamA.checkedIn
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-amber-500/20 text-amber-300"
+                              }`}
+                            >
+                              {teamA.checkedIn ? "Approved ✓" : "Pending"}
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!isUnlocked || !primaryLiveEvent}
+                            onClick={() => isUnlocked && primaryLiveEvent && openJoinModal(primaryLiveEvent)}
+                            className="rounded-xl border border-dashed border-blue-400/35 hover:border-[#00d4ff] disabled:opacity-50 disabled:cursor-not-allowed bg-[#0b0e14]/80 p-2.5 text-left space-y-1 transition"
+                          >
+                            <span className="text-[9px] font-black text-[#00d4ff] block">
+                              🔵 TEAM A
+                            </span>
+                            <p className="text-[11px] font-bold text-slate-200">
+                              {!isUnlocked ? "Locked 🔒" : primaryLiveEvent ? "Open — Join →" : "No Live Match"}
+                            </p>
+                            <p className="text-[9px] text-slate-400">
+                              {!isUnlocked ? `Slot #${slotNo - 1} full hone de` : "Tap to book"}
+                            </p>
+                          </button>
+                        )}
+
+                        {/* Team B (Red Side) */}
+                        {teamB ? (
+                          <div className="rounded-xl bg-[#161b22] border border-rose-400/35 p-2.5 space-y-1">
+                            <span className="text-[9px] font-black text-[#ff4655] block">
+                              🔴 TEAM B
+                            </span>
+                            <p className="font-extrabold text-white truncate">{teamB.name}</p>
+                            <p className="font-mono-tabular text-[10px] text-slate-300/70 truncate">
+                              UID: {teamB.captainUid}
+                            </p>
+                            <span
+                              className={`inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                                teamB.checkedIn
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "bg-amber-500/20 text-amber-300"
+                              }`}
+                            >
+                              {teamB.checkedIn ? "Approved ✓" : "Pending"}
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!isUnlocked || !teamA || !primaryLiveEvent}
+                            onClick={() => isUnlocked && teamA && primaryLiveEvent && openJoinModal(primaryLiveEvent)}
+                            className="rounded-xl border border-dashed border-rose-400/35 hover:border-[#ff4655] disabled:opacity-50 disabled:cursor-not-allowed bg-[#0b0e14]/80 p-2.5 text-left space-y-1 transition"
+                          >
+                            <span className="text-[9px] font-black text-[#ff4655] block">
+                              🔴 TEAM B
+                            </span>
+                            <p className="text-[11px] font-bold text-slate-200">
+                              {!isUnlocked
+                                ? "Locked 🔒"
+                                : !teamA
+                                  ? "Waiting Team A"
+                                  : primaryLiveEvent
+                                    ? "2nd Part Open →"
+                                    : "No Live Match"}
+                            </p>
+                            <p className="text-[9px] text-slate-400">
+                              {!isUnlocked
+                                ? `Slot #${slotNo - 1} full hone de`
+                                : !teamA
+                                  ? "Pehle Team A bharegi"
+                                  : "Tap to join vs Team A"}
+                            </p>
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -2506,10 +2683,10 @@ export default function ScrimSyncApp() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-extrabold text-white">
-                    Room ID &amp; Password
+                    🧾 Match Receipt &amp; Room Pass
                   </h2>
                   <p className="text-xs text-slate-300/70 mt-1">
-                    Match start hone se pehle host jab bhejega, yahan automatically aa jayega.
+                    Sirf Team Leader ke liye — Custom Room ID aur Password match start se 15–20 min pehle unlock honge.
                   </p>
                 </div>
                 <button
@@ -2521,32 +2698,117 @@ export default function ScrimSyncApp() {
                 </button>
               </div>
 
-              {vaultReveal?.roomId ? (
-                <div className="rounded-2xl bg-[#0f141d] border border-[#ff4655]/40 p-4 space-y-3">
-                  <div className="pointer-events-none select-none text-[11px] font-mono-tabular text-purple-300/40">
-                    {vaultReveal.watermark}
+              {(() => {
+                const matchedSq =
+                  squads.find((s) => s.id === myRegistration?.squadId) ||
+                  squads.find((s) => s.captainUid === myRegistration?.captainUid) ||
+                  squads[0];
+                const slotNum = myRegistration?.slotNumber || matchedSq?.slotNumber || 1;
+                const capUid = myRegistration?.captainUid || matchedSq?.captainUid || "";
+                const leaderCode = capUid ? `TL-${String(slotNum).padStart(2, "0")}-${capUid.slice(-4)}` : "";
+                if (!leaderCode && !matchedSq) return null;
+                return (
+                  <div className="rounded-2xl bg-[#0f141d] border border-[#facc15]/35 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#facc15] block">
+                        🪪 Your Team Leader Code ({matchedSq?.name || myRegistration?.squadName})
+                      </span>
+                      <span className="font-mono-tabular text-base font-black text-white">
+                        {leaderCode || `SLOT-${String(slotNum).padStart(2, "0")}`}
+                      </span>
+                      <span className="text-[10px] text-slate-300/70 block">
+                        Slot #{String(slotNum).padStart(2, "0")} • UID: {capUid || "—"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = leaderCode || `SLOT-${String(slotNum).padStart(2, "0")}`;
+                        navigator.clipboard?.writeText(val);
+                        setCopyToast(`Code copied: ${val}`);
+                        setTimeout(() => setCopyToast(""), 2500);
+                      }}
+                      className="rounded-xl bg-[#facc15] hover:bg-amber-300 px-3 py-1.5 text-[11px] font-black text-slate-950 shrink-0"
+                    >
+                      Copy Code
+                    </button>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-slate-300/70">Room ID</span>
-                    <span className="font-mono-tabular text-lg font-black text-[#00f0ff]">
-                      {vaultReveal.roomId}
+                );
+              })()}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className={`rounded-2xl border p-4 space-y-2 ${vaultReveal?.roomId ? "bg-[#0f141d] border-[#00f0ff]/45" : "bg-[#0f141d]/80 border-white/10"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-[#00f0ff]">
+                      1. Custom Room ID
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-black ${vaultReveal?.roomId ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>
+                      {vaultReveal?.roomId ? "🔓 UNLOCKED" : "🔒 LOCKED"}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-slate-300/70">Password</span>
-                    <span className="font-mono-tabular text-lg font-black text-purple-300">
-                      {vaultReveal.password}
-                    </span>
-                  </div>
+                  {vaultReveal?.roomId ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(vaultReveal.roomId || "");
+                        setCopyToast(`Room ID copied: ${vaultReveal.roomId}`);
+                        setTimeout(() => setCopyToast(""), 2500);
+                      }}
+                      className="font-mono-tabular text-xl font-black text-white hover:text-[#00f0ff] block"
+                    >
+                      {vaultReveal.roomId} 📋
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs text-slate-300/75 py-1">
+                      <Lock className="h-4 w-4 text-amber-400 shrink-0" />
+                      <span>Match se 15–20 min pehle sirf Team Leader ko dikhega</span>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="rounded-2xl bg-[#0f141d] border border-white/10 p-5 text-center space-y-3">
-                  <Lock className="h-7 w-7 text-amber-400 mx-auto" />
-                  <p className="text-xs font-semibold text-slate-100">
+
+                <div className={`rounded-2xl border p-4 space-y-2 ${vaultReveal?.password ? "bg-[#0f141d] border-purple-400/45" : "bg-[#0f141d]/80 border-white/10"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-purple-300">
+                      2. Custom Room Password
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-[9px] font-black ${vaultReveal?.password ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>
+                      {vaultReveal?.password ? "🔓 UNLOCKED" : "🔒 LOCKED"}
+                    </span>
+                  </div>
+                  {vaultReveal?.password ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(vaultReveal.password || "");
+                        setCopyToast(`Password copied: ${vaultReveal.password}`);
+                        setTimeout(() => setCopyToast(""), 2500);
+                      }}
+                      className="font-mono-tabular text-xl font-black text-white hover:text-purple-300 block"
+                    >
+                      {vaultReveal.password} 📋
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs text-slate-300/75 py-1">
+                      <Lock className="h-4 w-4 text-amber-400 shrink-0" />
+                      <span>Organizer 15–20 min pehle password add karega</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {vaultReveal?.watermark && (
+                <div className="pointer-events-none select-none text-[11px] font-mono-tabular text-purple-300/45 text-center">
+                  {vaultReveal.watermark}
+                </div>
+              )}
+
+              {!vaultReveal?.roomId && (
+                <div className="rounded-2xl bg-[#0f141d] border border-white/10 p-3.5 text-center space-y-2">
+                  <p className="text-xs font-semibold text-slate-200">
                     {squads.length === 0
-                      ? "Abhi aapne koi match join nahi kiya hai."
+                      ? "Abhi aapne koi match join nahi kiya hai — form submit karte hi Receipt unlock timer active ho jayega."
                       : vaultReveal?.error ||
-                        "Host ne abhi is match ka Room ID & Password send nahi kiya hai."}
+                        "🔒 Room ID & Password locked hai — Organizer match se 15–20 min pehle daalega aur sirf Team Leader ko dikhega."}
                   </p>
                   {squads.length === 0 && (
                     <button
@@ -2633,7 +2895,7 @@ export default function ScrimSyncApp() {
               },
               {
                 key: "vault",
-                label: "Room ID",
+                label: "Receipt",
                 icon: (
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M5 10h14v11H5zM8 10V7a4 4 0 018 0v3M12 14v3" />
