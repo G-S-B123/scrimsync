@@ -12,7 +12,7 @@ import {
 import { checkRateLimit, safeEqual } from "@/lib/security-shield";
 import { scrimStore } from "@/lib/store";
 
-const ADMIN_KEY = process.env.ADMIN_PORTAL_KEY || "UK02-ADMIN-2026";
+const ADMIN_KEY = process.env.ADMIN_PORTAL_KEY || "BAFILA927@";
 
 export async function GET(req: NextRequest) {
   const limited = checkRateLimit(req, "admin_overview", 10, 60_000);

@@ -189,7 +189,7 @@ export default function AdminDashboard() {
             required
             value={adminKey}
             onChange={(e) => setAdminKey(e.target.value)}
-            placeholder="Enter Admin Key (Default: UK02-ADMIN-2026)"
+            placeholder="Enter Admin PIN"
             className="w-full rounded-2xl bg-[#0b0e14] border border-cyan-400/25 px-4 py-3 text-xs font-mono-tabular text-white"
           />
 
