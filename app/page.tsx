@@ -32,6 +32,7 @@ const HOST_SAFETY_RULES: Array<[string, string]> = [
   ["12. Room ID Leak = Squad Ban:", "Room ID/Pass bahar share karne par poori squad disqualify aur permanent ban hogi."],
   ["13. Server Crash / Reschedule:", "Match restart sirf game server crash ya 90%+ disconnect pe hoga; kam teams pe Host reschedule/cancel kar sakta hai."],
   ["14. Organizer Final Decision:", "Har dispute, draw, ya disqualification par Organizer / Admin ka decision final hoga. Abuse/blackmail pe permanent ban."],
+  ["15. Custom Room Settings Final:", "Custom Room Admin/Organizer ke according banega — jaise bana hai waise hi khelna padega (setting change ki demand allowed nahi)."],
 ];
 import { Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";

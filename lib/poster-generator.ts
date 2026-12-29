@@ -292,6 +292,7 @@ export async function generateEsportsPosterDataUrl(
   const shortRules = [
     "• NO GRENADE  • NO DOUBLE VECTOR  • NO ROOF CAMPING  • NO EMULATOR / HACK",
     "• FORBIDDEN REVIVE / TOOL = TEAM OUT + NO REFUND  • NET/LAG = PLAYER OWN RISK",
+    "• CUSTOM ROOM ADMIN KE ACCORDING BANEGA — WAISE HI KHELNA PADEGA",
     "• NO REFUND AFTER ROOM ID  • 5-MIN PROOF RULE  • ORGANIZER DECISION FINAL",
   ];
   for (const r of shortRules) {
