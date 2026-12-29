@@ -137,9 +137,17 @@ export async function POST(req: NextRequest) {
           { squadId: body.squadId },
           { $set: { checkedIn: isApproved } }
         );
-        if (!isApproved) {
-          await VaultModel.updateOne(
-            { matchId: "ff-bermuda-night-01" },
+        if (isApproved) {
+          await VaultModel.updateMany(
+            {},
+            {
+              $addToSet: { authorizedSquadIds: body.squadId },
+              $pull: { revokedSquadIds: body.squadId },
+            }
+          );
+        } else {
+          await VaultModel.updateMany(
+            {},
             {
               $pull: { authorizedSquadIds: body.squadId },
               $addToSet: { revokedSquadIds: body.squadId },
@@ -149,7 +157,35 @@ export async function POST(req: NextRequest) {
       }
       const memSq = scrimStore.squads.find((s) => s.id === body.squadId);
       if (memSq) memSq.checkedIn = isApproved;
+      if (isApproved) {
+        if (!scrimStore.vault.authorizedSquadIds.includes(body.squadId)) {
+          scrimStore.vault.authorizedSquadIds.push(body.squadId);
+        }
+        scrimStore.vault.revokedSquadIds = scrimStore.vault.revokedSquadIds.filter(
+          (id) => id !== body.squadId
+        );
+      } else {
+        scrimStore.vault.authorizedSquadIds = scrimStore.vault.authorizedSquadIds.filter(
+          (id) => id !== body.squadId
+        );
+      }
       return NextResponse.json({ ok: true, squadId: body.squadId, checkedIn: isApproved });
+    }
+
+    if (body.action === "delete_squad" && body.squadId) {
+      const db = await connectMongoDB();
+      if (db) {
+        await SquadModel.deleteOne({ squadId: body.squadId });
+        await VaultModel.updateMany(
+          {},
+          { $pull: { authorizedSquadIds: body.squadId, revokedSquadIds: body.squadId } }
+        );
+      }
+      scrimStore.squads = scrimStore.squads.filter((s) => s.id !== body.squadId);
+      scrimStore.vault.authorizedSquadIds = scrimStore.vault.authorizedSquadIds.filter(
+        (id) => id !== body.squadId
+      );
+      return NextResponse.json({ ok: true, deletedSquadId: body.squadId });
     }
 
     if (body.action === "mark_claim_paid" && body.rank) {

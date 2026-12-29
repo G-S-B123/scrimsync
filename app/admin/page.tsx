@@ -41,6 +41,7 @@ interface AdminOverview {
     mode: string;
     startsIn: string;
     maxSlots: number;
+    entry?: string;
     prize?: string;
   }>;
   winnerAnnouncement: {
@@ -265,45 +266,98 @@ export default function AdminDashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
-        {/* KPI Summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
-            <div className="flex items-center justify-between text-slate-300/70 text-xs">
-              <span>Logged-in Users</span>
-              <Users className="h-4 w-4 text-[#00f0ff]" />
+        {/* KPI Summary + Payment Collection Overview */}
+        {(() => {
+          const parseInr = (s?: string) => {
+            const m = /(\d+)/.exec((s || "").replace(/,/g, ""));
+            return m ? parseInt(m[1], 10) : 0;
+          };
+          const activeT = data.customTournaments[0];
+          const entryAmt = parseInr(activeT?.entry) || 40;
+          const approvedSquads = data.squads.filter((s) => s.checkedIn);
+          const pendingSquads = data.squads.filter((s) => !s.checkedIn);
+          const collectedInr = approvedSquads.length * entryAmt;
+          const pendingInr = pendingSquads.length * entryAmt;
+          const prizePoolInr = parseInr(activeT?.prize);
+          const paidClaimsCount = data.prizeClaims.filter((c) => c.status === "PAID").length;
+          const subRevenueInr = data.subscription?.priceInr || 0;
+          const netBalanceInr = collectedInr + subRevenueInr - prizePoolInr;
+          return (
+            <div className="space-y-3">
+              <div className="rounded-3xl border border-emerald-500/35 bg-gradient-to-r from-emerald-950/35 via-[#161b22] to-[#111722] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-emerald-300">
+                    💰 Payment &amp; Collection Summary {activeT ? `(${activeT.title} • Entry ₹${entryAmt})` : ""}
+                  </h2>
+                  <span className="text-[10px] font-bold text-slate-300/75">
+                    {approvedSquads.length} Approved • {pendingSquads.length} Pending
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-2xl bg-[#0b0e14] border border-emerald-500/30 p-3">
+                    <span className="text-[10px] text-slate-400 block">Approved Collected</span>
+                    <span className="text-xl font-black text-emerald-300 font-mono-tabular">₹{collectedInr}</span>
+                    <span className="text-[10px] text-slate-400 block">{approvedSquads.length} × ₹{entryAmt}</span>
+                  </div>
+                  <div className="rounded-2xl bg-[#0b0e14] border border-amber-400/30 p-3">
+                    <span className="text-[10px] text-slate-400 block">Pending Verify</span>
+                    <span className="text-xl font-black text-amber-300 font-mono-tabular">₹{pendingInr}</span>
+                    <span className="text-[10px] text-slate-400 block">{pendingSquads.length} Squads</span>
+                  </div>
+                  <div className="rounded-2xl bg-[#0b0e14] border border-rose-500/30 p-3">
+                    <span className="text-[10px] text-slate-400 block">Prize Pool / Paid</span>
+                    <span className="text-xl font-black text-rose-300 font-mono-tabular">₹{prizePoolInr}</span>
+                    <span className="text-[10px] text-slate-400 block">{paidClaimsCount}/{data.prizeClaims.length} Claims Paid</span>
+                  </div>
+                  <div className="rounded-2xl bg-[#0b0e14] border border-cyan-400/35 p-3">
+                    <span className="text-[10px] text-slate-400 block">Net Balance (+Plan ₹{subRevenueInr})</span>
+                    <span className="text-xl font-black text-[#00f0ff] font-mono-tabular">₹{netBalanceInr}</span>
+                    <span className="text-[10px] text-slate-400 block">Collected - Prize</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+                  <div className="flex items-center justify-between text-slate-300/70 text-xs">
+                    <span>Logged-in Users</span>
+                    <Users className="h-4 w-4 text-[#00f0ff]" />
+                  </div>
+                  <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+                    {data.users.length}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+                  <div className="flex items-center justify-between text-slate-300/70 text-xs">
+                    <span>Squads</span>
+                    <Shield className="h-4 w-4 text-purple-300" />
+                  </div>
+                  <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+                    {data.squads.length}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+                  <div className="flex items-center justify-between text-slate-300/70 text-xs">
+                    <span>Prize Claims</span>
+                    <Trophy className="h-4 w-4 text-[#00f0ff]" />
+                  </div>
+                  <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+                    {data.prizeClaims.length}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
+                  <div className="flex items-center justify-between text-slate-300/70 text-xs">
+                    <span>Activity Logs</span>
+                    <Activity className="h-4 w-4 text-emerald-300" />
+                  </div>
+                  <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
+                    {data.auditLogs.length}
+                  </p>
+                </div>
+              </div>
             </div>
-            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
-              {data.users.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
-            <div className="flex items-center justify-between text-slate-300/70 text-xs">
-              <span>Squads</span>
-              <Shield className="h-4 w-4 text-purple-300" />
-            </div>
-            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
-              {data.squads.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
-            <div className="flex items-center justify-between text-slate-300/70 text-xs">
-              <span>Prize Claims</span>
-              <Trophy className="h-4 w-4 text-[#00f0ff]" />
-            </div>
-            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
-              {data.prizeClaims.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-cyan-400/20 bg-[#161b22] p-4">
-            <div className="flex items-center justify-between text-slate-300/70 text-xs">
-              <span>Activity Logs</span>
-              <Activity className="h-4 w-4 text-emerald-300" />
-            </div>
-            <p className="text-2xl font-black text-white mt-1 font-mono-tabular">
-              {data.auditLogs.length}
-            </p>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Navigation Tabs */}
         <div className="grid grid-cols-5 gap-1.5">
@@ -469,8 +523,12 @@ export default function AdminDashboard() {
                       <p className="font-mono-tabular text-[11px] text-slate-300/75">
                         UID: {sq.captainUid} {sq.captainPhone ? `• ${sq.captainPhone}` : ""}
                       </p>
-                      <p className="font-mono-tabular text-[11px] font-bold text-emerald-300 bg-emerald-500/10 rounded-lg px-2.5 py-1">
-                        UTR: {sq.entryUtr || "Not Provided"}
+                      <p className={`font-mono-tabular text-[11px] font-bold rounded-lg px-2.5 py-1 ${
+                        sq.entryUtr && /^\d{12}$/.test(sq.entryUtr)
+                          ? "text-emerald-300 bg-emerald-500/10"
+                          : "text-amber-300 bg-amber-500/10"
+                      }`}>
+                        UTR: {sq.entryUtr || "Not Provided"} {sq.entryUtr && !/^\d{12}$/.test(sq.entryUtr) ? "⚠️ CHECK" : ""}
                       </p>
                       {sq.captainQr && (
                         <img
@@ -495,6 +553,15 @@ export default function AdminDashboard() {
                           className="flex-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-40 border border-rose-500/35 py-1.5 text-[10px] font-black text-rose-300"
                         >
                           Reject ✕
+                        </button>
+                        <button
+                          type="button"
+                          disabled={adminActionBusy}
+                          onClick={() => void handleAdminAction({ action: "delete_squad", squadId: sq.id })}
+                          className="rounded-lg bg-slate-800 hover:bg-rose-600/30 disabled:opacity-40 border border-white/15 px-2.5 py-1.5 text-[10px] font-black text-slate-300"
+                          title="Delete Fake/Spam Squad"
+                        >
+                          🗑️
                         </button>
                       </div>
                     </div>
