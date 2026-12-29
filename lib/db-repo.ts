@@ -103,13 +103,41 @@ export async function dbGetUser(userId: string): Promise<ScrimUser | null> {
   };
 }
 
+function getTodayIstStartDate(): Date {
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  const istNow = new Date(Date.now() + istOffsetMs);
+  const utcMidnightIst = Date.UTC(
+    istNow.getUTCFullYear(),
+    istNow.getUTCMonth(),
+    istNow.getUTCDate(),
+    0,
+    0,
+    0,
+    0
+  );
+  return new Date(utcMidnightIst - istOffsetMs);
+}
+
+function getTodayIstKey(): string {
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return istNow.toISOString().slice(0, 10);
+}
+
 export async function dbListSquads(): Promise<
   Array<SquadRecord & { captainPhone?: string; captainQr?: string; entryUtr?: string }>
 > {
   const isMongo = await connectMongoDB();
   if (!isMongo) {
+    const storeMeta = scrimStore as unknown as { lastIstDate?: string };
+    const todayKey = getTodayIstKey();
+    if (storeMeta.lastIstDate && storeMeta.lastIstDate !== todayKey) {
+      scrimStore.squads = [];
+      scrimStore.results = [];
+    }
+    storeMeta.lastIstDate = todayKey;
     return scrimStore.squads;
   }
+  await SquadModel.deleteMany({ createdAt: { $lt: getTodayIstStartDate() } });
   const docs = await SquadModel.find().sort({ slotNumber: 1 }).lean();
   return docs.map((d) => ({
     id: d.squadId,

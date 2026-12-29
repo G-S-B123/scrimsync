@@ -419,6 +419,14 @@ export async function POST(req: NextRequest) {
 
       const isMongo = await connectMongoDB();
       if (isMongo) {
+        const activeBefore = await CustomTournamentModel.countDocuments({
+          status: { $ne: "COMPLETED" },
+        });
+        if (activeBefore === 0) {
+          await SquadModel.deleteMany({});
+          scrimStore.squads = [];
+          scrimStore.results = [];
+        }
         await CustomTournamentModel.create({
           tournamentId: created.id,
           leagueType: created.leagueType,
