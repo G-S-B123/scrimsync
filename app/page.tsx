@@ -15,7 +15,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
-import { isRegistrationClosed } from "@/lib/deadline";
+import { isRegistrationClosed, parseMatchStartIst } from "@/lib/deadline";
 
 const HOST_SAFETY_RULES: Array<[string, string]> = [
   ["1. 100% Skill Game (No Gambling):", "ScrimSync sirf skill-based Free Fire tournaments host karta hai — koi betting ya satta nahi."],
@@ -237,25 +237,26 @@ function MatchCountdown({ fallback }: { fallback: string }) {
   const [tick, setTick] = useState("");
   useEffect(() => {
     const updateClock = () => {
-      const istNow = new Date(
-        new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })
-      );
-      const target = new Date(istNow);
-      target.setHours(21, 0, 0, 0);
-      if (istNow.getTime() >= target.getTime()) {
-        target.setDate(target.getDate() + 1);
+      const target = parseMatchStartIst(fallback);
+      if (!target) {
+        setTick(fallback);
+        return;
       }
-      const diff = Math.max(0, Math.floor((target.getTime() - istNow.getTime()) / 1000));
-      const h = String(Math.floor(diff / 3600)).padStart(2, "0");
+      const diff = Math.floor((target.getTime() - Date.now()) / 1000);
+      if (diff <= 0) {
+        setTick("LIVE NOW 🔥");
+        return;
+      }
+      const h = Math.floor(diff / 3600);
       const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
       const s = String(diff % 60).padStart(2, "0");
-      setTick(`${h}h ${m}m ${s}s`);
+      setTick(h > 0 ? `⏱ ${String(h).padStart(2, "0")}h ${m}m ${s}s` : `⏱ ${m}m ${s}s`);
     };
     updateClock();
     const t = setInterval(updateClock, 1000);
     return () => clearInterval(t);
-  }, []);
-  return <>{tick ? `⏱ ${tick}` : fallback}</>;
+  }, [fallback]);
+  return <>{tick || fallback}</>;
 }
 
 export default function ScrimSyncApp() {
@@ -278,6 +279,16 @@ export default function ScrimSyncApp() {
   const [joinSuccessSlot, setJoinSuccessSlot] = useState<{ slotNumber: number; name: string } | null>(null);
   const [isJoiningSubmitting, setIsJoiningSubmitting] = useState(false);
   const [joinError, setJoinError] = useState("");
+  const [myRegistration, setMyRegistration] = useState<{
+    squadId: string;
+    slotNumber: number;
+    squadName: string;
+    captainUid: string;
+    captainPhone: string;
+    captainQr: string;
+    entryUtr: string;
+    tournamentTitle: string;
+  } | null>(null);
   const [showLegalModal, setShowLegalModal] = useState(false);
 
   // Auth State (Clean empty inputs, persisted in localStorage)
@@ -461,6 +472,12 @@ export default function ScrimSyncApp() {
     const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000);
     setDailySeriesTitle(`ScrimSync Night Series #${14 + Math.max(0, diffDays)}`);
     loadData();
+    try {
+      const savedReg = localStorage.getItem("scrimsync_my_reg");
+      if (savedReg) setMyRegistration(JSON.parse(savedReg));
+    } catch {
+      // ignore storage errors
+    }
     try {
       const saved = localStorage.getItem("scrimsync_user");
       if (saved) {
@@ -1024,6 +1041,22 @@ export default function ScrimSyncApp() {
       });
       if (res.ok) {
         const data = await res.json();
+        const submittedReg = {
+          squadId: data?.squad?.id || "",
+          slotNumber: data?.squad?.slotNumber || 1,
+          squadName: data?.squad?.name || newSquadName.trim().toUpperCase(),
+          captainUid: newSquadUid.trim(),
+          captainPhone: newSquadPhone.trim(),
+          captainQr: newSquadQr || "",
+          entryUtr: entryUtr.trim(),
+          tournamentTitle: joiningEvent?.title || "ScrimSync Custom",
+        };
+        setMyRegistration(submittedReg);
+        try {
+          localStorage.setItem("scrimsync_my_reg", JSON.stringify(submittedReg));
+        } catch {
+          // ignore quota error
+        }
         setNewSquadName("");
         setNewSquadUid("");
         setNewSquadPhone("");
@@ -2098,19 +2131,26 @@ export default function ScrimSyncApp() {
               ))}
             </div>
 
-            {/* My Live Match Status Tracker (Shows when user's UID is in a slot) */}
+            {/* My Live Match Status Tracker + Submitted Form Details */}
             {(() => {
-              const activeUid = (user?.freeFireUid || newSquadUid || "").trim();
+              const activeUid = (user?.freeFireUid || myRegistration?.captainUid || newSquadUid || "").trim();
               const mySquad = activeUid
                 ? squads.find((s) => s.captainUid.trim() === activeUid)
-                : squads[0];
-              if (!mySquad) return null;
-              const roomReady = authorizedSquadIds.includes(mySquad.id);
+                : null;
+              if (!mySquad && !myRegistration) return null;
+              const displayName = mySquad?.name || myRegistration?.squadName || "";
+              const displaySlot = mySquad?.slotNumber || myRegistration?.slotNumber || 1;
+              const displayUid = mySquad?.captainUid || myRegistration?.captainUid || activeUid;
+              const displayPhone = myRegistration?.captainPhone || "";
+              const displayUtr = myRegistration?.entryUtr || "";
+              const displayQr = myRegistration?.captainQr || "";
+              const isApproved = Boolean(mySquad?.checkedIn);
+              const roomReady = Boolean(mySquad && authorizedSquadIds.includes(mySquad.id));
               return (
-                <div className="rounded-2xl border border-[#00f0ff]/30 bg-gradient-to-r from-[#0f172a] via-[#161b22] to-[#1a1325] p-3.5 space-y-2.5">
+                <div className="rounded-2xl border border-[#00f0ff]/35 bg-gradient-to-r from-[#0f172a] via-[#161b22] to-[#1a1325] p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-black text-white">
-                      🎯 My Match Tracker • <span className="text-[#00f0ff]">Slot #{String(mySquad.slotNumber).padStart(2, "0")} ({mySquad.name})</span>
+                      📋 My Submitted Form • <span className="text-[#00f0ff]">Slot #{String(displaySlot).padStart(2, "0")} ({displayName})</span>
                     </div>
                     <button
                       type="button"
@@ -2120,18 +2160,42 @@ export default function ScrimSyncApp() {
                       Room ID →
                     </button>
                   </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl bg-[#0b0e14]/85 border border-white/10 p-2.5 text-[11px]">
+                    <div>
+                      <span className="text-[9px] uppercase text-slate-400 block">Leader UID</span>
+                      <span className="font-mono-tabular font-bold text-white">{displayUid}</span>
+                    </div>
+                    {displayPhone && (
+                      <div>
+                        <span className="text-[9px] uppercase text-slate-400 block">Phone / WhatsApp</span>
+                        <span className="font-mono-tabular font-bold text-white">{displayPhone}</span>
+                      </div>
+                    )}
+                    {displayUtr && (
+                      <div>
+                        <span className="text-[9px] uppercase text-slate-400 block">12-Digit UTR</span>
+                        <span className="font-mono-tabular font-bold text-[#00f0ff]">{displayUtr}</span>
+                      </div>
+                    )}
+                    {displayQr && (
+                      <div className="flex items-center gap-2">
+                        <img src={displayQr} alt="Your QR" className="h-8 w-8 rounded bg-white p-0.5 object-contain" />
+                        <span className="text-[10px] text-emerald-300 font-bold">✓ Leader QR Saved</span>
+                      </div>
+                    )}
+                  </div>
                   <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
                     <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 py-1.5 px-1 text-emerald-300">
                       ✓ Joined
                     </div>
                     <div
                       className={`rounded-xl border py-1.5 px-1 ${
-                        mySquad.checkedIn
+                        isApproved
                           ? "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
                           : "bg-amber-500/15 border-amber-500/35 text-amber-300"
                       }`}
                     >
-                      {mySquad.checkedIn ? "✓ Approved" : "⏳ Pending"}
+                      {isApproved ? "✓ Approved" : "⏳ Pending"}
                     </div>
                     <div
                       className={`rounded-xl border py-1.5 px-1 ${
@@ -2140,7 +2204,7 @@ export default function ScrimSyncApp() {
                           : "bg-white/5 border-white/10 text-slate-400"
                       }`}
                     >
-                      {roomReady ? "🔑 Room Ready" : "🔒 Locked"}
+                      {roomReady ? "🔑 5m Before Match" : "🔒 Locked"}
                     </div>
                     <div
                       className={`rounded-xl border py-1.5 px-1 ${

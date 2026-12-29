@@ -244,7 +244,12 @@ export async function POST(req: NextRequest) {
       const isMongo = await connectMongoDB();
       if (isMongo) {
         await SquadModel.updateOne({ squadId }, { $set: { checkedIn } });
-        if (!checkedIn) {
+        if (checkedIn) {
+          await VaultModel.updateMany(
+            {},
+            { $addToSet: { authorizedSquadIds: squadId }, $pull: { revokedSquadIds: squadId } }
+          );
+        } else {
           await VaultModel.updateMany(
             {},
             { $pull: { authorizedSquadIds: squadId }, $addToSet: { revokedSquadIds: squadId } }
@@ -254,7 +259,14 @@ export async function POST(req: NextRequest) {
         scrimStore.squads = scrimStore.squads.map((s) =>
           s.id === squadId ? { ...s, checkedIn } : s
         );
-        if (!checkedIn) {
+        if (checkedIn) {
+          if (!scrimStore.vault.authorizedSquadIds.includes(squadId)) {
+            scrimStore.vault.authorizedSquadIds.push(squadId);
+          }
+          scrimStore.vault.revokedSquadIds = scrimStore.vault.revokedSquadIds.filter(
+            (id) => id !== squadId
+          );
+        } else {
           scrimStore.vault.authorizedSquadIds = scrimStore.vault.authorizedSquadIds.filter(
             (id) => id !== squadId
           );

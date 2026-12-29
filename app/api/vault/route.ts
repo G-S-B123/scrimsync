@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canRevealVault } from "@/lib/auth-security";
 import { decryptRoomCredentials, encryptRoomCredentials } from "@/lib/crypto-vault";
-import {
-  checkRateLimit,
-  SESSION_COOKIE_NAME,
-  verifySessionToken,
-} from "@/lib/security-shield";
+import { checkRateLimit, SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/security-shield";
+import { getFiveMinBeforeMatchIso } from "@/lib/deadline";
+import { connectMongoDB } from "@/lib/mongodb";
+import { CustomTournamentModel } from "@/lib/models";
+import { scrimStore } from "@/lib/store";
 import {
   dbAddAuditLog,
   dbGetUser,
@@ -50,14 +50,28 @@ export async function POST(req: NextRequest) {
       releaseMinutesFromNow?: number;
     };
 
+    let computedReleaseIso = new Date(Date.now() + releaseMinutesFromNow * 60_000).toISOString();
+    if (releaseMinutesFromNow === 0) {
+      const isMongo = await connectMongoDB();
+      const latestT = isMongo
+        ? await CustomTournamentModel.findOne().sort({ createdAt: -1 }).lean()
+        : ((scrimStore as unknown as { customTournaments?: Array<{ startsIn?: string }> }).customTournaments?.[0] || null);
+      if (latestT?.startsIn) {
+        computedReleaseIso = getFiveMinBeforeMatchIso(String(latestT.startsIn));
+      }
+    }
+
     const updates: Record<string, unknown> = {
-      releaseTimeIso: new Date(Date.now() + releaseMinutesFromNow * 60_000).toISOString(),
+      releaseTimeIso: computedReleaseIso,
     };
     if (roomId && password) {
       updates.encrypted = encryptRoomCredentials(roomId, password);
     }
+    const approvedIds = (await dbListSquads()).filter((s) => s.checkedIn).map((s) => s.id);
     if (Array.isArray(authorizedSquadIds)) {
-      updates.authorizedSquadIds = authorizedSquadIds;
+      updates.authorizedSquadIds = Array.from(new Set([...authorizedSquadIds, ...approvedIds]));
+    } else if (approvedIds.length > 0) {
+      updates.authorizedSquadIds = approvedIds;
     }
     if (Array.isArray(revokedSquadIds)) {
       updates.revokedSquadIds = revokedSquadIds;

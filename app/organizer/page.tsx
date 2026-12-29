@@ -126,8 +126,8 @@ export default function OrganizerDashboard() {
   >([]);
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
-  const [newTime, setNewTime] = useState("11:30 AM");
-  const [newFormDeadline, setNewFormDeadline] = useState("10:30 AM");
+  const [newTime, setNewTime] = useState("10:30 AM");
+  const [newFormDeadline, setNewFormDeadline] = useState("10:15 AM");
   const [newFormDeadlineIso, setNewFormDeadlineIso] = useState("");
   useEffect(() => {
     setNewFormDeadlineIso((prev) => prev || getTomorrow1030IstLocal());
@@ -633,7 +633,7 @@ export default function OrganizerDashboard() {
       }),
     });
     if (res.ok) {
-      setSaveMsg("✓ Room ID & Password AES-256 encrypted! Sirf selected Team Leaders ko dikhega.");
+      setSaveMsg("✓ Room ID & Password AES-256 encrypted! Approved squads ko match se 5 minute pehle automatically mil jayega.");
       await loadOrganizerData();
     }
   }
