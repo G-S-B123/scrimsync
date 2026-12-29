@@ -81,8 +81,9 @@ export async function generateEsportsPosterDataUrl(
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
 
+  const isEvening = (t.startsIn || "").toLowerCase().includes("pm") || (t.title || "").toLowerCase().includes("evening") || (t.title || "").toLowerCase().includes("night");
   const [bgImg, iconImg] = await Promise.all([
-    loadImage(t.bgSrc || "/poster-bg.jpg"),
+    loadImage(t.bgSrc || (isEvening ? "/poster-evening-bg.jpg" : "/poster-bg.jpg")),
     loadImage(t.iconSrc || "/icon.png"),
   ]);
 

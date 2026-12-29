@@ -126,8 +126,8 @@ export default function OrganizerDashboard() {
   >([]);
   const [newTitle, setNewTitle] = useState("");
   const [newMode, setNewMode] = useState<"4v4 Squad" | "3v3 Trio" | "2v2 Duo" | "1v1 Solo">("4v4 Squad");
-  const [newTime, setNewTime] = useState("11:00 AM");
-  const [newFormDeadline, setNewFormDeadline] = useState("10:45 AM");
+  const [newTime, setNewTime] = useState("9:00 PM");
+  const [newFormDeadline, setNewFormDeadline] = useState("7:00 PM");
   const [newFormDeadlineIso, setNewFormDeadlineIso] = useState("");
   useEffect(() => {
     setNewFormDeadlineIso((prev) => prev || getTomorrow1030IstLocal());

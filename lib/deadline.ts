@@ -13,7 +13,7 @@ export function getDefault1015IstLocal(): string {
   const y = istNow.getUTCFullYear();
   const m = String(istNow.getUTCMonth() + 1).padStart(2, "0");
   const d = String(istNow.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}T10:45`;
+  return `${y}-${m}-${d}T19:00`;
 }
 
 export function getTomorrow1030IstLocal(): string {
