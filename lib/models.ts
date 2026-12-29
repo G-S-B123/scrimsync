@@ -23,6 +23,7 @@ const UserSchema = new Schema(
 const SquadSchema = new Schema(
   {
     squadId: { type: String, required: true, unique: true },
+    tournamentId: { type: String, default: "ff-bermuda-night-01" },
     slotNumber: { type: Number, required: true },
     name: { type: String, required: true },
     captainUid: { type: String, required: true },

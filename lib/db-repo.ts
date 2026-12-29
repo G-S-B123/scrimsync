@@ -211,15 +211,20 @@ export async function dbRegisterSquad(
   return newSquad;
 }
 
-export async function dbGetVault(): Promise<RoomVaultRecord> {
+export async function dbGetVault(matchId = "ff-bermuda-night-01"): Promise<RoomVaultRecord> {
+  const targetMatchId = matchId || "ff-bermuda-night-01";
   const isMongo = await connectMongoDB();
   if (!isMongo) {
     return scrimStore.vault;
   }
-  const doc = await VaultModel.findOne({ matchId: "ff-bermuda-night-01" }).lean();
+  const doc =
+    (await VaultModel.findOne({ matchId: targetMatchId }).lean()) ||
+    (targetMatchId !== "ff-bermuda-night-01"
+      ? await VaultModel.findOne({ matchId: "ff-bermuda-night-01" }).lean()
+      : null);
   if (!doc) {
     const initial: RoomVaultRecord = {
-      matchId: "ff-bermuda-night-01",
+      matchId: targetMatchId,
       encrypted: encryptRoomCredentials("88492014", "FF2026"),
       authorizedSquadIds: [],
       revokedSquadIds: [],
@@ -239,14 +244,18 @@ export async function dbGetVault(): Promise<RoomVaultRecord> {
   };
 }
 
-export async function dbUpdateVault(updates: Partial<RoomVaultRecord>): Promise<RoomVaultRecord> {
+export async function dbUpdateVault(
+  updates: Partial<RoomVaultRecord>,
+  matchId = "ff-bermuda-night-01"
+): Promise<RoomVaultRecord> {
+  const targetMatchId = matchId || "ff-bermuda-night-01";
   const isMongo = await connectMongoDB();
   if (!isMongo) {
     Object.assign(scrimStore.vault, updates);
     return scrimStore.vault;
   }
   const doc = await VaultModel.findOneAndUpdate(
-    { matchId: "ff-bermuda-night-01" },
+    { matchId: targetMatchId },
     { $set: updates },
     { upsert: true, new: true }
   ).lean();

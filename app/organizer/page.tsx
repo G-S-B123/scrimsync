@@ -694,10 +694,15 @@ export default function OrganizerDashboard() {
   async function handleSaveVault(e: React.FormEvent) {
     e.preventDefault();
     setSaveMsg("");
+    const activeT =
+      liveTournaments.find((t) => t.id === selectedTournamentId) ||
+      liveTournaments.find((t) => (t.leagueType || "SMALL_LEAGUE") === activeLeague && t.status !== "COMPLETED") ||
+      liveTournaments[0];
     const res = await fetch("/api/vault", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        matchId: activeT?.id || "ff-bermuda-night-01",
         roomId: roomIdInput,
         password: roomPassInput,
         authorizedSquadIds,

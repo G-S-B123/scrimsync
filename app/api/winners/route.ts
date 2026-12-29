@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { CustomTournamentModel, WinnerStateModel } from "@/lib/models";
+import { CustomTournamentModel, SquadModel, WinnerStateModel } from "@/lib/models";
 import { connectMongoDB } from "@/lib/mongodb";
 import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
@@ -340,7 +340,14 @@ export async function POST(req: NextRequest) {
         ];
       }
       await saveWinnersState(state);
-      return NextResponse.json({ ok: true, claims: state.prizeClaims });
+      // After prize + UTR payout is marked PAID, archive/clear current lobby slots for the next match
+      scrimStore.squads = [];
+      scrimStore.results = [];
+      const isMongoForReset = await connectMongoDB();
+      if (isMongoForReset) {
+        await SquadModel.deleteMany({});
+      }
+      return NextResponse.json({ ok: true, claims: state.prizeClaims, slotsReset: true });
     }
 
     return NextResponse.json({ error: "Unknown action." }, { status: 400 });

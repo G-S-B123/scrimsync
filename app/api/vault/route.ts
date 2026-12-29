@@ -15,9 +15,10 @@ import {
   dbUpdateVault,
 } from "@/lib/db-repo";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const matchId = req.nextUrl.searchParams.get("matchId")?.trim() || "ff-bermuda-night-01";
   const [vault, squads, auditLogs] = await Promise.all([
-    dbGetVault(),
+    dbGetVault(matchId),
     dbListSquads(),
     dbListAuditLogs(),
   ]);
@@ -42,7 +43,8 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   try {
     const body = await req.json();
-    const { roomId, password, authorizedSquadIds, revokedSquadIds, releaseMinutesFromNow = 0 } = body as {
+    const { matchId, roomId, password, authorizedSquadIds, revokedSquadIds, releaseMinutesFromNow = 0 } = body as {
+      matchId?: string;
       roomId?: string;
       password?: string;
       authorizedSquadIds?: string[];
@@ -77,7 +79,7 @@ export async function POST(req: NextRequest) {
       updates.revokedSquadIds = revokedSquadIds;
     }
 
-    const updated = await dbUpdateVault(updates);
+    const updated = await dbUpdateVault(updates, matchId || "ff-bermuda-night-01");
 
     await dbAddAuditLog({
       id: `log_${Date.now()}`,
@@ -107,7 +109,7 @@ export async function PUT(req: NextRequest) {
   if (limited) return limited;
   try {
     const body = await req.json();
-    const { userId, squadId } = body as { userId?: string; squadId?: string };
+    const { userId, squadId, matchId } = body as { userId?: string; squadId?: string; matchId?: string };
 
     const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     const session = verifySessionToken(sessionCookie);
@@ -121,7 +123,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const [vault, squads] = await Promise.all([dbGetVault(), dbListSquads()]);
+    const [vault, squads] = await Promise.all([dbGetVault(matchId || "ff-bermuda-night-01"), dbListSquads()]);
     const squad = squads.find((s) => s.id === squadId);
     if (!squad || !squad.checkedIn) {
       return NextResponse.json(

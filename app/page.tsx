@@ -1205,7 +1205,7 @@ export default function ScrimSyncApp() {
     if (!user) return;
     const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
     const matched = activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null;
-    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || (activeNav === "vault" ? squads[0]?.id : "");
+    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || "";
     if (!targetSquadId) {
       if (activeNav === "vault") setVaultReveal(null);
       return;
@@ -1216,6 +1216,7 @@ export default function ScrimSyncApp() {
       body: JSON.stringify({
         userId: user.id,
         squadId: targetSquadId,
+        matchId: primaryLiveEvent?.id || "",
       }),
     })
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
@@ -1240,9 +1241,9 @@ export default function ScrimSyncApp() {
     }
     const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
     const matched = activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null;
-    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || squads[0]?.id;
+    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || "";
     if (!targetSquadId) {
-      setVaultReveal({ error: "Pehle Home ya Custom se apni Squad register karein." });
+      setVaultReveal({ error: "Aapne abhi apni team register nahi ki hai — Home ya Custom se apni team join karein." });
       return;
     }
     const res = await fetch("/api/vault", {
@@ -1251,6 +1252,7 @@ export default function ScrimSyncApp() {
       body: JSON.stringify({
         userId: user.id,
         squadId: targetSquadId,
+        matchId: primaryLiveEvent?.id || "",
       }),
     });
     const data = await res.json();
@@ -2709,31 +2711,33 @@ export default function ScrimSyncApp() {
               </div>
 
               {(() => {
+                const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
                 const matchedSq =
-                  squads.find((s) => s.id === myRegistration?.squadId) ||
-                  squads.find((s) => s.captainUid === myRegistration?.captainUid) ||
-                  squads[0];
-                const slotNum = myRegistration?.slotNumber || matchedSq?.slotNumber || 1;
-                const capUid = myRegistration?.captainUid || matchedSq?.captainUid || "";
-                const leaderCode = capUid ? `TL-${String(slotNum).padStart(2, "0")}-${capUid.slice(-4)}` : "";
-                if (!leaderCode && !matchedSq) return null;
+                  (activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null) ||
+                  (myRegistration?.squadId ? squads.find((s) => s.id === myRegistration.squadId) : null) ||
+                  null;
+                const slotNum = matchedSq?.slotNumber || myRegistration?.slotNumber || 0;
+                const capUid = matchedSq?.captainUid || myRegistration?.captainUid || "";
+                const squadLabel = matchedSq?.name || myRegistration?.squadName || "";
+                const leaderCode = capUid && slotNum ? `TL-${String(slotNum).padStart(2, "0")}-${capUid.slice(-4)}` : "";
+                if (!matchedSq && !myRegistration) return null;
                 return (
                   <div className="rounded-2xl bg-[#0f141d] border border-[#facc15]/35 p-3.5 flex items-center justify-between gap-3">
                     <div>
                       <span className="text-[10px] font-black uppercase tracking-wider text-[#facc15] block">
-                        🪪 Your Team Leader Code ({matchedSq?.name || myRegistration?.squadName})
+                        🪪 Your Team Leader Code ({squadLabel})
                       </span>
                       <span className="font-mono-tabular text-base font-black text-white">
-                        {leaderCode || `SLOT-${String(slotNum).padStart(2, "0")}`}
+                        {leaderCode || `SLOT-${String(slotNum || 1).padStart(2, "0")}`}
                       </span>
                       <span className="text-[10px] text-slate-300/70 block">
-                        Slot #{String(slotNum).padStart(2, "0")} • UID: {capUid || "—"}
+                        Slot #{String(slotNum || 1).padStart(2, "0")} • UID: {capUid || "—"}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
-                        const val = leaderCode || `SLOT-${String(slotNum).padStart(2, "0")}`;
+                        const val = leaderCode || `SLOT-${String(slotNum || 1).padStart(2, "0")}`;
                         navigator.clipboard?.writeText(val);
                         setCopyToast(`Code copied: ${val}`);
                         setTimeout(() => setCopyToast(""), 2500);
