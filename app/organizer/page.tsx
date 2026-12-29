@@ -561,14 +561,21 @@ export default function OrganizerDashboard() {
         body: JSON.stringify({
           action: "announce",
           tournamentId: activeT?.id || "",
+          leagueType: activeLeague,
           tournamentTitle: activeT?.title || tournamentTitle,
           winnerTeamColor,
           winnerPosterUrl: posterDataUrl,
           totalPrizePool: winnerTotalPrizePool || activeT?.prize || winner1Prize,
           resultScreenshot: winnerScreenshot,
           first: { squadName: winner1, prize: winner1Prize },
-          second: { squadName: winner2, prize: winner2Prize },
-          third: { squadName: winner3, prize: winner3Prize },
+          second:
+            activeLeague === "SMALL_LEAGUE"
+              ? { squadName: "", prize: "" }
+              : { squadName: winner2, prize: winner2Prize },
+          third:
+            activeLeague === "SMALL_LEAGUE"
+              ? { squadName: "", prize: "" }
+              : { squadName: winner3, prize: winner3Prize },
         }),
       });
       const data = await res.json();
@@ -1713,20 +1720,24 @@ export default function OrganizerDashboard() {
             >
               <div>
                 <h2 className="text-base font-extrabold text-white">
-                  🏆 Announce Match Winners
+                  🏆 {activeLeague === "SMALL_LEAGUE" ? "Small League — Announce Match Winner" : "Grand League — Announce Top 3 Winners"}
                 </h2>
                 <p className="text-xs text-slate-300/70 mt-1">
-                  1st, 2nd aur 3rd jeetne wali team ka naam daalein — app mein announcement live ho jayegi.
+                  {activeLeague === "SMALL_LEAGUE"
+                    ? "2-Team match ka Final Winner aur Final Result Screenshot upload karein — Winner Poster automatically ban jayega."
+                    : "1st, 2nd aur 3rd jeetne wali teams ka naam aur Final Result Screenshot daalein — Winner Poster ready ho jayega."}
                 </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className={`grid gap-3 ${activeLeague === "SMALL_LEAGUE" ? "sm:grid-cols-1" : "sm:grid-cols-3"}`}>
                 {(
-                  [
-                    { label: "🥇 1st Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-[#ff4655]/35", text: "text-[#00f0ff]" },
-                    { label: "🥈 2nd Winner", val: winner2, setVal: setWinner2, prize: winner2Prize, setPrize: setWinner2Prize, border: "border-cyan-400/25", text: "text-slate-300" },
-                    { label: "🥉 3rd Winner", val: winner3, setVal: setWinner3, prize: winner3Prize, setPrize: setWinner3Prize, border: "border-white/10", text: "text-slate-300/80" },
-                  ] as const
+                  activeLeague === "SMALL_LEAGUE"
+                    ? [{ label: "🏆 Match Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-[#facc15]/45", text: "text-[#facc15]" }]
+                    : ([
+                        { label: "🥇 1st Winner", val: winner1, setVal: setWinner1, prize: winner1Prize, setPrize: setWinner1Prize, border: "border-[#ff4655]/35", text: "text-[#00f0ff]" },
+                        { label: "🥈 2nd Winner", val: winner2, setVal: setWinner2, prize: winner2Prize, setPrize: setWinner2Prize, border: "border-cyan-400/25", text: "text-slate-300" },
+                        { label: "🥉 3rd Winner", val: winner3, setVal: setWinner3, prize: winner3Prize, setPrize: setWinner3Prize, border: "border-white/10", text: "text-slate-300/80" },
+                      ] as const)
                 ).map((slot, idx) => {
                   const matched = squads.find((s) => s.name === slot.val);
                   return (
@@ -2004,15 +2015,21 @@ export default function OrganizerDashboard() {
                     Winner ko prize bhejne ke baad UTR aur Payment Screenshot yahan daalein — Home screen par proof live dikhega.
                   </p>
                 </div>
-                <select
-                  value={directPayoutRank}
-                  onChange={(e) => setDirectPayoutRank(e.target.value as "1st" | "2nd" | "3rd")}
-                  className="rounded-xl bg-[#0f141d] border border-cyan-400/25 px-3 py-1.5 text-xs font-bold text-white"
-                >
-                  <option value="1st">1st Winner</option>
-                  <option value="2nd">2nd Winner</option>
-                  <option value="3rd">3rd Winner</option>
-                </select>
+                {activeLeague === "GRAND_LEAGUE" ? (
+                  <select
+                    value={directPayoutRank}
+                    onChange={(e) => setDirectPayoutRank(e.target.value as "1st" | "2nd" | "3rd")}
+                    className="rounded-xl bg-[#0f141d] border border-cyan-400/25 px-3 py-1.5 text-xs font-bold text-white"
+                  >
+                    <option value="1st">1st Winner</option>
+                    <option value="2nd">2nd Winner</option>
+                    <option value="3rd">3rd Winner</option>
+                  </select>
+                ) : (
+                  <span className="rounded-xl bg-amber-500/15 border border-amber-400/35 px-3 py-1 text-[11px] font-black text-amber-300">
+                    🏆 Match Winner
+                  </span>
+                )}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

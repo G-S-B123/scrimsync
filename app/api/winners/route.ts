@@ -13,6 +13,7 @@ export interface WinnerSlot {
 
 export interface WinnerAnnouncement {
   tournamentId?: string;
+  leagueType?: "SMALL_LEAGUE" | "GRAND_LEAGUE";
   tournamentTitle: string;
   winnerTeamColor?: "BLUE" | "RED";
   winnerPosterUrl?: string;
@@ -109,8 +110,9 @@ export async function POST(req: NextRequest) {
     const state = await loadWinnersState();
 
     if (action === "announce") {
-      const { tournamentId, tournamentTitle, winnerTeamColor, winnerPosterUrl, totalPrizePool, resultScreenshot, first, second, third } = body as {
+      const { tournamentId, leagueType, tournamentTitle, winnerTeamColor, winnerPosterUrl, totalPrizePool, resultScreenshot, first, second, third } = body as {
         tournamentId?: string;
+        leagueType?: "SMALL_LEAGUE" | "GRAND_LEAGUE";
         tournamentTitle?: string;
         winnerTeamColor?: "BLUE" | "RED";
         winnerPosterUrl?: string;
@@ -138,6 +140,7 @@ export async function POST(req: NextRequest) {
 
       state.winnerAnnouncement = {
         tournamentId: sanitizeText(tournamentId, 60) || "",
+        leagueType: leagueType === "GRAND_LEAGUE" ? "GRAND_LEAGUE" : "SMALL_LEAGUE",
         tournamentTitle: cleanTitle,
         winnerTeamColor: winnerTeamColor === "RED" ? "RED" : "BLUE",
         winnerPosterUrl: storedPoster || winnerPosterUrl || "",

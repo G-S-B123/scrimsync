@@ -297,6 +297,7 @@ export default function ScrimSyncApp() {
   const [defaultEntry, setDefaultEntry] = useState<{ hostUpi?: string; hostQr?: string }>({});
   const [winnerAnnouncement, setWinnerAnnouncement] = useState<{
     tournamentId?: string;
+    leagueType?: "SMALL_LEAGUE" | "GRAND_LEAGUE";
     tournamentTitle: string;
     winnerTeamColor?: "BLUE" | "RED";
     winnerPosterUrl?: string;
@@ -1788,14 +1789,21 @@ export default function ScrimSyncApp() {
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-center text-xs">
-            {(
-              [
-                { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" },
-                { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-[#00f0ff]/40", prizeColor: "text-[#00f0ff]" },
-                { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-[#ff4655]/35", prizeColor: "text-rose-300" },
-              ]
-            ).map((item) => {
+          {(() => {
+            const isSmallLeague =
+              winnerAnnouncement.leagueType === "SMALL_LEAGUE" ||
+              ((!winnerAnnouncement.second.squadName || winnerAnnouncement.second.squadName === "TBD") &&
+                (!winnerAnnouncement.third.squadName || winnerAnnouncement.third.squadName === "TBD"));
+            const cards = isSmallLeague
+              ? [{ r: "1st" as const, badge: "🏆 MATCH WINNER", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" }]
+              : [
+                  { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" },
+                  { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-[#00f0ff]/40", prizeColor: "text-[#00f0ff]" },
+                  { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-[#ff4655]/35", prizeColor: "text-rose-300" },
+                ];
+            return (
+          <div className={`grid gap-2 text-center text-xs ${isSmallLeague ? "grid-cols-1" : "grid-cols-3"}`}>
+            {cards.map((item) => {
               const isSelected = showClaimBox && claimRank === item.r;
               const claimObj = prizeClaims.find((c) => c.rank === item.r);
               const isPaid = claimObj?.status === "PAID";
@@ -1831,6 +1839,8 @@ export default function ScrimSyncApp() {
               );
             })}
           </div>
+            );
+          })()}
           {winnerAnnouncement.winnerPosterUrl && (
             <div className="rounded-2xl bg-[#0f141d] border border-[#facc15]/35 p-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
