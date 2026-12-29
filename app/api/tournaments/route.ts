@@ -9,7 +9,7 @@ import {
 import { connectMongoDB } from "@/lib/mongodb";
 import { uploadQrToR2IfConfigured } from "@/lib/r2-storage";
 import { checkRateLimit, sanitizeText } from "@/lib/security-shield";
-import { isRegistrationClosed } from "@/lib/deadline";
+import { isRegistrationClosed, isTournamentExpired } from "@/lib/deadline";
 import { calculateStandings, formatInstaSlotList, SquadMatchResult } from "@/lib/scoring";
 import { scrimStore } from "@/lib/store";
 
@@ -73,7 +73,9 @@ export async function GET(req: NextRequest) {
         const s = (v || "").trim();
         return ["₹0", "rs 0", "rs. 0", "0", "none", "n/a", "na", "-"].includes(s.toLowerCase()) ? "" : s;
       };
-      customTournaments = tDocs.map((t) => ({
+      customTournaments = tDocs
+        .filter((t) => !isTournamentExpired(t.startsIn, (t as { createdAt?: Date }).createdAt))
+        .map((t) => ({
         id: t.tournamentId,
         title: t.title,
         mode: t.mode,

@@ -20,8 +20,11 @@ export function getTomorrow1030IstLocal(): string {
   return getDefault1015IstLocal();
 }
 
-/** Parses human time like "10:30 AM", "11:30 AM", "9:00 PM" into IST Date today (or tomorrow if >3h past). */
-export function parseMatchStartIst(timeStr?: string | null): Date | null {
+/** Parses human time like "10:30 AM", "11:00 AM", "9:00 PM" into IST Date. */
+export function parseMatchStartIst(
+  timeStr?: string | null,
+  createdAt?: string | Date | null
+): Date | null {
   const s = (timeStr || "").trim();
   const m = /(\d{1,2}):(\d{2})\s*(am|pm)?/i.exec(s);
   if (!m) return null;
@@ -31,15 +34,31 @@ export function parseMatchStartIst(timeStr?: string | null): Date | null {
   if (ap === "pm" && hh < 12) hh += 12;
   if (ap === "am" && hh === 12) hh = 0;
 
-  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-  const targetUtcMs =
-    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), hh, mm, 0) -
+  const baseMs = createdAt ? new Date(createdAt).getTime() : Date.now();
+  const istBase = new Date((Number.isNaN(baseMs) ? Date.now() : baseMs) + 5.5 * 60 * 60 * 1000);
+  let targetUtcMs =
+    Date.UTC(istBase.getUTCFullYear(), istBase.getUTCMonth(), istBase.getUTCDate(), hh, mm, 0) -
     5.5 * 60 * 60 * 1000;
-  // If explicitly says "tomorrow" or already > 3 hours in the past, roll to next day
-  if (s.toLowerCase().includes("tomorrow") || Date.now() - targetUtcMs > 3 * 3600 * 1000) {
-    return new Date(targetUtcMs + 24 * 3600 * 1000);
+
+  if (createdAt) {
+    // If created after that time today, the match was meant for the next day
+    if (s.toLowerCase().includes("tomorrow") || targetUtcMs < baseMs - 30 * 60 * 1000) {
+      targetUtcMs += 24 * 3600 * 1000;
+    }
+  } else if (s.toLowerCase().includes("tomorrow") || Date.now() - targetUtcMs > 3 * 3600 * 1000) {
+    targetUtcMs += 24 * 3600 * 1000;
   }
   return new Date(targetUtcMs);
+}
+
+/** Auto-expires live tournament 2 hours after match start time. */
+export function isTournamentExpired(
+  startsIn?: string | null,
+  createdAt?: string | Date | null
+): boolean {
+  const start = parseMatchStartIst(startsIn, createdAt);
+  if (!start) return false;
+  return Date.now() > start.getTime() + 2 * 60 * 60 * 1000;
 }
 
 export function getFiveMinBeforeMatchIso(startsIn?: string | null): string {

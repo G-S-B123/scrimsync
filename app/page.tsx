@@ -1196,12 +1196,12 @@ export default function ScrimSyncApp() {
   }
 
   useEffect(() => {
-    if (activeNav !== "vault" || !user) return;
+    if (!user) return;
     const activeUid = (user?.freeFireUid || myRegistration?.captainUid || "").trim();
     const matched = activeUid ? squads.find((s) => s.captainUid.trim() === activeUid) : null;
-    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || squads[0]?.id;
+    const targetSquadId = matched?.id || myRegistration?.squadId || selectedPlayerSquadId || (activeNav === "vault" ? squads[0]?.id : "");
     if (!targetSquadId) {
-      setVaultReveal(null);
+      if (activeNav === "vault") setVaultReveal(null);
       return;
     }
     fetch("/api/vault", {
@@ -1220,12 +1220,12 @@ export default function ScrimSyncApp() {
             password: d.password,
             watermark: d.watermark,
           });
-        } else {
+        } else if (activeNav === "vault") {
           setVaultReveal({ error: d.error });
         }
       })
       .catch(() => {});
-  }, [activeNav, user, selectedPlayerSquadId, squads]);
+  }, [activeNav, user, selectedPlayerSquadId, squads, myRegistration]);
 
   async function handleRevealVault() {
     if (!user) {
@@ -2181,6 +2181,31 @@ export default function ScrimSyncApp() {
                       </div>
                     )}
                   </div>
+                  {vaultReveal?.roomId ? (
+                    <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/45 p-3 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold text-emerald-300 block">🔑 ROOM ID &amp; PASSWORD READY</span>
+                        <span className="font-mono-tabular font-black text-white">
+                          ID: <span className="text-[#00f0ff]">{vaultReveal.roomId}</span> • PASS: <span className="text-[#facc15]">{vaultReveal.password}</span>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav("vault")}
+                        className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[10px] font-black text-slate-950"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-[#0b0e14]/80 border border-white/10 px-3 py-2 text-[10px] text-slate-300/80 flex items-center justify-between gap-2">
+                      <span>
+                        {isApproved
+                          ? "🔑 Approved! Match start se 5–10 min pehle Room ID & Password yahin + Room ID tab mein aa jayega."
+                          : "⏳ Payment UTR verify hote hi Room ID unlock hoga (match se 5–10 min pehle)."}
+                      </span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
                     <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 py-1.5 px-1 text-emerald-300">
                       ✓ Joined
