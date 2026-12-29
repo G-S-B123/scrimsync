@@ -1790,55 +1790,39 @@ export default function ScrimSyncApp() {
           </div>
 
           {(() => {
-            const isSmallLeague =
-              winnerAnnouncement.leagueType === "SMALL_LEAGUE" ||
-              ((!winnerAnnouncement.second.squadName || winnerAnnouncement.second.squadName === "TBD") &&
-                (!winnerAnnouncement.third.squadName || winnerAnnouncement.third.squadName === "TBD"));
-            const cards = isSmallLeague
-              ? [{ r: "1st" as const, badge: "🏆 MATCH WINNER", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" }]
-              : [
-                  { r: "1st" as const, badge: "🥇 1ST", slot: winnerAnnouncement.first, border: "border-[#facc15]/55", prizeColor: "text-[#facc15]" },
-                  { r: "2nd" as const, badge: "🥈 2ND", slot: winnerAnnouncement.second, border: "border-[#00f0ff]/40", prizeColor: "text-[#00f0ff]" },
-                  { r: "3rd" as const, badge: "🥉 3RD", slot: winnerAnnouncement.third, border: "border-[#ff4655]/35", prizeColor: "text-rose-300" },
-                ];
+            const claimObj = prizeClaims.find((c) => c.rank === "1st");
+            const isPaid = claimObj?.status === "PAID";
+            const isSelected = showClaimBox && claimRank === "1st";
             return (
-          <div className={`grid gap-2 text-center text-xs ${isSmallLeague ? "grid-cols-1" : "grid-cols-3"}`}>
-            {cards.map((item) => {
-              const isSelected = showClaimBox && claimRank === item.r;
-              const claimObj = prizeClaims.find((c) => c.rank === item.r);
-              const isPaid = claimObj?.status === "PAID";
-              return (
+              <div className="grid grid-cols-1 gap-2 text-center text-xs">
                 <button
-                  key={item.r}
                   type="button"
                   onClick={() => {
-                    setClaimRank(item.r);
+                    setClaimRank("1st");
                     setShowClaimBox(true);
                     setKeyError("");
-                    if (unlockedRank !== item.r) setUnlockedRank(null);
+                    if (unlockedRank !== "1st") setUnlockedRank(null);
                   }}
-                  className={`rounded-2xl bg-[#0f141d] border p-2.5 space-y-1 text-center transition active:scale-[0.97] ${
+                  className={`rounded-2xl bg-[#0f141d] border p-3.5 space-y-1.5 text-center transition active:scale-[0.98] ${
                     isSelected
                       ? "border-[#ff4655] ring-2 ring-amber-400/30"
-                      : `${item.border} hover:border-[#ff4655]/60`
+                      : "border-[#facc15]/55 hover:border-[#ff4655]/60"
                   }`}
                 >
-                  <span className={`text-[10px] font-black block ${item.prizeColor}`}>
-                    {item.badge}
+                  <span className="text-[11px] font-black block text-[#facc15]">
+                    🏆 MATCH WINNER
                   </span>
-                  <span className="font-bold text-white block truncate">
-                    {item.slot.squadName}
+                  <span className="text-base font-black text-white block truncate">
+                    {winnerAnnouncement.first.squadName}
                   </span>
-                  <span className={`text-[11px] font-black block font-mono-tabular ${item.prizeColor}`}>
-                    {item.slot.prize}
+                  <span className="text-xs font-black block font-mono-tabular text-[#facc15]">
+                    {winnerAnnouncement.first.prize}
                   </span>
-                  <span className="inline-block rounded-full bg-[#ff4655]/30 px-2 py-0.5 text-[9px] font-bold text-slate-100">
-                    {isPaid ? (claimObj?.utr ? `Paid ✓ (${claimObj.utr})` : "Paid ✓") : "Claim →"}
+                  <span className="inline-block rounded-full bg-[#ff4655]/30 px-3 py-0.5 text-[10px] font-bold text-slate-100">
+                    {isPaid ? (claimObj?.utr ? `Paid ✓ (UTR: ${claimObj.utr})` : "Paid ✓") : "Claim Prize →"}
                   </span>
                 </button>
-              );
-            })}
-          </div>
+              </div>
             );
           })()}
           {winnerAnnouncement.winnerPosterUrl && (
