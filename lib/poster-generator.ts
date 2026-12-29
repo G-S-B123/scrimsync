@@ -31,24 +31,19 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function drawRoundedRect(
+function drawSkewedRibbon(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  r: number
+  skew = 16
 ) {
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.moveTo(x + skew, y);
+  ctx.lineTo(x + w + skew, y);
+  ctx.lineTo(x + w - skew, y + h);
+  ctx.lineTo(x - skew, y + h);
   ctx.closePath();
 }
 
@@ -91,269 +86,244 @@ export async function generateEsportsPosterDataUrl(
     loadImage(t.iconSrc || "/icon.png"),
   ]);
 
-  const modeLower = (t.mode || "").toLowerCase();
-  const accentA = modeLower.includes("1v1")
-    ? "#ff6b35"
-    : modeLower.includes("2v2")
-      ? "#a855f7"
-      : modeLower.includes("3v3")
-        ? "#10b981"
-        : "#00f0ff";
-  const accentB = modeLower.includes("1v1")
-    ? "#facc15"
-    : modeLower.includes("2v2")
-      ? "#00f0ff"
-      : "#ff4655";
-
-  // 1. Base esports artwork background (or dark fallback)
+  // 1. Full-bleed esports character artwork with cinematic vignette
   if (bgImg) {
     ctx.drawImage(bgImg, 0, 0, W, H);
-    // Left-side subtle readability scrim + bottom dark gradient
-    const leftGrad = ctx.createLinearGradient(0, 0, W * 0.62, 0);
-    leftGrad.addColorStop(0, "rgba(7, 11, 20, 0.84)");
-    leftGrad.addColorStop(0.65, "rgba(7, 11, 20, 0.35)");
-    leftGrad.addColorStop(1, "rgba(7, 11, 20, 0.0)");
-    ctx.fillStyle = leftGrad;
-    ctx.fillRect(0, 0, W, 620);
+    // Warm orange/gold & cyan esports lighting overlay
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 340);
+    topScrim.addColorStop(0, "rgba(6, 9, 16, 0.88)");
+    topScrim.addColorStop(1, "rgba(6, 9, 16, 0.0)");
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 340);
 
-    const bottomGrad = ctx.createLinearGradient(0, 440, 0, H);
-    bottomGrad.addColorStop(0, "rgba(8, 12, 20, 0.0)");
-    bottomGrad.addColorStop(0.24, "rgba(8, 12, 20, 0.86)");
-    bottomGrad.addColorStop(1, "rgba(8, 12, 20, 0.98)");
-    ctx.fillStyle = bottomGrad;
-    ctx.fillRect(0, 440, W, H - 440);
+    const botScrim = ctx.createLinearGradient(0, 560, 0, H);
+    botScrim.addColorStop(0, "rgba(6, 9, 16, 0.0)");
+    botScrim.addColorStop(0.28, "rgba(6, 9, 16, 0.88)");
+    botScrim.addColorStop(1, "rgba(6, 9, 16, 0.99)");
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(0, 560, W, H - 560);
   } else {
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#080c14");
-    bg.addColorStop(1, "#090b12");
-    ctx.fillStyle = bg;
+    ctx.fillStyle = "#080c14";
     ctx.fillRect(0, 0, W, H);
   }
 
-  // Outer frame + top accent bar
-  drawRoundedRect(ctx, 32, 32, W - 64, H - 64, 30);
-  ctx.strokeStyle = `${accentA}66`;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // Fiery diagonal speed slashes for pro esports flyer energy
+  ctx.save();
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.14)";
+  ctx.lineWidth = 4;
+  for (let i = -200; i < W + 300; i += 140) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i - 260, H);
+    ctx.stroke();
+  }
+  ctx.restore();
 
-  const topGrad = ctx.createLinearGradient(70, 32, W - 70, 32);
-  topGrad.addColorStop(0, accentA);
-  topGrad.addColorStop(0.5, "#facc15");
-  topGrad.addColorStop(1, accentB);
-  ctx.fillStyle = topGrad;
-  ctx.fillRect(70, 32, W - 140, 7);
+  // Outer glowing esports border
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(20, 20, W - 40, H - 40);
 
-  // 2. Top Header: Real UK App Icon + Brand + Mode Pill
+  // 2. TOP HEADER: Centered/Balanced UK App Icon + Organizer Brand + Mode Ribbon
   if (iconImg) {
     ctx.save();
+    ctx.shadowColor = "rgba(0, 240, 255, 0.65)";
+    ctx.shadowBlur = 18;
     ctx.beginPath();
-    ctx.arc(106, 98, 32, 0, Math.PI * 2);
+    ctx.arc(92, 82, 34, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(iconImg, 74, 66, 64, 64);
+    ctx.drawImage(iconImg, 58, 48, 68, 68);
     ctx.restore();
     ctx.beginPath();
-    ctx.arc(106, 98, 32, 0, Math.PI * 2);
-    ctx.strokeStyle = accentA;
-    ctx.lineWidth = 2.5;
+    ctx.arc(92, 82, 34, 0, Math.PI * 2);
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 3;
     ctx.stroke();
   }
 
   ctx.fillStyle = "#facc15";
-  ctx.font = "900 25px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SCRIMSYNC ESPORTS", iconImg ? 154 : 74, 96);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-  ctx.fillText("OFFICIAL FREE FIRE TOURNAMENT", iconImg ? 154 : 74, 120);
+  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    `${(t.organizerName || "UK02 BLOODY").toUpperCase()} PRESENTS`,
+    iconImg ? 142 : 56,
+    78
+  );
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "800 17px system-ui, -apple-system, sans-serif";
+  ctx.fillText("FREE FIRE OFFICIAL CUSTOM TOURNAMENT", iconImg ? 142 : 56, 102);
 
   const modeBadge = `${(t.map || "BERMUDA").toUpperCase()} • ${(t.mode || "4v4 SQUAD").toUpperCase()}`;
-  ctx.font = "800 21px system-ui, -apple-system, sans-serif";
-  const badgeW = ctx.measureText(modeBadge).width + 40;
-  drawRoundedRect(ctx, W - 70 - badgeW, 70, badgeW, 48, 14);
-  ctx.fillStyle = "rgba(8,12,20,0.78)";
+  ctx.font = "900 21px system-ui, -apple-system, sans-serif";
+  const bw = ctx.measureText(modeBadge).width + 44;
+  drawSkewedRibbon(ctx, W - 64 - bw, 56, bw, 46, 12);
+  ctx.fillStyle = "#ff4655";
   ctx.fill();
-  ctx.strokeStyle = accentA;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = accentA;
-  ctx.fillText(modeBadge, W - 70 - badgeW + 20, 101);
-
-  // 3. Tournament Title (Left-aligned in upper-left so artwork fighters shine on the right!)
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.9)";
-  ctx.shadowBlur = 18;
   ctx.fillStyle = "#ffffff";
-  ctx.font = "900 62px system-ui, -apple-system, sans-serif";
-  const titleLines = wrapTextLines(ctx, (t.title || "FREE FIRE TOURNAMENT").toUpperCase(), 500, 3);
-  let ty = 225;
+  ctx.fillText(modeBadge, W - 64 - bw + 22, 87);
+
+  // 3. MASSIVE 3D METALLIC / GOLD TITLE BANNER
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.95)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 6;
+  ctx.font = "900 72px system-ui, -apple-system, sans-serif";
+  const titleLines = wrapTextLines(
+    ctx,
+    (t.title || "UK02 MORNING CLASH #1").toUpperCase(),
+    W - 140,
+    2
+  );
+  let ty = 192;
   for (const line of titleLines) {
-    ctx.fillText(line, 74, ty);
-    ty += 70;
+    const tGrad = ctx.createLinearGradient(0, ty - 58, 0, ty + 8);
+    tGrad.addColorStop(0, "#ffffff");
+    tGrad.addColorStop(0.55, "#fef08a");
+    tGrad.addColorStop(1, "#f59e0b");
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 10;
+    ctx.strokeText(line, W / 2, ty);
+    ctx.fillStyle = tGrad;
+    ctx.fillText(line, W / 2, ty);
+    ty += 76;
   }
   ctx.restore();
 
-  // 4. Match Time + Form Closes + 5-Min Max Wait Bar
-  let y = 515;
-  const hasDeadline = Boolean((t.formDeadline || "").trim());
-  drawRoundedRect(ctx, 70, y, W - 140, hasDeadline ? 104 : 86, 20);
-  ctx.fillStyle = "rgba(13, 19, 31, 0.88)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.18)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  // 4. HERO PRIZE POOL & ENTRY RIBBONS (Lower-center over dramatic gradient, leaving fighters clear!)
+  let y = 720;
 
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-  ctx.fillText("MATCH TIME", 98, y + 31);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 30px system-ui, -apple-system, sans-serif";
-  ctx.fillText(t.startsIn || "11:30 AM", 98, y + 64);
-  if (hasDeadline) {
-    ctx.fillStyle = "#00f0ff";
-    ctx.font = "800 20px system-ui, -apple-system, sans-serif";
-    ctx.fillText(`FORM CLOSES: ${t.formDeadline!.trim()}`, 98, y + 92);
-  }
-
-  const graceText = "⏱ 5-MIN MAX WAIT";
-  ctx.font = "900 21px system-ui, -apple-system, sans-serif";
-  const gw = ctx.measureText(graceText).width + 36;
-  drawRoundedRect(ctx, W - 96 - gw, y + (hasDeadline ? 28 : 19), gw, 48, 12);
-  ctx.fillStyle = "rgba(255,70,85,0.24)";
-  ctx.fill();
-  ctx.strokeStyle = "#ff4655";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = "#fda4af";
-  ctx.fillText(graceText, W - 96 - gw + 18, y + (hasDeadline ? 59 : 50));
-
-  y += hasDeadline ? 124 : 106;
-
-  // 5. Dynamic Info Cards (ONLY filled fields!)
-  const cards: Array<{ label: string; value: string; color: string; border: string }> = [];
-  if (hasVal(t.entry)) {
-    cards.push({ label: "ENTRY FEE", value: t.entry!.trim(), color: "#00f0ff", border: "rgba(0,240,255,0.45)" });
-  }
-  cards.push({
-    label: "MATCHES",
-    value: `${t.totalMatches || 1} ${(t.totalMatches || 1) === 1 ? "Match" : "Matches"}`,
-    color: "#ffffff",
-    border: "rgba(255,255,255,0.2)",
-  });
   if (hasVal(t.prize)) {
-    cards.push({ label: "PRIZE POOL", value: t.prize!.trim(), color: "#facc15", border: "rgba(250,204,21,0.5)" });
+    // Huge Glowing Gold Prize Pool Centerpiece
+    drawSkewedRibbon(ctx, 130, y, W - 260, 108, 22);
+    const pGrad = ctx.createLinearGradient(130, y, W - 130, y + 108);
+    pGrad.addColorStop(0, "#b45309");
+    pGrad.addColorStop(0.5, "#facc15");
+    pGrad.addColorStop(1, "#ea580c");
+    ctx.fillStyle = pGrad;
+    ctx.fill();
+    ctx.strokeStyle = "#fef08a";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#1c1917";
+    ctx.font = "900 22px system-ui, -apple-system, sans-serif";
+    ctx.fillText("🏆 WINNER PRIZE POOL", W / 2, y + 34);
+    ctx.font = "900 56px system-ui, -apple-system, sans-serif";
+    ctx.fillText(t.prize!.trim(), W / 2, y + 92);
+    ctx.restore();
+    y += 128;
   }
 
-  const gap = 18;
-  const cardW = (W - 140 - gap * (cards.length - 1)) / cards.length;
-  cards.forEach((c, idx) => {
-    const cx = 70 + idx * (cardW + gap);
-    drawRoundedRect(ctx, cx, y, cardW, 118, 20);
-    ctx.fillStyle = "rgba(13, 19, 31, 0.94)";
+  // Optional 1st/2nd/3rd breakdown (only if filled)
+  const subPrizes: string[] = [];
+  if (hasVal(t.firstPrize)) subPrizes.push(`🥇 1ST: ${t.firstPrize!.trim()}`);
+  if (hasVal(t.secondPrize)) subPrizes.push(`🥈 2ND: ${t.secondPrize!.trim()}`);
+  if (hasVal(t.thirdPrize)) subPrizes.push(`🥉 3RD: ${t.thirdPrize!.trim()}`);
+  if (subPrizes.length > 0) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 26px system-ui, -apple-system, sans-serif";
+    ctx.fillText(subPrizes.join("   •   "), W / 2, y + 24);
+    ctx.restore();
+    y += 46;
+  }
+
+  // Slanted Match Info Ribbons: Entry | Matches | Match Time | Form Closes
+  const pills: Array<{ label: string; val: string; bg: string; fg: string }> = [];
+  if (hasVal(t.entry)) {
+    pills.push({ label: "ENTRY", val: t.entry!.trim(), bg: "#00f0ff", fg: "#06101a" });
+  }
+  pills.push({
+    label: "FORMAT",
+    val: `${t.totalMatches || 1} ${(t.totalMatches || 1) === 1 ? "MATCH" : "MATCHES"}`,
+    bg: "#1e293b",
+    fg: "#ffffff",
+  });
+  pills.push({
+    label: "START",
+    val: (t.startsIn || "11:30 AM").toUpperCase(),
+    bg: "#ff4655",
+    fg: "#ffffff",
+  });
+  if ((t.formDeadline || "").trim()) {
+    pills.push({
+      label: "FORM CUTOFF",
+      val: t.formDeadline!.trim().toUpperCase(),
+      bg: "#facc15",
+      fg: "#0f172a",
+    });
+  }
+
+  const gap = 22;
+  const totalW = W - 120;
+  const pw = (totalW - gap * (pills.length - 1)) / pills.length;
+  pills.forEach((p, idx) => {
+    const px = 60 + idx * (pw + gap);
+    drawSkewedRibbon(ctx, px, y, pw, 82, 12);
+    ctx.fillStyle = p.bg;
     ctx.fill();
-    ctx.strokeStyle = c.border;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "800 18px system-ui, -apple-system, sans-serif";
-    ctx.fillText(c.label, cx + 24, y + 40);
-    ctx.fillStyle = c.color;
-    ctx.font = "900 40px system-ui, -apple-system, sans-serif";
-    ctx.fillText(c.value, cx + 24, y + 92);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = p.fg;
+    ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+    ctx.fillText(p.label, px + pw / 2, y + 28);
+    ctx.font = "900 28px system-ui, -apple-system, sans-serif";
+    ctx.fillText(p.val, px + pw / 2, y + 66);
+    ctx.restore();
   });
 
-  y += 136;
+  y += 108;
 
-  // 6. Optional 1st / 2nd / 3rd Prize Pills
-  const prizes: Array<{ label: string; value: string; color: string; bg: string }> = [];
-  if (hasVal(t.firstPrize)) {
-    prizes.push({ label: "🥇 1ST", value: t.firstPrize!.trim(), color: "#facc15", bg: "rgba(250,204,21,0.14)" });
-  }
-  if (hasVal(t.secondPrize)) {
-    prizes.push({ label: "🥈 2ND", value: t.secondPrize!.trim(), color: "#00f0ff", bg: "rgba(0,240,255,0.12)" });
-  }
-  if (hasVal(t.thirdPrize)) {
-    prizes.push({ label: "🥉 3RD", value: t.thirdPrize!.trim(), color: "#e2e8f0", bg: "rgba(255,255,255,0.08)" });
-  }
-  if (prizes.length > 0) {
-    const pw = (W - 140 - gap * (prizes.length - 1)) / prizes.length;
-    prizes.forEach((p, idx) => {
-      const px = 70 + idx * (pw + gap);
-      drawRoundedRect(ctx, px, y, pw, 74, 16);
-      ctx.fillStyle = p.bg;
-      ctx.fill();
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = p.color;
-      ctx.font = "900 26px system-ui, -apple-system, sans-serif";
-      ctx.fillText(`${p.label}: ${p.value}`, px + 22, y + 47);
-    });
-    y += 94;
-  }
-
-  // 7. Crisp 1-Line Rules Box
-  const ruleBoxH = H - y - 146;
-  drawRoundedRect(ctx, 70, y, W - 140, ruleBoxH, 22);
-  ctx.fillStyle = "rgba(11, 16, 26, 0.94)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,70,85,0.38)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
+  // 5. COMPACT PRO RULES STRIP (Scannable, punchy, no giant essay!)
+  drawSkewedRibbon(ctx, 76, y, W - 152, 40, 10);
   ctx.fillStyle = "#ff4655";
-  ctx.font = "900 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText("OFFICIAL TOURNAMENT RULES", 98, y + 42);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 20px system-ui, -apple-system, sans-serif";
+  ctx.fillText("⚡ RULES: 5-MIN WAIT  •  MOBILE ONLY  •  12-DIGIT UTR VERIFIED", 104, y + 27);
 
-  const rules = [
-    "• Timing & Cutoff: Form deadline ke baad entry lock • Start pe sirf 5 min wait.",
-    "• Device & 4v4: Mobile only • No Emulator, Grenade, Double Vector, Roof, Hack.",
-    "• Revive/Tool: Forbidden revive ya tool pe team usi time out + No refund.",
-    "• No Refund/Wrong QR: Room ID baad no refund • Galat QR pe repay nahi.",
-    "• Net & Proof: Player net/crash pe rematch nahi • Dispute proof 5 min mein do.",
-    "• 18+ Skill Game & UTR: 12-digit UTR verified • Organizer decision final.",
-  ];
+  y += 62;
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "700 21px system-ui, -apple-system, sans-serif";
-  let ry = y + 84;
-  const step = Math.min(44, Math.floor((ruleBoxH - 96) / rules.length));
-  for (const r of rules) {
-    ctx.fillText(r, 98, ry);
-    ry += step;
+  const shortRules = [
+    "• NO GRENADE  • NO DOUBLE VECTOR  • NO ROOF CAMPING  • NO EMULATOR / HACK",
+    "• FORBIDDEN REVIVE / TOOL = TEAM OUT + NO REFUND  • NET/LAG = PLAYER OWN RISK",
+    "• NO REFUND AFTER ROOM ID  • 5-MIN PROOF RULE  • ORGANIZER DECISION FINAL",
+  ];
+  for (const r of shortRules) {
+    ctx.fillText(r, 76, y);
+    y += 34;
   }
 
-  // 8. Footer CTA with App Icon
-  drawRoundedRect(ctx, 70, H - 126, W - 140, 72, 16);
-  ctx.fillStyle = "rgba(0,240,255,0.12)";
+  // 6. BOTTOM APP DOWNLOAD BAR WITH UK ICON
+  drawSkewedRibbon(ctx, 74, H - 122, W - 148, 72, 14);
+  ctx.fillStyle = "rgba(0, 240, 255, 0.14)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(0,240,255,0.4)";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#00f0ff";
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
   if (iconImg) {
     ctx.save();
     ctx.beginPath();
-    ctx.arc(108, H - 90, 22, 0, Math.PI * 2);
+    ctx.arc(114, H - 86, 24, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    ctx.drawImage(iconImg, 86, H - 112, 44, 44);
+    ctx.drawImage(iconImg, 90, H - 110, 48, 48);
     ctx.restore();
   }
 
-  const fx = iconImg ? 144 : 96;
+  const fx = iconImg ? 154 : 98;
   ctx.fillStyle = "#ffffff";
-  ctx.font = "800 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText(
-    "📲 APP LINK IN INSTAGRAM BIO (@uk_02__bloody_) — TAP TO DOWNLOAD",
-    fx,
-    H - 95
-  );
-  ctx.fillStyle = accentA;
+  ctx.font = "900 21px system-ui, -apple-system, sans-serif";
+  ctx.fillText("📲 APP LINK IN INSTAGRAM BIO (@uk_02__bloody_) — TAP TO DOWNLOAD", fx, H - 92);
+  ctx.fillStyle = "#facc15";
   ctx.font = "800 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText(
-    `HOSTED BY ${(t.organizerName || "UK02 BLOODY").toUpperCase()}  •  scrimsync-red.vercel.app/ScrimSync.apk`,
-    fx,
-    H - 67
-  );
+  ctx.fillText("DOWNLOAD NOW: scrimsync-red.vercel.app/ScrimSync.apk", fx, H - 64);
 
   return canvas.toDataURL("image/png");
 }
