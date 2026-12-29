@@ -25,18 +25,23 @@ function getDailySeriesNumber(): number {
 
 export async function GET(req: NextRequest) {
   const includeQr = req.nextUrl.searchParams.get("includeQr") === "1";
+  const reqUid = req.nextUrl.searchParams.get("uid")?.trim() || "";
   const seriesTitle = `SCRIMSYNC NIGHT SERIES #${getDailySeriesNumber()}`;
   const squads = await dbListSquads();
   const contacts =
     (scrimStore as unknown as {
       squadContacts?: Record<string, { phone?: string; qr?: string; utr?: string }>;
     }).squadContacts || {};
-  const enrichedSquads = squads.map((s) => ({
-    ...s,
-    captainPhone: includeQr ? (s.captainPhone || contacts[s.id]?.phone || "") : "",
-    captainQr: includeQr ? (s.captainQr || contacts[s.id]?.qr || "") : "",
-    entryUtr: includeQr ? (s.entryUtr || contacts[s.id]?.utr || "") : "",
-  }));
+  const enrichedSquads = squads.map((s) => {
+    const isOwn = Boolean(reqUid && s.captainUid.trim() === reqUid);
+    const showPrivate = includeQr || isOwn;
+    return {
+      ...s,
+      captainPhone: showPrivate ? (s.captainPhone || contacts[s.id]?.phone || "") : "",
+      captainQr: showPrivate ? (s.captainQr || contacts[s.id]?.qr || "") : "",
+      entryUtr: showPrivate ? (s.entryUtr || contacts[s.id]?.utr || "") : "",
+    };
+  });
   const standings = calculateStandings(scrimStore.results);
   const instaSlotText = formatInstaSlotList(
     seriesTitle,

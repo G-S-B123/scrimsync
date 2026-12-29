@@ -15,7 +15,7 @@ import {
 } from "firebase/auth";
 import { getFirebaseAuth, googleProvider, isFirebaseConfigured } from "@/lib/firebase";
 import { generateEsportsPosterDataUrl } from "@/lib/poster-generator";
-import { isRegistrationClosed, parseMatchStartIst } from "@/lib/deadline";
+import { isRegistrationClosed } from "@/lib/deadline";
 
 const HOST_SAFETY_RULES: Array<[string, string]> = [
   ["1. 100% Skill Game (No Gambling):", "ScrimSync sirf skill-based Free Fire tournaments host karta hai — koi betting ya satta nahi."],
@@ -76,6 +76,9 @@ interface Squad {
   slotNumber: number;
   name: string;
   captainUid: string;
+  captainPhone?: string;
+  captainQr?: string;
+  entryUtr?: string;
   checkedIn: boolean;
   trustScore: number;
 }
@@ -234,29 +237,7 @@ const FEATURED_EVENTS: Array<{
 ];
 
 function MatchCountdown({ fallback }: { fallback: string }) {
-  const [tick, setTick] = useState("");
-  useEffect(() => {
-    const updateClock = () => {
-      const target = parseMatchStartIst(fallback);
-      if (!target) {
-        setTick(fallback);
-        return;
-      }
-      const diff = Math.floor((target.getTime() - Date.now()) / 1000);
-      if (diff <= 0) {
-        setTick("LIVE NOW 🔥");
-        return;
-      }
-      const h = Math.floor(diff / 3600);
-      const m = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
-      const s = String(diff % 60).padStart(2, "0");
-      setTick(h > 0 ? `⏱ ${String(h).padStart(2, "0")}h ${m}m ${s}s` : `⏱ ${m}m ${s}s`);
-    };
-    updateClock();
-    const t = setInterval(updateClock, 1000);
-    return () => clearInterval(t);
-  }, [fallback]);
-  return <>{tick || fallback}</>;
+  return <>⏰ {fallback || "10:30 AM"}</>;
 }
 
 export default function ScrimSyncApp() {
@@ -419,8 +400,19 @@ export default function ScrimSyncApp() {
   }, []);
 
   async function loadData() {
+    let activeUidForFetch = "";
+    try {
+      const savedU = localStorage.getItem("scrimsync_user");
+      if (savedU) activeUidForFetch = (JSON.parse(savedU)?.freeFireUid || "").trim();
+      if (!activeUidForFetch) {
+        const savedR = localStorage.getItem("scrimsync_my_reg");
+        if (savedR) activeUidForFetch = (JSON.parse(savedR)?.captainUid || "").trim();
+      }
+    } catch {
+      // ignore
+    }
     const [tRes, vRes, wRes] = await Promise.all([
-      fetch("/api/tournaments"),
+      fetch(activeUidForFetch ? `/api/tournaments?uid=${encodeURIComponent(activeUidForFetch)}` : "/api/tournaments"),
       fetch("/api/vault"),
       fetch("/api/winners"),
     ]);
@@ -2141,9 +2133,9 @@ export default function ScrimSyncApp() {
               const displayName = mySquad?.name || myRegistration?.squadName || "";
               const displaySlot = mySquad?.slotNumber || myRegistration?.slotNumber || 1;
               const displayUid = mySquad?.captainUid || myRegistration?.captainUid || activeUid;
-              const displayPhone = myRegistration?.captainPhone || "";
-              const displayUtr = myRegistration?.entryUtr || "";
-              const displayQr = myRegistration?.captainQr || "";
+              const displayPhone = mySquad?.captainPhone || myRegistration?.captainPhone || "";
+              const displayUtr = mySquad?.entryUtr || myRegistration?.entryUtr || "";
+              const displayQr = mySquad?.captainQr || myRegistration?.captainQr || "";
               const isApproved = Boolean(mySquad?.checkedIn);
               const roomReady = Boolean(mySquad && authorizedSquadIds.includes(mySquad.id));
               return (
