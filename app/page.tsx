@@ -437,20 +437,34 @@ export default function ScrimSyncApp() {
       }
       if (Array.isArray(tData.customTournaments)) {
         const list = tData.customTournaments as typeof FEATURED_EVENTS;
-        if (firstLoadDoneRef.current) {
-          const newest = list.find((t) => !knownTournamentIdsRef.current.has(t.id));
-          if (newest) {
-            const msg = `🔥 New Match Live: ${newest.title} (${newest.mode} • ${newest.entry})`;
-            setLiveAlert(msg);
-            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-              new Notification("ScrimSync — New Match Live!", {
-                body: `${newest.title} • ${newest.mode} • ${newest.startsIn}`,
-                icon: "/uk-icon.svg",
-              });
-            }
+        let seenSaved: string[] = [];
+        try {
+          const rawSeen = localStorage.getItem("scrimsync_seen_tournaments");
+          if (rawSeen) seenSaved = JSON.parse(rawSeen) as string[];
+        } catch {
+          // ignore
+        }
+        const seenSet = new Set([...knownTournamentIdsRef.current, ...seenSaved]);
+        const newest = list.find((t) => !seenSet.has(t.id));
+        if (newest && (firstLoadDoneRef.current || seenSaved.length > 0)) {
+          const msg = `🔥 New Match Live: ${newest.title} (${newest.mode}${newest.entry ? ` • ${newest.entry}` : ""})`;
+          setLiveAlert(msg);
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification("ScrimSync — New Match Live!", {
+              body: `${newest.title} • ${newest.mode} • ${newest.startsIn}`,
+              icon: "/uk-icon.svg",
+            });
           }
         }
         list.forEach((t) => knownTournamentIdsRef.current.add(t.id));
+        try {
+          localStorage.setItem(
+            "scrimsync_seen_tournaments",
+            JSON.stringify(Array.from(knownTournamentIdsRef.current).slice(-30))
+          );
+        } catch {
+          // ignore
+        }
         firstLoadDoneRef.current = true;
         setCustomEvents(list);
       }

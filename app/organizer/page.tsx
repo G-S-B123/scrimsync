@@ -113,6 +113,9 @@ export default function OrganizerDashboard() {
   const [selectedTournamentId, setSelectedTournamentId] = useState("");
   const [activeLeague, setActiveLeague] = useState<"SMALL_LEAGUE" | "GRAND_LEAGUE">("SMALL_LEAGUE");
   const [winnerMsg, setWinnerMsg] = useState("");
+  const [approvalAlert, setApprovalAlert] = useState("");
+  const knownSquadIdsRef = useRef<Set<string>>(new Set());
+  const firstOrgLoadRef = useRef(false);
   const [directPayoutRank, setDirectPayoutRank] = useState<"1st" | "2nd" | "3rd">("1st");
   const [directPayoutMsg, setDirectPayoutMsg] = useState("");
   const [claimKeys, setClaimKeys] = useState<Record<"1st" | "2nd" | "3rd", string> | null>(null);
@@ -199,7 +202,26 @@ export default function OrganizerDashboard() {
     }
     if (tRes.ok) {
       const tData = await tRes.json();
-      setSquads(tData.squads || []);
+      const nextSquads = (tData.squads || []) as Squad[];
+      if (firstOrgLoadRef.current) {
+        const newPending = nextSquads.filter(
+          (sq) => !knownSquadIdsRef.current.has(sq.id) && !sq.checkedIn
+        );
+        if (newPending.length > 0) {
+          const latest = newPending[0];
+          const msg = `🔔 New Form Approval Request: ${latest.name} (UID: ${latest.captainUid}${latest.entryUtr ? ` • UTR: ${latest.entryUtr}` : ""})`;
+          setApprovalAlert(msg);
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification("ScrimSync — Form Approval Request!", {
+              body: `${latest.name} ne form submit kiya hai. Approve karne ke liye click karein.`,
+              icon: "/uk-icon.svg",
+            });
+          }
+        }
+      }
+      nextSquads.forEach((sq) => knownSquadIdsRef.current.add(sq.id));
+      firstOrgLoadRef.current = true;
+      setSquads(nextSquads);
       if (Array.isArray(tData.customTournaments)) {
         setLiveTournaments(tData.customTournaments);
       }
@@ -224,6 +246,12 @@ export default function OrganizerDashboard() {
     const diffDays = Math.floor((today.getTime() - start.getTime()) / 86400000);
     setTournamentTitle(`ScrimSync Night Series #${14 + Math.max(0, diffDays)}`);
     loadOrganizerData();
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    const pollTimer = setInterval(() => {
+      void loadOrganizerData();
+    }, 15000);
     try {
       const saved = localStorage.getItem("scrimsync_organizer");
       if (saved) {
@@ -263,7 +291,10 @@ export default function OrganizerDashboard() {
       }
     };
     window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    return () => {
+      clearInterval(pollTimer);
+      window.removeEventListener("popstate", onPopState);
+    };
   }, []);
 
   useEffect(() => {
@@ -846,6 +877,17 @@ export default function OrganizerDashboard() {
             >
               Logout
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof Notification !== "undefined") {
+                  Notification.requestPermission().catch(() => {});
+                }
+              }}
+              className="rounded-xl bg-[#161b22] hover:bg-cyan-500/20 border border-cyan-400/25 px-2.5 py-1.5 text-[11px] font-bold text-[#00f0ff] whitespace-nowrap"
+            >
+              🔔 Alerts
+            </button>
             <Link
               href="/"
               className="rounded-xl bg-[#161b22] hover:bg-purple-900/40 border border-cyan-400/25 px-3 py-1.5 text-[11px] font-bold text-slate-100 whitespace-nowrap"
@@ -857,6 +899,30 @@ export default function OrganizerDashboard() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        {approvalAlert && (
+          <div className="rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/20 to-rose-500/20 px-4 py-3 flex items-center justify-between gap-2 text-xs shadow-lg">
+            <span className="font-bold text-amber-200">{approvalAlert}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setOrgStep("vault");
+                  setApprovalAlert("");
+                }}
+                className="rounded-xl bg-[#00f0ff] px-3 py-1 text-[11px] font-black text-slate-950"
+              >
+                Approve →
+              </button>
+              <button
+                type="button"
+                onClick={() => setApprovalAlert("")}
+                className="rounded-xl bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
         {/* Modern Segmented Glass Step Bar */}
         <div className="grid grid-cols-4 gap-1 rounded-2xl bg-[#111722] p-1 border border-white/10 shadow-lg">
           {(
