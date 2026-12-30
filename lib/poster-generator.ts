@@ -297,26 +297,27 @@ export async function generateEsportsPosterDataUrl(
 
   y += 108;
 
-  // 5. COMPACT PRO RULES STRIP (Scannable, punchy, no giant essay!)
+  // 5. FULL OFFICIAL RULES STRIP
   drawSkewedRibbon(ctx, 76, y, W - 152, 40, 10);
   ctx.fillStyle = "#ff4655";
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("⚡ RULES: 5-MIN WAIT  •  MOBILE ONLY  •  12-DIGIT UTR VERIFIED", 104, y + 27);
+  ctx.fillText("⚡ OFFICIAL RULES: 5-MIN WAIT  •  MOBILE ONLY  •  12-DIGIT UTR VERIFIED", 96, y + 27);
 
-  y += 62;
+  y += 56;
   ctx.fillStyle = "#e2e8f0";
-  ctx.font = "700 21px system-ui, -apple-system, sans-serif";
+  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
   const shortRules = [
-    "• NO GRENADE  • NO DOUBLE VECTOR  • NO ROOF CAMPING  • NO EMULATOR / HACK",
-    "• FORBIDDEN REVIVE / TOOL = TEAM OUT + NO REFUND  • NET/LAG = PLAYER OWN RISK",
-    "• CUSTOM ROOM ADMIN KE ACCORDING BANEGA — WAISE HI KHELNA PADEGA",
-    "• NO REFUND AFTER ROOM ID  • 5-MIN PROOF RULE  • ORGANIZER DECISION FINAL",
+    "• MOBILE ONLY: No Emulator, No Hack/Panel, No Teaming (Permanent Ban)",
+    "• BANS: No Grenade, No Double Vector, No Roof Camping, No Forbidden Revive/Tool",
+    "• NO REFUND AFTER ROOM ID • Fake UTR / Unknown UID / Room Leak = Squad Ban",
+    "• NET/CALL/CRASH = Player Risk (No Rematch) • 5-Min Screen-Rec Proof Rule",
+    "• PRIZE: Leader QR/UPI par milega • Custom Settings & Organizer Decision FINAL",
   ];
   for (const r of shortRules) {
     ctx.fillText(r, 76, y);
-    y += 34;
+    y += 28;
   }
 
   // 6. BOTTOM APP DOWNLOAD BAR WITH UK ICON
