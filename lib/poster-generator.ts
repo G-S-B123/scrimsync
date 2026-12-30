@@ -81,16 +81,30 @@ export async function generateEsportsPosterDataUrl(
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
 
-  const isEvening = (t.startsIn || "").toLowerCase().includes("pm") || (t.title || "").toLowerCase().includes("evening") || (t.title || "").toLowerCase().includes("night");
+  const lowerTitle = (t.title || "").toLowerCase();
+  const isWinter = lowerTitle.includes("winter") || lowerTitle.includes("frost") || lowerTitle.includes("snow") || lowerTitle.includes("cold") || lowerTitle.includes("frozen");
+  const isEvening = (t.startsIn || "").toLowerCase().includes("pm") || lowerTitle.includes("evening") || lowerTitle.includes("night");
+  const chosenBg =
+    t.bgSrc ||
+    (isWinter
+      ? "/ff-winterlands.jpg"
+      : lowerTitle.includes("custom") || lowerTitle.includes("duel") || lowerTitle.includes("1v1")
+        ? "/ff-custom-clash.jpg"
+        : isEvening
+          ? "/ff-cobra-mp40.jpg"
+          : "/poster-bg.jpg");
   const [bgImg, iconImg] = await Promise.all([
-    loadImage(t.bgSrc || (isEvening ? "/poster-evening-bg.jpg" : "/poster-bg.jpg")),
+    loadImage(chosenBg),
     loadImage(t.iconSrc || "/icon.png"),
   ]);
 
-  // 1. Full-bleed esports character artwork with cinematic vignette
+  // 1. Full-bleed Free Fire MAX artwork with proportional cover crop & cinematic vignette
   if (bgImg) {
-    ctx.drawImage(bgImg, 0, 0, W, H);
-    // Warm orange/gold & cyan esports lighting overlay
+    const scale = Math.max(W / bgImg.width, H / bgImg.height);
+    const dw = bgImg.width * scale;
+    const dh = bgImg.height * scale;
+    ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    // Warm orange/gold & cyan Free Fire esports lighting overlay
     const topScrim = ctx.createLinearGradient(0, 0, 0, 340);
     topScrim.addColorStop(0, "rgba(6, 9, 16, 0.88)");
     topScrim.addColorStop(1, "rgba(6, 9, 16, 0.0)");
@@ -152,7 +166,11 @@ export async function generateEsportsPosterDataUrl(
   );
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "800 17px system-ui, -apple-system, sans-serif";
-  ctx.fillText("FREE FIRE OFFICIAL CUSTOM TOURNAMENT", iconImg ? 142 : 56, 102);
+  ctx.fillText(
+    isWinter ? "FREE FIRE MAX • WINTERLANDS EDITION" : "FREE FIRE MAX • OFFICIAL CUSTOM TOURNAMENT",
+    iconImg ? 142 : 56,
+    102
+  );
 
   const modeBadge = `${(t.map || "BERMUDA").toUpperCase()} • ${(t.mode || "4v4 SQUAD").toUpperCase()}`;
   ctx.font = "900 21px system-ui, -apple-system, sans-serif";
@@ -354,8 +372,8 @@ export async function generateWinnerPosterDataUrl(data: WinnerPosterData): Promi
   const badgeBg = isBlue ? "rgba(0, 212, 255, 0.20)" : "rgba(255, 70, 85, 0.22)";
 
   const [bgImg, iconImg] = await Promise.all([
-    loadImage("/uk-banner.jpg"),
-    loadImage("/uk-icon.png"),
+    loadImage(isBlue ? "/ff-winterlands.jpg" : "/ff-cobra-mp40.jpg"),
+    loadImage("/icon.png"),
   ]);
 
   ctx.fillStyle = "#080b12";
@@ -363,7 +381,7 @@ export async function generateWinnerPosterDataUrl(data: WinnerPosterData): Promi
 
   if (bgImg) {
     ctx.save();
-    ctx.globalAlpha = 0.28;
+    ctx.globalAlpha = 0.45;
     const scale = Math.max(W / bgImg.width, H / bgImg.height);
     const dw = bgImg.width * scale;
     const dh = bgImg.height * scale;
