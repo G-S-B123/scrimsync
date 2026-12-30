@@ -167,7 +167,7 @@ export async function generateEsportsPosterDataUrl(
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "800 17px system-ui, -apple-system, sans-serif";
   ctx.fillText(
-    isWinter ? "FREE FIRE MAX • WINTERLANDS EDITION" : "FREE FIRE MAX • OFFICIAL CUSTOM TOURNAMENT",
+    isWinter ? "FREE FIRE INDIA • WINTERLANDS EDITION" : "FREE FIRE INDIA • OFFICIAL CUSTOM TOURNAMENT",
     iconImg ? 142 : 56,
     102
   );
