@@ -1687,9 +1687,56 @@ export default function OrganizerDashboard() {
 
             <div>
               <label className="text-[11px] font-bold text-slate-300/75 block mb-2">
-                Authorized Team Leaders:
+                {activeLeague === "SMALL_LEAGUE"
+                  ? "Authorized Team Leaders (2 Teams — Small League):"
+                  : "Authorized Team Leaders:"}
               </label>
-              {squads.length === 0 ? (
+              {activeLeague === "SMALL_LEAGUE" ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {[0, 1].map((idx) => {
+                    const sq = squads[idx];
+                    if (!sq) {
+                      return (
+                        <div
+                          key={`small-empty-${idx}`}
+                          className="rounded-2xl border border-dashed border-white/15 bg-[#0b0e14]/70 px-3 py-2.5 text-xs space-y-0.5"
+                        >
+                          <span className={`text-[10px] font-black block ${idx === 0 ? "text-[#00d4ff]" : "text-[#ff4655]"}`}>
+                            {idx === 0 ? "🔵 TEAM 1" : "🔴 TEAM 2"}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-400 block">
+                            Waiting to join...
+                          </span>
+                        </div>
+                      );
+                    }
+                    const checked = authorizedSquadIds.includes(sq.id);
+                    const code = `TL-${String(sq.slotNumber).padStart(2, "0")}-${sq.captainUid.slice(-4)}`;
+                    return (
+                      <button
+                        type="button"
+                        key={sq.id}
+                        onClick={() => toggleSquadWhitelist(sq.id)}
+                        className={`text-left rounded-2xl px-3 py-2 text-xs border transition ${
+                          checked
+                            ? "bg-[#ff4655]/25 border-purple-400 text-[#00f0ff] font-bold"
+                            : "bg-[#0f141d] border-white/10 text-slate-300/80"
+                        }`}
+                      >
+                        <span className={`text-[9px] font-black block ${idx === 0 ? "text-[#00d4ff]" : "text-[#ff4655]"}`}>
+                          {idx === 0 ? "🔵 TEAM 1" : "🔴 TEAM 2"} • {code}
+                        </span>
+                        <span className="block truncate">
+                          {checked ? "✓ " : "○ "} {sq.name}
+                        </span>
+                        <span className="block text-[10px] text-slate-300/60 font-mono-tabular">
+                          UID: {sq.captainUid}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : squads.length === 0 ? (
                 <p className="rounded-xl bg-[#0b0e14] border border-white/10 p-3 text-xs text-slate-300/55">
                   Abhi koi Squad join nahi hui hai.
                 </p>
